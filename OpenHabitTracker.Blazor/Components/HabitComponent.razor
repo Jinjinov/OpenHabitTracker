@@ -460,7 +460,6 @@
         await SaveRepeatRule();
     }
 
-    // The start counts the periods of a habit that repeats on its days every few weeks, months or years.
     async Task SavePlannedTime(HabitModel habit, TimeOnly? plannedTime)
     {
         habit.PlannedTime = plannedTime;
@@ -468,6 +467,7 @@
         await HabitService.UpdateHabit();
     }
 
+    // The start counts the periods of a habit that repeats on its days every few weeks, months or years.
     async Task SaveStartAt(HabitModel habit, DateTime? startAt)
     {
         habit.StartAt = startAt;

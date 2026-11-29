@@ -61,6 +61,47 @@ public class NotificationSettingsTests : BaseTest
         await Expect(Page.Locator("[data-settings-step-33] select").Nth(1)).ToHaveValueAsync("30");
     }
 
+    // The label sits beside its checkbox, and a second line would wrap under the checkbox.
+    [TestCase(384)]
+    [TestCase(1920)]
+    public async Task EveryLanguage_TheReminderLabelIsOneLine(int width)
+    {
+        await Page.SetViewportSizeAsync(width, 1080);
+
+        await OpenSettingsAsync();
+        string[] languages = await Page.Locator("[data-settings-step-18] select option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
+
+        ILocator select = Page.Locator("[data-settings-step-18] select");
+        ILocator label = Page.Locator("label[for='NotificationLead']");
+
+        string current = await select.InputValueAsync();
+        string text = await label.InnerTextAsync();
+
+        List<string> wrapped = [];
+
+        foreach (string language in languages)
+        {
+            // every language words the label differently, so the new text shows the switch is rendered
+            if (language != current)
+            {
+                await select.SelectOptionAsync(language);
+                await Expect(label).Not.ToHaveTextAsync(text);
+            }
+
+            current = language;
+            text = await label.InnerTextAsync();
+
+            if (await label.EvaluateAsync<int>("x => x.getClientRects().length") != 1)
+                wrapped.Add($"{language}: {text}");
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(languages, Has.Length.EqualTo(20));
+            Assert.That(wrapped, Is.Empty, string.Join(Environment.NewLine, wrapped));
+        });
+    }
+
     [Test]
     public async Task NotificationTime_WhenPermissionIsRefused_GoesBackToOff()
     {

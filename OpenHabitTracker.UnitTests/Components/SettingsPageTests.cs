@@ -281,7 +281,7 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("label[for='NotificationLead']").TextContent, Is.EqualTo("Remind before a planned task or habit"));
+            Assert.That(cut.Find("label[for='NotificationLead']").TextContent, Is.EqualTo("Remind before the planned time"));
             Assert.That(TourOf(cut).Select(x => x.Text), Does.Contain("Choose how long before the planned time of a task or a habit its reminder arrives, or turn it off."));
             Assert.That(TourOf(cut).Select(x => x.Text), Does.Contain("Choose the time of day the daily summary arrives, or clear it to turn it off. It lists the day's tasks that have no planned time, the habits meant for that day, and habits over their interval. While reminders are on, a task or a habit with a planned time is left to its own reminder."));
         });
