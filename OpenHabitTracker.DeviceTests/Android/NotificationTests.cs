@@ -177,6 +177,56 @@ public class NotificationTests : AndroidTest
         Assert.That(WaitForElement("#habit-component [data-habits-step-8] > input.form-control").GetDomProperty("value"), Is.EqualTo(title));
     }
 
+    // A habit the list does not show, because the filter hides its category, still opens from its reminder, and once.
+    [Test]
+    public void HabitReminder_TappedWithItsCategoryHidden_OpensItsHabit()
+    {
+        string title = $"Hidden habit {DateTime.Now:HHmmss}";
+        const string Category = "Hidden category";
+
+        StartWithPermissionsGranted();
+        StopRemindingAfterTest();
+        SetReminderLeadMinutes("1");
+
+        OpenSidebar("bi-tag");
+        SetValue(WaitForElement("[data-categories-step-1] input"), Category);
+        WaitForElement("[data-categories-step-1] button:has(i.bi-plus-square)").Click();
+        WaitForElement("#closeSidebar").Click();
+
+        DateTime plannedAt = MinutesAheadOnTheDevice();
+        Assume.That(plannedAt.Date, Is.EqualTo(DeviceNow().Date), "The planned time crosses midnight");
+
+        OpenPage(HabitsPage);
+        AddItem(title);
+        Row(HabitRows, title)!.Click();
+        RunScript("""
+            const select = document.querySelector('#habit-component [data-habits-step-34] select');
+            select.value = [...select.options].find(option => option.text === arguments[0]).value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            """, Category);
+        SetChangedValue(WaitForElement("#habit-component [data-habits-step-17] input[type='time']"), plannedAt.ToString("HH:mm", CultureInfo.InvariantCulture));
+        string route = RunScript("return location.pathname;") as string ?? "";
+        WaitForElement("[data-habits-step-11]").Click();
+
+        WaitForElement("[data-main-step-6]").Click();
+        WaitUntil(() => Driver.FindElements(By.CssSelector("label[for^='category-']")).Any(label => label.Text == Category), DefaultTimeout);
+        Driver.FindElements(By.CssSelector("label[for^='category-']")).First(label => label.Text == Category).Click();
+        WaitForElement("#closeSidebar").Click();
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector(HabitRows)).All(row => !row.Text.Contains(title)), DefaultTimeout), Is.True, "The habit is still in the list");
+
+        Driver.Context = NativeContext;
+        Assert.That(WaitUntil(() => PendingAlarms().Any(alarm => IsAt(alarm.OrigWhen, plannedAt.AddMinutes(-1)) && alarm.Exact), DefaultTimeout), Is.True,
+            "Today's reminder is not scheduled exactly: " + string.Join(", ", PendingAlarms()));
+
+        TapNotification(title, killed: false);
+
+        SwitchToWebView();
+        Assert.That(WaitUntil(() => RunScript("return location.pathname;") as string == route, StartupTimeout), Is.True,
+            $"The tap opened {RunScript("return location.pathname;")}, not {route}");
+        Assert.That(WaitForElement("#habit-component [data-habits-step-8] > input.form-control").GetDomProperty("value"), Is.EqualTo(title));
+        Assert.That(Driver.FindElements(By.CssSelector("#habit-component")), Has.Count.EqualTo(1), "The habit opened more than once");
+    }
+
     // A habit done today needs no reminder today; tomorrow's stays.
     [Test]
     public void HabitReminder_DoneToday_TodaysReminderIsRemovedAndTomorrowsStays()

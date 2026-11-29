@@ -37,4 +37,33 @@ public class TimeInputTests : MacCatalystTest
 
         Driver.ExecuteScript("macos: keys", new Dictionary<string, object> { ["keys"] = new[] { "XCUIKeyboardKeyEscape" } });
     }
+
+    // The habit's time of day is the same kind of input, in the habit's detail.
+    [Test]
+    public void HabitTimeField_Clicked_OpensTheWheelsWithoutCrashing()
+    {
+        ResetApp();
+        LaunchApp();
+
+        // The Habits link wraps an inner link of the same label at the same place; either one opens the page.
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 42 AND label == 'Habits'"), StartupTimeout).Click();
+
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 9 AND label == 'Add new habit'")).Click();
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 49 AND label == 'Habit title'")).SendKeys("Time field habit");
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 9 AND label == 'Save'")).Click();
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 9 AND label == 'Time field habit'")).Click();
+
+        WaitForNativeElement(MobileBy.IosNSPredicate("elementType == 48 AND label == 'Planned at'")).Click();
+
+        bool pickerShown = WaitUntil(() => Driver.FindElements(MobileBy.IosClassChain("**/XCUIElementTypePopover/**/XCUIElementTypeDatePicker")).Count > 0, DefaultTimeout);
+
+        Assert.That(AppCrash(), Is.Null, "The app crashed when the time field opened its picker");
+        Assert.That(AppState(), Is.EqualTo(4), "The app left the foreground");
+        Assert.That(pickerShown, Is.True, "No time picker opened");
+
+        System.Drawing.Rectangle picker = Driver.FindElement(MobileBy.IosClassChain("**/XCUIElementTypePopover/**/XCUIElementTypeDatePicker")).Rect;
+        Assert.That(picker.Height, Is.GreaterThan(200), $"The time picker is {picker.Width} x {picker.Height} points, not the wheels");
+
+        Driver.ExecuteScript("macos: keys", new Dictionary<string, object> { ["keys"] = new[] { "XCUIKeyboardKeyEscape" } });
+    }
 }

@@ -59,6 +59,9 @@ public class UpgradeTests : AndroidTest
         Assert.That(WaitForElement("#habit-component [data-habits-step-15] select").GetDomProperty("value"), Is.EqualTo("Day"), "The repeat period changed in the update");
         Assert.That(WaitForElement("#habit-component [data-habits-step-15] input[type='number']").GetDomProperty("value"), Is.EqualTo("1"), "The repeat count changed in the update");
 
+        // The previous release had no time of day for a habit.
+        Assert.That(WaitForElement("#habit-component [data-habits-step-17] input[type='time']").GetDomProperty("value"), Is.Empty, "The habit has a time after the update");
+
         SetChangedValue(WaitForElement("#habit-component [data-habits-step-15] select"), "Week");
         WaitForElement("#habit-component [data-habits-step-16] button");
         Assert.That(Driver.FindElements(By.CssSelector("#habit-component [data-habits-step-16] button[aria-pressed='true']")), Is.Empty, "The habit has days after the update");

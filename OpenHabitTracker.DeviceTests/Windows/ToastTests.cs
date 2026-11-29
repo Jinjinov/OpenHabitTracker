@@ -140,6 +140,100 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         });
     }
 
+    // A habit meant for two weekdays has a toast for each of those days in the 32 days ahead, a minute before its time,
+    // and a changed time moves every one of them.
+    [Test]
+    public void HabitReminders_TwoWeekdays_QueuedForEachOfTheirDaysAndMovedWithTheTime()
+    {
+        string title = $"Two weekdays {DateTime.Now:HHmmss}";
+        DateTime tomorrow = DateTime.Today.AddDays(1);
+        DateTime later = DateTime.Today.AddDays(3);
+
+        ClearData();
+        AfterTest(RemoveScheduledToasts);
+        StartApp();
+        SwitchToWebView();
+
+        SetReminderLeadMinutes("1");
+
+        OpenPage(HabitsPage);
+        AddItem(title);
+        Row(HabitRows, title)!.Click();
+        SetChangedValue(WaitForElement("#habit-component [data-habits-step-15] select"), "Week");
+        ToggleWeekday(tomorrow);
+        ToggleWeekday(later);
+        Assert.That(WaitUntil(() => WaitForElement("#habit-component [data-habits-step-15] input[type='number']").GetDomProperty("value") == "2", DefaultTimeout), Is.True, "The days were not chosen");
+
+        IWebElement time = WaitForElement("#habit-component [data-habits-step-17] input[type='time']");
+        SetChangedValue(time, "07:30");
+        string habitId = (RunScript("return location.pathname;") as string ?? "").Split('/').Last();
+
+        List<string> days = Enumerable.Range(0, 32)
+            .Select(offset => DateTime.Today.AddDays(offset))
+            .Where(day => day.DayOfWeek == tomorrow.DayOfWeek || day.DayOfWeek == later.DayOfWeek)
+            .Select(day => day.ToString("yyyyMMdd", CultureInfo.InvariantCulture))
+            .ToList();
+
+        Dictionary<string, string> Expected(string at) => days.ToDictionary(day => $"habit-{habitId}-{day}", day => $"{DateTime.ParseExact(day, "yyyyMMdd", CultureInfo.InvariantCulture):yyyy-MM-dd} {at}");
+
+        Assert.That(WaitUntil(() => HabitMoments(habitId).OrderBy(toast => toast.Key).SequenceEqual(Expected("07:29").OrderBy(toast => toast.Key)), DefaultTimeout), Is.True,
+            $"The queue does not hold the habit's days at 07:29: {string.Join(", ", HabitMoments(habitId).Select(toast => $"{toast.Key} {toast.Value}"))}");
+
+        SetChangedValue(time, "18:00");
+
+        Assert.That(WaitUntil(() => HabitMoments(habitId).OrderBy(toast => toast.Key).SequenceEqual(Expected("17:59").OrderBy(toast => toast.Key)), DefaultTimeout), Is.True,
+            $"The queue did not follow the changed time: {string.Join(", ", HabitMoments(habitId).Select(toast => $"{toast.Key} {toast.Value}"))}");
+    }
+
+    // A pasted title can hold a control character, which a toast's XML refuses: its toast is queued without it,
+    // and the toasts queued after it are there too.
+    [Test]
+    public void HabitReminder_TitleWithAControlCharacter_QueuedWithTheOnesAfterIt()
+    {
+        string stamp = DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
+
+        ClearData();
+        AfterTest(RemoveScheduledToasts);
+        StartApp();
+        SwitchToWebView();
+
+        SetReminderLeadMinutes("1");
+
+        DateTime plannedAt = MinutesAhead(60);
+        Assume.That(plannedAt.AddMinutes(1).Date, Is.EqualTo(DateTime.Today), "The planned times cross midnight");
+
+        OpenPage(HabitsPage);
+        string bell = AddHabitPlannedAt($"Bell\u0007ring {stamp}", plannedAt).Split('/').Last();
+        string after = AddHabitPlannedAt($"After the bell {stamp}", plannedAt.AddMinutes(1)).Split('/').Last();
+
+        string bellToday = $"habit-{bell}-{DateTime.Today:yyyyMMdd}";
+        string afterToday = $"habit-{after}-{DateTime.Today:yyyyMMdd}";
+
+        Assert.That(WaitUntil(() => ScheduledToasts() is Dictionary<string, string> toasts && toasts.ContainsKey(bellToday) && toasts.ContainsKey(afterToday), DefaultTimeout), Is.True,
+            $"The toasts of both habits are not in the queue: {string.Join(", ", ScheduledToasts().Keys)}");
+        Assert.That(ScheduledToasts()[bellToday], Does.Contain($"Bellring {stamp}"));
+    }
+
+    // The weekdays start on Monday, the app's first day of the week on a first start.
+    private void ToggleWeekday(DateTime day)
+    {
+        WaitForElement("#habit-component [data-habits-step-16] button");
+        Driver.FindElements(By.CssSelector("#habit-component [data-habits-step-16] button"))[((int)day.DayOfWeek + 6) % 7].Click();
+    }
+
+    // The habit's scheduled toasts by tag, with the local moment Windows shows each one at.
+    private Dictionary<string, string> HabitMoments(string habitId)
+    {
+        string output = RunOnTheQueue("""
+            $scheduled | ForEach-Object { $_.Tag + "`t" + $_.DeliveryTime.LocalDateTime.ToString('yyyy-MM-dd HH:mm') }
+            """);
+
+        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('\t', 2))
+            .Where(parts => parts[0].StartsWith($"habit-{habitId}-", StringComparison.Ordinal))
+            .ToDictionary(parts => parts[0], parts => parts[1]);
+    }
+
     // The queue once it stops changing for two seconds, since a rebuild after a click changes it a moment later.
     private Dictionary<string, string> SettledQueue()
     {
@@ -250,13 +344,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         ToggleWeekday(tomorrow);
         Assert.That(WaitUntil(() => !SummaryOf(tomorrow).Contains(title) && SummaryOf(later).Contains(title), DefaultTimeout), Is.True,
             $"The habit did not move from tomorrow's summary to the summary of {later:d}: {string.Join(" | ", ScheduledToasts().Values)}");
-    }
-
-    // The weekdays start on Monday, the app's first day of the week on a first start.
-    private void ToggleWeekday(DateTime day)
-    {
-        WaitForElement("#habit-component [data-habits-step-16] button");
-        Driver.FindElements(By.CssSelector("#habit-component [data-habits-step-16] button"))[((int)day.DayOfWeek + 6) % 7].Click();
     }
 
     // The content of the day's summary in the queue, empty when there is none.

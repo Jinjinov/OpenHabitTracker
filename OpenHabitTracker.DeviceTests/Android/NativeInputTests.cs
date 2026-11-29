@@ -23,6 +23,37 @@ public class NativeInputTests : AndroidTest
         AssertTaskField("input[type='time']", "21:30");
     }
 
+    // The habit's time of day goes through the same clock dialog.
+    [Test]
+    public void PlannedTime_SetInTheSystemClockDialog_ReachesTheHabit()
+    {
+        ClearApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenPage(HabitsPage);
+        AddItem("Timed habit");
+        Row(HabitRows, "Timed habit")!.Click();
+
+        TapNatively(WaitForElement("#habit-component [data-habits-step-17] input[type='time']"));
+
+        WaitForNativeElement(By.Id("android:id/timePicker"));
+        DialNumber("7").Click();
+        DialNumber("15").Click();
+        Driver.FindElement(By.Id("android:id/am_label")).Click();
+        Driver.FindElement(By.Id("android:id/button1")).Click();
+
+        SwitchToWebView();
+        Assert.That(WaitUntil(() => WaitForElement("#habit-component [data-habits-step-17] input[type='time']").GetDomProperty("value") == "07:15", DefaultTimeout), Is.True,
+            $"The field shows {WaitForElement("#habit-component [data-habits-step-17] input[type='time']").GetDomProperty("value")}");
+
+        // Reopened, the detail renders the field from the habit again.
+        WaitForElement("[data-habits-step-11]").Click();
+        Row(HabitRows, "Timed habit")!.Click();
+
+        Assert.That(WaitForElement("#habit-component [data-habits-step-17] input[type='time']").GetDomProperty("value"), Is.EqualTo("07:15"), "The habit did not keep the time");
+    }
+
     // input type=date opens Android's calendar dialog.
     [Test]
     public void PlannedDate_SetInTheSystemCalendarDialog_ReachesTheTask()
