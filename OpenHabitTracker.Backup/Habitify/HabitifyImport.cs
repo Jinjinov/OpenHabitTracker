@@ -9,8 +9,8 @@ using System.Text.Json;
 namespace OpenHabitTracker.Backup.Habitify;
 
 // Reads the SQLite backup that Habitify writes, where each habit is its Firebase JSON in habits.root_data, its goal
-// is in habit_goals and its logs are in habit_logs. Notes, skips and fails, reminders and areas, which the backup
-// does not carry, are left out.
+// is in habit_goals, its logs are in habit_logs and its reminders at a time of day in time_trigger_habit_reminds.
+// Notes, skips and fails and areas, which the backup does not carry, are left out, and so are reminders by location.
 public class HabitifyImport(IStringLocalizer loc)
 {
     // A log is in the base unit of its kind, 5 km as 5000 m, while the goal keeps the unit it was set in, so both
@@ -37,6 +37,7 @@ public class HabitifyImport(IStringLocalizer loc)
 
         Dictionary<string, (double Value, string Unit)> goals = ReadGoals(connection);
         ILookup<string, (DateTime Day, double Value, string Unit)> logs = ReadLogs(connection);
+        Dictionary<string, TimeOnly> reminderTimes = database.Columns("time_trigger_habit_reminds").Contains("trigger_time") ? ReadReminderTimes(connection) : [];
 
         DateTime now = DateTime.Now;
 
@@ -92,7 +93,13 @@ public class HabitifyImport(IStringLocalizer loc)
 
             habit.LastTimeDoneAt = habit.TimesDone.LastOrDefault()?.CompletedAt;
 
-            if (root.TryGetProperty("isArchived", out JsonElement isArchived) && isArchived.ValueKind == JsonValueKind.True)
+            bool isArchived = root.TryGetProperty("isArchived", out JsonElement archivedElement) && archivedElement.ValueKind == JsonValueKind.True;
+
+            // An archived habit does not remind.
+            if (!isArchived && reminderTimes.TryGetValue(id, out TimeOnly reminderTime))
+                habit.PlannedTime = reminderTime;
+
+            if (isArchived)
             {
                 archived ??= new() { Title = _loc["Archived"] };
                 archived.Habits.Add(habit);
@@ -129,6 +136,31 @@ public class HabitifyImport(IStringLocalizer loc)
             goals[reader.GetString(0)] = (reader.GetDouble(1), reader.IsDBNull(2) ? Repetitions : reader.GetString(2));
 
         return goals;
+    }
+
+    // A habit can have several reminders, and the earliest is the time of the habit; a time it cannot read is left out.
+    private static Dictionary<string, TimeOnly> ReadReminderTimes(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+
+        command.CommandText = "SELECT habit_id, trigger_time FROM time_trigger_habit_reminds WHERE habit_id IS NOT NULL AND trigger_time IS NOT NULL";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        Dictionary<string, TimeOnly> times = [];
+
+        while (reader.Read())
+        {
+            if (!TimeOnly.TryParseExact(reader.GetString(1), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly time))
+                continue;
+
+            string habitId = reader.GetString(0);
+
+            if (!times.TryGetValue(habitId, out TimeOnly earlier) || time < earlier)
+                times[habitId] = time;
+        }
+
+        return times;
     }
 
     // start_day is the local day of the log.

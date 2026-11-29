@@ -73,15 +73,23 @@ public class ImportFormatDetectorTests
 
     [TestCase("HabitNow/backup-frequency-tracks.hn")]
     [TestCase("HabitNow/backup-other-years.hn")]
+    [TestCase("HabitNow/backup-reminders.hn")]
     public void Detect_HabitNowBackup_IsHabitNow(string path)
     {
         Assert.That(ImportFormatDetector.Detect("backup.hn", Fixture($"Importers/{path}")), Is.EqualTo(ImportFormat.HabitNow));
     }
 
-    [Test]
-    public void Detect_HabitifyBackup_IsHabitifyDatabase()
+    [TestCase("Habitify/backup.db")]
+    [TestCase("Habitify/backup-reminders.db")]
+    public void Detect_HabitifyBackup_IsHabitifyDatabase(string path)
     {
-        Assert.That(ImportFormatDetector.Detect("backup.db", Fixture("Importers/Habitify/backup.db")), Is.EqualTo(ImportFormat.HabitifyDatabase));
+        Assert.That(ImportFormatDetector.Detect("backup.db", Fixture($"Importers/{path}")), Is.EqualTo(ImportFormat.HabitifyDatabase));
+    }
+
+    [Test]
+    public void Detect_HabiticaUserDataWithReminders_IsHabitica()
+    {
+        Assert.That(ImportFormatDetector.Detect("habitica-user-data.json", Fixture("Importers/Habitica/userdata-reminders.json")), Is.EqualTo(ImportFormat.Habitica));
     }
 
     [TestCase("Habitify/export.csv")]
@@ -136,6 +144,8 @@ public class ImportFormatDetectorTests
     [TestCase("C2026110810563{C1;1;x;1")]
     [TestCase("C20261108105633X{C1;1;x;1")]
     [TestCase("C202611081056331{H")]
+    [TestCase("E202611081056331{C1;1;x;1")]
+    [TestCase("c202611081056331{C1;1;x;1")]
     public void Detect_AlmostAHabitNowHeader_IsNotHabitNow(string text)
     {
         Assert.That(ImportFormatDetector.Detect("backup.hn", Text(text)), Is.EqualTo(ImportFormat.Unknown));

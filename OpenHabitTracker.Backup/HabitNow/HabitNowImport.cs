@@ -55,6 +55,8 @@ public class HabitNowImport(IStringLocalizer loc)
 
         ILookup<string, string[]> entriesByActivityId = sections.GetValueOrDefault('X', []).Select(x => x.Split(';')).Where(x => x.Length >= 3).ToLookup(x => x[0]);
 
+        ILookup<string, TimeOnly> timesByActivityId = ReminderTimes(sections.GetValueOrDefault('R', []));
+
         DateTime now = DateTime.Now;
 
         CategoryModel uncategorized = new();
@@ -95,6 +97,11 @@ public class HabitNowImport(IStringLocalizer loc)
 
             habit.LastTimeDoneAt = habit.TimesDone.LastOrDefault()?.CompletedAt;
 
+            // HabitNow takes the first time of the day as the time of the activity, also one that does not remind.
+            // An archived or ended habit does not remind.
+            if (StateOf(current) != 'b')
+                habit.PlannedTime = tracks.SelectMany(track => timesByActivityId[track[0]]).Select(time => (TimeOnly?)time).Min();
+
             if (StateOf(current) == 'b')
             {
                 if (archived is null)
@@ -114,7 +121,7 @@ public class HabitNowImport(IStringLocalizer loc)
 
         foreach (string[] activity in activities.Where(x => x[5].StartsWith('1')))
         {
-            CategoryOf(activity[4]).Tasks.Add(ToTask(activity, now));
+            CategoryOf(activity[4]).Tasks.Add(ToTask(activity, timesByActivityId[activity[0]].Select(time => (TimeOnly?)time).Min(), now));
         }
 
         MergeOptions options = new()
@@ -124,6 +131,19 @@ public class HabitNowImport(IStringLocalizer loc)
         };
 
         return new ImportedData(categories, options);
+    }
+
+    // A reminder is activity id;reminder id; the time as HH:mm with its type (0 no reminder, 1 notification, 2 alarm) and its
+    // days straight after it (h8 every day, h26 Monday and Friday as java.util.Calendar numbers); then how many days before a
+    // task's date it starts.
+    private static ILookup<string, TimeOnly> ReminderTimes(string[] records)
+    {
+        return records
+            .Select(record => record.Split(';'))
+            .Where(fields => fields.Length >= 3 && fields[2].Length >= 5)
+            .Select(fields => (ActivityId: fields[0], Parsed: TimeOnly.TryParseExact(fields[2][..5], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly time), Time: time))
+            .Where(reminder => reminder.Parsed)
+            .ToLookup(reminder => reminder.ActivityId, reminder => reminder.Time);
     }
 
     private string CategoryName(string name)
@@ -246,7 +266,9 @@ public class HabitNowImport(IStringLocalizer loc)
         };
     }
 
-    private static TaskModel ToTask(string[] fields, DateTime now)
+    // A task is due on its date at the first time of its reminders, or on its date alone without one.
+    // A reminder set days before rings every day until the due date, so its time counts too.
+    private static TaskModel ToTask(string[] fields, TimeOnly? time, DateTime now)
     {
         TaskModel task = new()
         {
@@ -258,7 +280,7 @@ public class HabitNowImport(IStringLocalizer loc)
 
         // A task has its due date, and once completed its completion date after it.
         if (ToDate(fields[6], 0) is DateTime due)
-            task.PlannedAt = due.Date + TaskModel.DateOnlySentinel;
+            task.PlannedAt = time is TimeOnly planned ? due.Date + planned.ToTimeSpan() : due.Date + TaskModel.DateOnlySentinel;
 
         if (StateOf(fields) == 'd' && ToDate(fields[6], 4) is DateTime completed)
             task.CompletedAt = Midday(completed);

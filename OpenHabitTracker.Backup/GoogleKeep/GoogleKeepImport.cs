@@ -115,6 +115,7 @@ public class GoogleKeepImport(IStringLocalizer loc)
                     CreatedAt = DateTime.UnixEpoch.AddTicks(googleKeepNote.CreatedTimestampUsec * 10).ToLocalTime(),
                     UpdatedAt = DateTime.UnixEpoch.AddTicks(googleKeepNote.UserEditedTimestampUsec * 10).ToLocalTime(),
                     StartAt = GetLocalTime(reminder.Start),
+                    PlannedTime = GetPlannedTime(reminder.Start),
                     Items = GetItems(googleKeepNote, now)
                 };
 
@@ -201,6 +202,14 @@ public class GoogleKeepImport(IStringLocalizer loc)
         DateTime local = GetLocalTime(start);
 
         return local.TimeOfDay == TimeSpan.Zero ? local.Date + TaskModel.DateOnlySentinel : local;
+    }
+
+    // An all-day reminder starts at local midnight and gives the habit no time of day.
+    private static TimeOnly? GetPlannedTime(DateTime start)
+    {
+        DateTime local = GetLocalTime(start);
+
+        return local.TimeOfDay == TimeSpan.Zero ? null : TimeOnly.FromDateTime(local);
     }
 
     private static readonly string[] _weekdayNames = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];

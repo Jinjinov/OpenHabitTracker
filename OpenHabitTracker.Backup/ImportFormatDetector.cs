@@ -120,10 +120,10 @@ public static class ImportFormatDetector
         return content.AsSpan().IndexOf("CREATE TABLE backup_metadata"u8) >= 0 && content.AsSpan().IndexOf("CREATE TABLE habit_logs"u8) >= 0;
     }
 
-    // C, the backup time as yyyyMMddHHmmss, 1, and the categories section.
+    // A letter, C in older backups and D in newer ones, the backup time as yyyyMMddHHmmss, 1, and the categories section.
     private static bool IsHabitNowBackup(string text)
     {
-        return text.Length >= 18 && text[0] == 'C' && !text.AsSpan(1, 15).ContainsAnyExceptInRange('0', '9') && text.AsSpan(16, 2).SequenceEqual("{C");
+        return text.Length >= 18 && text[0] is 'C' or 'D' && !text.AsSpan(1, 15).ContainsAnyExceptInRange('0', '9') && text.AsSpan(16, 2).SequenceEqual("{C");
     }
 
     // The user data has its tasks by type, directly or, from the API, wrapped in "data".

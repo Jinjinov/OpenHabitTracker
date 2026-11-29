@@ -202,6 +202,117 @@ public class HabitNowImportTests
         });
     }
 
+    // The backups since November 2026 start with D, and their habits and tasks have two more fields at the end.
+    [Test]
+    public async Task NewerBackup_IsReadLikeTheOlderOnes()
+    {
+        ImportedData data = await Read("backup-reminders.hn");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(data.Categories.SelectMany(x => x.Habits).Select(x => x.Title), Is.EquivalentTo(new[] { "Drink water", "Read a book", "Water plants", "Run (km)", "Meditate", "Pay bills", "Gym" }));
+            Assert.That(data.Categories.SelectMany(x => x.Tasks).Select(x => x.Title), Is.EquivalentTo(new[] { "Buy groceries", "Call mom", "Renew passport", "Tax return", "Priority twelve" }));
+            Assert.That(Days(Habit(data, "Read a book")), Is.EqualTo((3, 1, Period.Week, Weekdays.Monday | Weekdays.Wednesday | Weekdays.Friday, 0)));
+        });
+    }
+
+    // Drink water reminds at 18:30 and 07:15, Read a book has a time at 20:00 that does not remind, and Meditate rings
+    // an alarm at 06:45 on Monday and Friday. HabitNow takes the first time of the day as the time of the activity.
+    [Test]
+    public async Task Reminders_TheEarliestTimeOfAnyKindIsThePlannedTime()
+    {
+        ImportedData data = await Read("backup-reminders.hn");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Habit(data, "Drink water").PlannedTime, Is.EqualTo(new TimeOnly(7, 15)));
+            Assert.That(Habit(data, "Read a book").PlannedTime, Is.EqualTo(new TimeOnly(20, 0)));
+            Assert.That(Habit(data, "Meditate").PlannedTime, Is.EqualTo(new TimeOnly(6, 45)));
+            Assert.That(Habit(data, "Gym").PlannedTime, Is.Null);
+            Assert.That(Habit(data, "Run (km)").PlannedTime, Is.Null);
+            Assert.That(Habit(data, "Water plants").PlannedTime, Is.Null);
+        });
+    }
+
+    // Tax return reminds at 09:00 on its date. Buy groceries reminds at 17:45 on its date, and at 08:00 from one day before,
+    // which rings on its date too. Renew passport has no reminder.
+    [Test]
+    public async Task Reminders_OfATask_TheFirstTimeIsOnItsDate()
+    {
+        ImportedData data = await Read("backup-reminders.hn");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Task(data, "Tax return").PlannedAt, Is.EqualTo(new DateTime(2025, 1, 5, 9, 0, 0)));
+            Assert.That(Task(data, "Tax return").IsPlannedDateOnly, Is.False);
+            Assert.That(Task(data, "Buy groceries").PlannedAt, Is.EqualTo(new DateTime(2026, 11, 10, 8, 0, 0)));
+            Assert.That(Task(data, "Renew passport").IsPlannedDateOnly, Is.True);
+            Assert.That(Task(data, "Renew passport").PlannedDate, Is.EqualTo(new DateTime(2030, 12, 31)));
+        });
+    }
+
+    [Test]
+    public async Task Reminders_OfATaskWithATimeThatDoesNotRemindOrWithoutADate()
+    {
+        ImportedData data = await ReadText(
+            "D202611271101431{C1;1;00cn_quit;1{H" +
+            "1;1;;Quiet;1;1c1;B6aa;;0;0;;|" +
+            "2;2;;Undated;1;1c1;;;0;0;;" +
+            "{S{X{T{Y{R" +
+            "1;1;21:100h8;0|2;2;09:001h8;0" +
+            "{O{F{P{G{");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Task(data, "Quiet").PlannedAt, Is.EqualTo(new DateTime(2026, 11, 10, 21, 10, 0)));
+            Assert.That(Task(data, "Undated").PlannedAt, Is.Null);
+        });
+    }
+
+    [TestCase("backup-frequency-tracks.hn")]
+    [TestCase("backup-other-years.hn")]
+    public async Task OlderBackups_HaveNoPlannedTime(string file)
+    {
+        ImportedData data = await Read(file);
+
+        Assert.That(data.Categories.SelectMany(x => x.Habits).Select(x => x.PlannedTime), Is.All.Null);
+    }
+
+    // The tracks of a habit are one habit, so the reminders of all of them are the habit's.
+    [Test]
+    public async Task Reminders_ArchivedSplitUnreadableAndOfNoActivity()
+    {
+        ImportedData data = await ReadText(
+            "D202611271101431{C1;1;00cn_quit;1{H" +
+            "1;1;;Water;1;0a1;B6a1;;0;00;01;;;;;|" +
+            "2;2;;Old;1;0b1;B6a1B6a8;;0;00;01;;;;;|" +
+            "3;-3;;Split;1;0a1;B6a1;;0;00;01;;;;;|" +
+            "4;3;;Split;1;0a1;B6a8;;0;00;01;;;;;|" +
+            "5;5;;Unreadable;1;0a1;B6a1;;0;00;01;;;;;" +
+            "{S{X{T{Y{R" +
+            "1;1;09:051h8;0|1;2;23:590h8;0|" +
+            "2;3;06:001h8;0|" +
+            "3;4;05:301h8;0|4;5;08:002h26;0|" +
+            "5;6;25:001h8;0|5;7;ab:cd1h8;0|5;8;7:151h8;0|5;9;;0|" +
+            "99;10;04:001h8;0" +
+            "{O{F{P{G{");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Habit(data, "Water").PlannedTime, Is.EqualTo(new TimeOnly(9, 5)));
+            Assert.That(Habit(data, "Old").PlannedTime, Is.Null);
+            Assert.That(Habit(data, "Split").PlannedTime, Is.EqualTo(new TimeOnly(5, 30)));
+            Assert.That(Habit(data, "Unreadable").PlannedTime, Is.Null);
+        });
+    }
+
+    private async Task<ImportedData> ReadText(string text)
+    {
+        await using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(text));
+
+        return await _sut.ReadDataFile(stream);
+    }
+
     [Test]
     public async Task Dates_InOtherYearsAndDecades()
     {

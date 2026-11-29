@@ -7,8 +7,8 @@ namespace OpenHabitTracker.Backup.Habitica;
 
 // Reads the user data that habitica.com/export/userdata.json downloads.
 // To-dos become tasks, dailies become habits with their schedule, and habits, which are counters with no schedule,
-// become daily habits with their up presses as completions. Rewards, notes and difficulty, which only sets rewards
-// in the game, are left out, and the first tag becomes the category.
+// become daily habits with their up presses as completions. The reminders of to-dos and dailies give their times.
+// Rewards, notes and difficulty, which only sets rewards in the game, are left out, and the first tag becomes the category.
 public class HabiticaImport
 {
     private static readonly string[] _weekdays = ["m", "t", "w", "th", "f", "s", "su"];
@@ -89,9 +89,20 @@ public class HabiticaImport
                 UpdatedAt = Date(todo, "updatedAt") is DateTime updated ? Local(updated) : now
             };
 
-            // A due date is a day.
+            // A to-do is due on its date at the time of its earliest reminder on that day, or on its date alone.
+            // Without a date, its earliest reminder is when it is planned.
+            List<DateTime> reminders = ReminderClockTimes(todo).Order().ToList();
+
             if (Date(todo, "date") is DateTime due)
-                task.PlannedAt = Local(due).Date + TaskModel.DateOnlySentinel;
+            {
+                DateTime dueDay = Local(due).Date;
+
+                task.PlannedAt = reminders.Where(reminder => reminder.Date == dueDay).Select(reminder => (DateTime?)reminder).FirstOrDefault() ?? dueDay + TaskModel.DateOnlySentinel;
+            }
+            else if (reminders.Count > 0)
+            {
+                task.PlannedAt = reminders[0];
+            }
 
             // Without dateCompleted, the todo's last change, or else the import, stands in for the completion.
             if (todo.TryGetProperty("completed", out JsonElement completed) && completed.ValueKind == JsonValueKind.True)
@@ -113,6 +124,9 @@ public class HabiticaImport
 
             SetDays(habit, daily);
             habit.Items = Checklist(daily, null);
+
+            // A daily reminds at a time of day, and the first one is the time of the habit.
+            habit.PlannedTime = ReminderClockTimes(daily).Select(moment => (TimeOnly?)TimeOnly.FromDateTime(moment)).Min();
             habit.TimesDone = History(daily)
                 .Where(entry => entry.TryGetProperty("completed", out JsonElement done) && done.ValueKind == JsonValueKind.True)
                 .Select(entry => Date(entry, "date"))
@@ -277,6 +291,17 @@ public class HabiticaImport
     private static int? Int(JsonElement element, string name)
     {
         return element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) ? number : null;
+    }
+
+    // A reminder's time is written as it was set on the clock, with a Z although it is not UTC: 18:30 set at UTC+1 is
+    // 18:30:00.000Z, and a to-do's carries the seconds of the moment it was set, which the minute leaves out.
+    // A time it cannot read is left out.
+    private static IEnumerable<DateTime> ReminderClockTimes(JsonElement task)
+    {
+        return Array(task, "reminders")
+            .Select(reminder => reminder.TryGetProperty("time", out JsonElement time) && time.ValueKind == JsonValueKind.String && time.TryGetDateTimeOffset(out DateTimeOffset moment) ? moment.DateTime : (DateTime?)null)
+            .OfType<DateTime>()
+            .Select(moment => new DateTime(moment.Year, moment.Month, moment.Day, moment.Hour, moment.Minute, 0));
     }
 
     // Dates are ISO strings, and history dates are milliseconds.

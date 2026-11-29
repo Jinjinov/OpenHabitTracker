@@ -144,6 +144,91 @@ public class LoopImportTests
         });
     }
 
+    // 022.db is the one fixture with a reminder: "Work out" at 18:00, on the days 113 names, which are left out.
+    [Test]
+    public async Task Schema22_ReminderTime_BecomesThePlannedTime()
+    {
+        ImportedData data = await Read("Repository/databases/022.db");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Habit(data, "Work out").PlannedTime, Is.EqualTo(new TimeOnly(18, 0)));
+            Assert.That(Habit(data, "Test").PlannedTime, Is.Null);
+        });
+    }
+
+    // loop.db, schema 12, names reminder days with no hour or minute.
+    [TestCase("Phone/backup.db")]
+    [TestCase("Repository/databases/021.db")]
+    [TestCase("Repository/loop.db")]
+    public async Task OtherFixtures_HaveNoPlannedTime(string path)
+    {
+        ImportedData data = await Read(path);
+
+        Assert.That(data.Categories.SelectMany(x => x.Habits).Select(x => x.PlannedTime), Is.All.Null);
+    }
+
+    [TestCase(0, 0, 0, 0)]
+    [TestCase(23, 59, 23, 59)]
+    [TestCase(7, 5, 7, 5)]
+    public async Task ReminderTime_InADay_IsThePlannedTime(int hour, int minute, int expectedHour, int expectedMinute)
+    {
+        HabitModel workOut = await WorkOutWithReminder(hour, minute);
+
+        Assert.That(workOut.PlannedTime, Is.EqualTo(new TimeOnly(expectedHour, expectedMinute)));
+    }
+
+    [TestCase(24, 0)]
+    [TestCase(12, 60)]
+    [TestCase(-1, 0)]
+    [TestCase(12, -1)]
+    [TestCase(null, 30)]
+    [TestCase(18, null)]
+    public async Task ReminderTime_OutsideADayOrHalfMissing_IsNoTime(int? hour, int? minute)
+    {
+        HabitModel workOut = await WorkOutWithReminder(hour, minute);
+
+        Assert.That(workOut.PlannedTime, Is.Null);
+    }
+
+    [Test]
+    public async Task ReminderTime_OfAnArchivedHabit_IsNoTime()
+    {
+        HabitModel workOut = await WorkOutWithReminder(18, 0, archived: true);
+
+        Assert.That(workOut.PlannedTime, Is.Null);
+    }
+
+    // 022.db with the reminder of "Work out" set to the given hour and minute, and archived when asked.
+    private async Task<HabitModel> WorkOutWithReminder(int? hour, int? minute, bool archived = false)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"oht-loop-{Guid.NewGuid():N}.db");
+        System.IO.File.Copy(Fixture("Repository/databases/022.db"), path);
+
+        try
+        {
+            using (Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={path};Pooling=False"))
+            {
+                connection.Open();
+
+                using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+                command.CommandText = "UPDATE Habits SET reminder_hour = $hour, reminder_min = $minute, archived = $archived WHERE name = 'Work out'";
+                command.Parameters.AddWithValue("$hour", (object?)hour ?? DBNull.Value);
+                command.Parameters.AddWithValue("$minute", (object?)minute ?? DBNull.Value);
+                command.Parameters.AddWithValue("$archived", archived ? 1 : 0);
+                command.ExecuteNonQuery();
+            }
+
+            ImportedData data = await Read(path);
+
+            return Habit(data, "Work out");
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
     [Test]
     public async Task Schemas21And22_AreRead()
     {

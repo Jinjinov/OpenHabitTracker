@@ -195,6 +195,70 @@ public class HabiticaImportTests
 
     private static HabitModel HabitIn(ImportedData data, string title) => data.Categories.SelectMany(x => x.Habits).Single(x => x.Title == title);
 
+    // Set on a phone at UTC+1: Read a book reminds at 18:30 and 07:15, Buy groceries at 09:30 on its due date of November 10,
+    // and Join Habitica, which has no due date, at 16:00 on December 2.
+    [Test]
+    public async Task ReminderFixture_TheTimesOfTheDailyAndTheToDos()
+    {
+        await using Stream stream = File.OpenRead(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Importers", "Habitica", "userdata-reminders.json"));
+
+        ImportedData data = await new HabiticaImport().ReadDataFile(stream);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitIn(data, "Read a book").PlannedTime, Is.EqualTo(new TimeOnly(7, 15)));
+            Assert.That(HabitIn(data, "Water plants").PlannedTime, Is.Null);
+            Assert.That(HabitIn(data, "Pay bills").PlannedTime, Is.Null);
+            Assert.That(TaskIn(data, "Buy groceries").PlannedAt, Is.EqualTo(new DateTime(2026, 11, 10, 9, 30, 0)));
+            Assert.That(TaskIn(data, "Join Habitica (Check me off!)").PlannedAt, Is.EqualTo(new DateTime(2026, 12, 2, 16, 0, 0)));
+            Assert.That(TaskIn(data, "Call mom").PlannedAt, Is.Null);
+        });
+    }
+
+    [Test]
+    public void FixtureWithoutReminders_HasNoTimes()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(_data.Categories.SelectMany(x => x.Habits).Select(x => x.PlannedTime), Is.All.Null);
+            Assert.That(Task("Buy groceries").IsPlannedDateOnly, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Reminders_OnTheDueDayOnAnotherDayUnreadableAndWithAnOffset()
+    {
+        ImportedData data = await ReadJson("""
+            { "preferences": { "timezoneOffset": -60 }, "tasks": {
+                "todos": [
+                    { "text": "Other day", "date": "2026-11-10T10:00:00.000Z", "reminders": [ { "time": "2026-11-09T08:00:00.000Z" } ] },
+                    { "text": "Two on the day", "date": "2026-11-10T10:00:00.000Z", "reminders": [ { "time": "2026-11-10T19:00:00.000Z" }, { "time": "2026-11-09T06:00:00.000Z" }, { "time": "2026-11-10T07:45:59.999Z" } ] },
+                    { "text": "Undated", "reminders": [ { "time": "2026-12-03T10:00:00.000Z" }, { "time": "2026-12-02T21:00:00.000Z" } ] },
+                    { "text": "Unreadable", "reminders": [ { "time": "soon" }, { "time": 5 }, {} ] },
+                    { "text": "Nothing" }
+                ],
+                "dailys": [
+                    { "text": "Offset", "reminders": [ { "time": "2026-12-04T18:30:00.000+01:00" } ] },
+                    { "text": "Mixed", "reminders": [ { "time": "later" }, { "time": "2026-12-04T22:05:00.000Z" } ] },
+                    { "text": "Empty", "reminders": [] }
+                ] } }
+            """);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(TaskIn(data, "Other day").PlannedAt, Is.EqualTo(new DateTime(2026, 11, 10) + TaskModel.DateOnlySentinel));
+            Assert.That(TaskIn(data, "Two on the day").PlannedAt, Is.EqualTo(new DateTime(2026, 11, 10, 7, 45, 0)));
+            Assert.That(TaskIn(data, "Undated").PlannedAt, Is.EqualTo(new DateTime(2026, 12, 2, 21, 0, 0)));
+            Assert.That(TaskIn(data, "Unreadable").PlannedAt, Is.Null);
+            Assert.That(TaskIn(data, "Nothing").PlannedAt, Is.Null);
+            Assert.That(HabitIn(data, "Offset").PlannedTime, Is.EqualTo(new TimeOnly(18, 30)));
+            Assert.That(HabitIn(data, "Mixed").PlannedTime, Is.EqualTo(new TimeOnly(22, 5)));
+            Assert.That(HabitIn(data, "Empty").PlannedTime, Is.Null);
+        });
+    }
+
+    private static TaskModel TaskIn(ImportedData data, string title) => data.Categories.SelectMany(x => x.Tasks).Single(x => x.Title == title);
+
     [Test]
     public async Task ApiWrapper_TheDataPropertyIsRead()
     {

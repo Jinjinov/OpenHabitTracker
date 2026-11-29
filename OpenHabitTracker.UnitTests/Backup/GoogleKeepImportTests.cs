@@ -174,19 +174,70 @@ public class GoogleKeepImportTests
             Is.EqualTo((repeatCount, weekdays, monthDays, monthWeeks, months)));
     }
 
+    // The time of day the reminder starts at, in local time, with the fraction of a second the Takeout adds left out.
+    [TestCase("Reminder daily", 10, 6, 15)]
+    [TestCase("Reminder weekly", 11, 17, 45)]
+    [TestCase("Reminder monthly", 30, 11, 0)]
+    [TestCase("Reminder yearly", 29, 7, 0)]
+    [TestCase("Reminder custom forever", 16, 5, 30)]
+    [TestCase("Reminder custom until", 15, 9, 0)]
+    [TestCase("Reminder custom count", 12, 19, 0)]
+    public async Task Read_RepeatingReminder_TakesTheTimeOfDayOfTheReminder(string title, int utcDay, int utcHour, int utcMinute)
+    {
+        DateTime start = new DateTime(2026, 11, utcDay, utcHour, utcMinute, 0, DateTimeKind.Utc).ToLocalTime();
+
+        Assume.That(start.TimeOfDay, Is.Not.EqualTo(TimeSpan.Zero), "In this time zone the reminder starts at midnight, which reads as all day.");
+
+        List<CategoryModel> categories = await ReadTakeout();
+
+        HabitModel habit = categories.SelectMany(x => x.Habits).Single(x => x.Title == title);
+
+        Assert.That(habit.PlannedTime, Is.EqualTo(new TimeOnly(start.Hour, start.Minute)));
+    }
+
+    // An all-day reminder starts at local midnight, and a habit has no time for a whole day.
+    [Test]
+    public async Task Read_AllDayRepeatingReminder_HasNoTime()
+    {
+        DateTime midnight = new(2026, 11, 16, 0, 0, 0, DateTimeKind.Local);
+
+        HabitModel habit = await ReadRepeatingNote("""{"interval_multiplier":1,"daily":{}}""", midnight.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(habit.PlannedTime, Is.Null);
+            Assert.That(habit.StartAt, Is.EqualTo(midnight));
+        });
+    }
+
+    [Test]
+    public async Task Read_ChecklistWithARepeatingReminder_IsAHabitWithTheTimeAndTheItems()
+    {
+        DateTime start = new DateTime(2026, 11, 16, 8, 0, 0, DateTimeKind.Utc).ToLocalTime();
+
+        HabitModel habit = await ReadRepeatingNote("""{"interval_multiplier":1,"daily":{}}""", "2026-11-16T08:00:00.000412Z",
+            """{"color":"DEFAULT","title":"Habit","listContent":[{"text":"Stretch","isChecked":false},{"text":"","isChecked":false}],"userEditedTimestampUsec":1,"createdTimestampUsec":1,"tasks":[{"id":"abc"}]}""");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(habit.PlannedTime, Is.EqualTo(new TimeOnly(start.Hour, start.Minute)));
+            Assert.That(habit.Items!.Select(x => x.Title), Is.EqualTo(new[] { "Stretch" }));
+        });
+    }
+
     // A note whose reminder repeats by the given interval, with the Tasks.json that holds it.
-    private static async Task<HabitModel> ReadRepeatingNote(string interval)
+    private static async Task<HabitModel> ReadRepeatingNote(string interval, string start = "2026-11-16T08:00:00Z", string noteJson = """{"color":"DEFAULT","title":"Habit","textContent":"","userEditedTimestampUsec":1,"createdTimestampUsec":1,"tasks":[{"id":"abc"}]}""")
     {
         using MemoryStream stream = new();
 
         using (ZipArchive archive = new(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             await using (StreamWriter note = new(archive.CreateEntry("Takeout/Keep/Habit.json").Open()))
-                await note.WriteAsync("""{"color":"DEFAULT","title":"Habit","textContent":"","userEditedTimestampUsec":1,"createdTimestampUsec":1,"tasks":[{"id":"abc"}]}""");
+                await note.WriteAsync(noteJson);
 
             await using (StreamWriter tasks = new(archive.CreateEntry("Takeout/Tasks/Tasks.json").Open()))
                 await tasks.WriteAsync($$$"""
-                    {"kind":"tasks#taskLists","items":[{"items":[{"id":"YWJj","scheduled_time":[{"current":true,"start":"2026-11-16T08:00:00Z"}],"task_recurrence_id":"r1"}],
+                    {"kind":"tasks#taskLists","items":[{"items":[{"id":"YWJj","scheduled_time":[{"current":true,"start":"{{{start}}}"}],"task_recurrence_id":"r1"}],
                     "recurrences":[{"id":"r1","schedule":{"interval":{{{interval}}}}}]}]}
                     """);
         }

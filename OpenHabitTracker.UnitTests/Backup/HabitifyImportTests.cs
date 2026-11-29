@@ -105,8 +105,67 @@ public class HabitifyImportTests
         });
     }
 
-    // A backup with the three tables the importer reads, written row by row.
-    private static async Task<ImportedData> ReadBackup(string[] habits, string[] goals, string[] logs)
+    // The fixture with a reminder: Habitify's free plan allows one per habit, set on Drink water at 18:30.
+    [Test]
+    public async Task ReminderFixture_TheReminderTimeIsThePlannedTime()
+    {
+        IStringLocalizer loc = Substitute.For<IStringLocalizer>();
+        loc[Arg.Any<string>()].Returns(callInfo => new LocalizedString(callInfo.RequiredArg<string>(), callInfo.RequiredArg<string>()));
+
+        await using Stream stream = File.OpenRead(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Importers", "Habitify", "backup-reminders.db"));
+
+        ImportedData data = await new HabitifyImport(loc).ReadDataFile(stream);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitIn(data, "Drink water").PlannedTime, Is.EqualTo(new TimeOnly(18, 30)));
+            Assert.That(HabitIn(data, "Read").PlannedTime, Is.Null);
+            Assert.That(HabitIn(data, "Run (km)").PlannedTime, Is.Null);
+        });
+    }
+
+    [Test]
+    public void FixtureWithoutReminders_HasNoPlannedTime()
+    {
+        Assert.That(_data.Categories.SelectMany(x => x.Habits).Select(x => x.PlannedTime), Is.All.Null);
+    }
+
+    // Pro allows several reminders a habit, and the earliest is the time of the habit.
+    [Test]
+    public async Task Reminders_TheEarliestReadableOneOfAnActiveHabit()
+    {
+        ImportedData data = await ReadBackup(
+            ["'a', '{\"name\":\"Several\"}', NULL, 1", "'b', '{\"name\":\"Unreadable\"}', NULL, 2", "'c', '{\"name\":\"Archived\",\"isArchived\":true}', NULL, 3", "'d', '{\"name\":\"Midnight\"}', NULL, 4", "'e', '{\"name\":\"None\"}', NULL, 5"],
+            [],
+            [],
+            [
+                "1, 'u', 'a', '{}', '18:30', NULL", "2, 'u', 'a', '{}', '07:15', NULL", "3, 'u', 'a', '{}', '12:00', 'mon'",
+                "4, 'u', 'b', '{}', '7.15', NULL", "5, 'u', 'b', '{}', '25:00', NULL", "6, 'u', 'b', '{}', NULL, NULL",
+                "7, 'u', 'c', '{}', '06:00', NULL",
+                "8, 'u', 'd', '{}', '00:00', NULL", "9, 'u', 'd', '{}', '23:59', NULL",
+                "10, 'u', NULL, '{}', '05:00', NULL"
+            ]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitIn(data, "Several").PlannedTime, Is.EqualTo(new TimeOnly(7, 15)));
+            Assert.That(HabitIn(data, "Unreadable").PlannedTime, Is.Null);
+            Assert.That(HabitIn(data, "Archived").PlannedTime, Is.Null);
+            Assert.That(HabitIn(data, "Midnight").PlannedTime, Is.EqualTo(new TimeOnly(0, 0)));
+            Assert.That(HabitIn(data, "None").PlannedTime, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task BackupWithoutTheRemindersTable_HasNoPlannedTime()
+    {
+        ImportedData data = await ReadBackup(["'a', '{\"name\":\"Water\"}', NULL, 1"], [], []);
+
+        Assert.That(HabitIn(data, "Water").PlannedTime, Is.Null);
+    }
+
+    // A backup with the tables the importer reads, written row by row; the reminders table only when rows are given.
+    private static async Task<ImportedData> ReadBackup(string[] habits, string[] goals, string[] logs, string[]? reminders = null)
     {
         string path = Path.Combine(Path.GetTempPath(), $"habitify-{Guid.NewGuid():N}.db");
 
@@ -123,7 +182,9 @@ public class HabitifyImportTests
                     "CREATE TABLE habit_logs (habit_id TEXT, start_day TEXT, value REAL, unit_symbol TEXT);" +
                     string.Concat(habits.Select(x => $"INSERT INTO habits VALUES ({x});")) +
                     string.Concat(goals.Select(x => $"INSERT INTO habit_goals VALUES ({x});")) +
-                    string.Concat(logs.Select(x => $"INSERT INTO habit_logs VALUES ({x});"));
+                    string.Concat(logs.Select(x => $"INSERT INTO habit_logs VALUES ({x});")) +
+                    (reminders is null ? string.Empty : "CREATE TABLE time_trigger_habit_reminds (id INTEGER, user_id TEXT, habit_id TEXT, root_data TEXT, trigger_time TEXT, week_days TEXT);") +
+                    string.Concat((reminders ?? []).Select(x => $"INSERT INTO time_trigger_habit_reminds VALUES ({x});"));
                 command.ExecuteNonQuery();
             }
 
