@@ -126,9 +126,11 @@ public abstract class BaseTest : PlaywrightTest
     // discards it. Polls the store until the predicate over its full content returns true;
     // call before ReloadAsync in every test that mutates data without a post-save UI change.
     // Property names are camelCased by the JS interop serializer; keep a PascalCase fallback.
-    protected async Task WaitForIndexedDbAsync(string storeName, string itemsPredicate)
+    // Reading IndexedDB is asynchronous, and WaitForFunctionAsync takes the promise an async predicate returns
+    // as a truthy result, so it would return at once. EvaluateAsync awaits the read, and the loop polls it.
+    protected async Task WaitForIndexedDbAsync(string storeName, string itemsPredicate, TimeSpan? timeout = null)
     {
-        await Page.WaitForFunctionAsync($$"""
+        string read = $$"""
             async () => {
                 const db = await new Promise((resolve, reject) => {
                     const request = indexedDB.open('OpenHabitTracker');
@@ -141,11 +143,22 @@ public abstract class BaseTest : PlaywrightTest
                         request.onsuccess = () => resolve(request.result);
                         request.onerror = () => reject(request.error);
                     });
-                    return ({{itemsPredicate}})(items);
+                    return Boolean(({{itemsPredicate}})(items));
                 } finally {
                     db.close();
                 }
             }
-            """);
+            """;
+
+        System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan limit = timeout ?? TimeSpan.FromSeconds(30);
+
+        while (!await Page.EvaluateAsync<bool>(read))
+        {
+            if (waited.Elapsed > limit)
+                throw new TimeoutException($"{storeName} did not match {itemsPredicate} within {limit.TotalSeconds:0} s");
+
+            await Task.Delay(100);
+        }
     }
 }
