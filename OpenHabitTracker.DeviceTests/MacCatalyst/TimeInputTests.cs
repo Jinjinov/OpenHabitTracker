@@ -108,4 +108,65 @@ public class TimeInputTests : MacCatalystTest
             Assert.That(WaitUntil(() => Driver.FindElements(MobileBy.IosNSPredicate($"label BEGINSWITH '{day} — 1 times done'")).Count > 0, DefaultTimeout), Is.True, "OK stored no completion");
         });
     }
+
+    // The date fields of a week, the one of the dialog that asks when a habit was done and the one of the time list,
+    // open WebKit's date picker inside the app's dialog and in the detail, and the app stays usable after Escape closes it.
+    // A new install asks for the date and the time of a past week; week 21 of the year before is in the past whenever the test runs.
+    [Test]
+    public void PeriodDateFields_Clicked_OpenTheirPickerWithoutCrashing()
+    {
+        ResetApp();
+        LaunchApp();
+
+        WaitForNativeElement(Labelled(LinkType, "Habits"), StartupTimeout);
+
+        OpenMenuEntry("Settings");
+        ScrollIntoWindow("Settings, region", Labelled(StaticTextType, "Large calendar in repeat periods")).Click();
+        CloseSidebar("Settings, region");
+
+        WaitForNativeElement(Labelled(LinkType, "Habits")).Click();
+        WaitForNativeElement(Labelled(ButtonType, "Add new habit")).Click();
+        WaitForNativeElement(Labelled(TextFieldType, "Habit title")).SendKeys("Weekly habit");
+        WaitForNativeElement(Labelled(ButtonType, "Save")).Click();
+        WaitForNativeElement(Labelled(ButtonType, "Weekly habit")).Click();
+
+        WaitForNativeElement(Labelled(PopUpButtonType, "Repeat period")).Click();
+        WaitForNativeElement(MobileBy.IosNSPredicate($"elementType == {MenuItemType} AND identifier == 'Week'")).Click();
+
+        WaitForNativeElement(Labelled(ButtonType, "Previous year")).Click();
+
+        DateTime monday = System.Globalization.ISOWeek.ToDateTime(DateTime.Today.Year - 1, 21, DayOfWeek.Monday);
+        System.Globalization.CultureInfo english = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+        string week = $"W21, {monday.ToString("dddd, MMMM d", english)} - {monday.AddDays(6).ToString("dddd, MMMM d", english)}";
+
+        WaitForNativeElement(MobileBy.IosNSPredicate($"elementType IN {{3, {ButtonType}}} AND label BEGINSWITH '{week} — 0 times done'")).Click();
+        WaitForNativeElement(Labelled(ButtonType, "Increase")).Click();
+
+        // The date input shows in the tree as a static text carrying the label of its field.
+        WaitForNativeElement(Labelled(StaticTextType, "Date")).Click();
+        AssertThePickerOpenedAndClose("the dialog's date field");
+
+        WaitForNativeElement(Labelled(ButtonType, "OK")).Click();
+        Assert.That(WaitUntil(() => Driver.FindElements(MobileBy.IosNSPredicate($"label BEGINSWITH '{week} — 1 times done'")).Count > 0, DefaultTimeout), Is.True, "OK stored no completion");
+
+        // The time list's row has the label in front of the input, so the input is the last element carrying it.
+        Driver.FindElements(Labelled(StaticTextType, "Date")).Last().Click();
+        AssertThePickerOpenedAndClose("the time list's date field");
+    }
+
+    // The date picker opens in a popover, whatever its style; a crash would have ended the app before it appeared.
+    private void AssertThePickerOpenedAndClose(string field)
+    {
+        By picker = MobileBy.IosClassChain("**/XCUIElementTypePopover/**/XCUIElementTypeDatePicker");
+
+        bool pickerShown = WaitUntil(() => Driver.FindElements(picker).Count > 0, DefaultTimeout);
+
+        Assert.That(AppCrash(), Is.Null, $"The app crashed when {field} opened its picker");
+        Assert.That(AppState(), Is.EqualTo(4), "The app left the foreground");
+        Assert.That(pickerShown, Is.True, $"No date picker opened for {field}");
+
+        Driver.ExecuteScript("macos: keys", new Dictionary<string, object> { ["keys"] = new[] { "XCUIKeyboardKeyEscape" } });
+
+        Assert.That(WaitUntil(() => Driver.FindElements(picker).Count == 0, DefaultTimeout), Is.True, $"Escape left the picker of {field} open");
+    }
 }

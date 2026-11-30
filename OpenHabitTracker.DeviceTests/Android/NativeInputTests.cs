@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace OpenHabitTracker.DeviceTests.Android;
 
 [TestFixture]
@@ -136,6 +138,116 @@ public class NativeInputTests : AndroidTest
         PickTime(time, hour: "12", minute: "0", pm: false);
 
         Assert.That(ConfirmAndReadTheTimeList("00:00"), Is.EqualTo(new[] { "00:00" }));
+    }
+
+    // A past week asks for its date too; the day picked in Android's calendar dialog, opened from the dialog's date field,
+    // is the day the completion is stored on, which the time list shows, also after the detail is opened again.
+    [Test]
+    public void CompletionDate_PickedInTheSystemCalendarDialogForAPastWeek_IsStored()
+    {
+        DateTime monday = OpenAPastWeekAndIncrease();
+        DateTime picked = AnotherDayOfTheMonthOfItsMiddle(monday);
+
+        IWebElement date = WaitForElement("#completion-modal-date");
+        Assert.That(date.GetDomProperty("value"), Is.EqualTo($"{monday.AddDays(3):yyyy-MM-dd}"), "The dialog does not start on the middle day of the week");
+
+        PickDay(date, picked);
+
+        SwitchToWebView();
+        Assert.That(WaitUntil(() => WaitForElement("#completion-modal-date").GetDomProperty("value") == $"{picked:yyyy-MM-dd}", DefaultTimeout), Is.True,
+            $"The field shows {WaitForElement("#completion-modal-date").GetDomProperty("value")}");
+
+        WaitForElement("#completion-modal-ok").Click();
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector("[role='dialog']")).Count == 0, DefaultTimeout), Is.True, "The dialog stayed open");
+
+        Assert.That(ReopenAndReadTheWeeksDate(monday), Is.EqualTo($"{picked:yyyy-MM-dd}"));
+    }
+
+    // The date of a week's completion in the time list goes through the same calendar dialog, and the day picked there is stored.
+    [Test]
+    public void TimeListDate_PickedInTheSystemCalendarDialog_IsStored()
+    {
+        DateTime monday = OpenAPastWeekAndIncrease();
+        DateTime picked = AnotherDayOfTheMonthOfItsMiddle(monday);
+
+        WaitForElement("#completion-modal-ok").Click();
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector("[role='dialog']")).Count == 0, DefaultTimeout), Is.True, "The dialog stayed open");
+
+        PickDay(WaitForElement(ListDate), picked);
+
+        SwitchToWebView();
+        Assert.That(WaitUntil(() => WaitForElement(ListDate).GetDomProperty("value") == $"{picked:yyyy-MM-dd}", DefaultTimeout), Is.True,
+            $"The field shows {WaitForElement(ListDate).GetDomProperty("value")}");
+
+        Assert.That(ReopenAndReadTheWeeksDate(monday), Is.EqualTo($"{picked:yyyy-MM-dd}"));
+    }
+
+    // The date of the first completion in the time list of the selected week.
+    private const string ListDate = "#habit-component [data-habits-step-13] input[type='date']";
+
+    // Adds a weekly habit with the large calendar in repeat periods, opens the year before in its detail, selects week 21 there,
+    // and presses the + under it, which asks for the date and the time. Returns the Monday of that week.
+    // The year before is in the past whenever the test runs, and its week 21 lies inside it.
+    private DateTime OpenAPastWeekAndIncrease()
+    {
+        ClearApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenSidebar("bi-gear");
+        WaitForElement("label[for='ShowLargeCalendarInRepeatPeriod']").Click();
+        WaitForElement("#closeSidebar").Click();
+
+        OpenPage(HabitsPage);
+        AddItem("Weekly habit");
+        Row(HabitRows, "Weekly habit")!.Click();
+        SetChangedValue(WaitForElement("#habit-component [data-habits-step-15] select"), "Week");
+
+        DateTime monday = ISOWeek.ToDateTime(DateTime.Today.Year - 1, 21, DayOfWeek.Monday);
+
+        OpenTheYearBefore();
+        IncreaseOn(WaitForElement(WeekCell(monday)));
+
+        return monday;
+    }
+
+    private void OpenTheYearBefore()
+    {
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector("#habit-component [data-habits-step-13] button[role='gridcell']")).Count == 56, DefaultTimeout), Is.True, "The detail does not show the weeks of a year");
+        RunScript("document.querySelector(\"#habit-component [data-habits-step-13] button[aria-label='Previous year']\").click();");
+    }
+
+    // The cell of the week that starts on the Monday, by the start of its label: a fresh install is English with Monday weeks.
+    private static string WeekCell(DateTime monday)
+    {
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+
+        return $"#habit-component [data-habits-step-13] button[role='gridcell'][aria-label^='W{ISOWeek.GetWeekOfYear(monday)}, {monday.ToString("dddd, MMMM d", english)} - ']";
+    }
+
+    // A day of the week other than its middle one, in the month the calendar dialog opens on: the Monday, or the Friday when the Monday is in the month before.
+    private static DateTime AnotherDayOfTheMonthOfItsMiddle(DateTime monday) => monday.Month == monday.AddDays(3).Month ? monday : monday.AddDays(4);
+
+    // Taps the field natively, which opens Android's calendar dialog on the month of the field's value, and picks the day. Leaves the native context active.
+    private void PickDay(IWebElement field, DateTime day)
+    {
+        TapNatively(field);
+
+        WaitForNativeElement(By.Id("android:id/datePicker"));
+        Driver.FindElement(MobileBy.AndroidUIAutomator($"new UiSelector().resourceId(\"android:id/month_view\").childSelector(new UiSelector().text(\"{day.Day}\"))")).Click();
+        Driver.FindElement(By.Id("android:id/button1")).Click();
+    }
+
+    // Closes and reopens the habit's detail, selects the week again, and returns the date the time list shows for it.
+    private string? ReopenAndReadTheWeeksDate(DateTime monday)
+    {
+        WaitForElement("[data-habits-step-11]").Click();
+        Row(HabitRows, "Weekly habit")!.Click();
+
+        OpenTheYearBefore();
+        RunScript("arguments[0].click();", WaitForElement(WeekCell(monday)));
+
+        return WaitForElement(ListDate).GetDomProperty("value");
     }
 
     // Adds a habit and opens its detail, whose month opens on today's.
