@@ -129,6 +129,7 @@
   "Pressing the TAB key inserts a tab in the content when writing the text in Notes.": "メモ入力中にTABキーを押すとタブが挿入されます。",
   "You can use Markdown to format the content in Notes.": "メモの内容をMarkdownで書式設定できます。",
   "Resetting the habit when it is completed will uncheck all items.": "完了時に習慣をリセットすると、すべての項目のチェックが外れます。",
+  "Choose when marking a habit as done asks for the time it was done.": "習慣を完了にするときに、完了した時刻を確認するタイミングを選択します。",
   "Choose how to display the category filter.": "カテゴリフィルターの表示方法を選択します。",
   "Choose how to display the priority filter.": "優先度フィルターの表示方法を選択します。",
   "Choose the horizontal space between items in the list.": "リスト項目間の横間隔を選択します。",

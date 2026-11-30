@@ -129,6 +129,7 @@
   "Pressing the TAB key inserts a tab in the content when writing the text in Notes.": "메모 입력 시 TAB 키를 누르면 탭이 삽입됩니다.",
   "You can use Markdown to format the content in Notes.": "메모 내용을 Markdown으로 서식 지정할 수 있습니다.",
   "Resetting the habit when it is completed will uncheck all items.": "완료 시 습관을 초기화하면 모든 항목의 체크가 해제됩니다.",
+  "Choose when marking a habit as done asks for the time it was done.": "습관을 완료로 표시할 때 완료 시간을 묻는 경우를 선택합니다.",
   "Choose how to display the category filter.": "카테고리 필터 표시 방식을 선택합니다.",
   "Choose how to display the priority filter.": "우선순위 필터 표시 방식을 선택합니다.",
   "Choose the horizontal space between items in the list.": "목록 항목 간 가로 간격을 선택합니다.",

@@ -129,6 +129,7 @@
   "Pressing the TAB key inserts a tab in the content when writing the text in Notes.": "La touche TAB insère une tabulation dans le contenu des notes.",
   "You can use Markdown to format the content in Notes.": "Tu peux utiliser Markdown pour formater le contenu des notes.",
   "Resetting the habit when it is completed will uncheck all items.": "Réinitialiser l'habitude à la complétion décochera tous les éléments.",
+  "Choose when marking a habit as done asks for the time it was done.": "Choisir quand marquer une habitude comme faite demande l'heure à laquelle elle a été faite.",
   "Choose how to display the category filter.": "Choisir comment afficher le filtre de catégorie.",
   "Choose how to display the priority filter.": "Choisir comment afficher le filtre de priorité.",
   "Choose the horizontal space between items in the list.": "Choisir l'espace horizontal entre les éléments.",

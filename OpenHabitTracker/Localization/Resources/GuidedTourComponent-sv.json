@@ -129,6 +129,7 @@
   "Pressing the TAB key inserts a tab in the content when writing the text in Notes.": "TAB-tangenten infogar ett tabbtecken i innehållet vid skrivning i anteckningar.",
   "You can use Markdown to format the content in Notes.": "Du kan använda Markdown för att formatera innehållet i anteckningar.",
   "Resetting the habit when it is completed will uncheck all items.": "Återställning av vanan vid avslutning avmarkerar alla objekt.",
+  "Choose when marking a habit as done asks for the time it was done.": "Välj när markering av en vana som klar frågar efter tidpunkten då den utfördes.",
   "Choose how to display the category filter.": "Välj hur kategorifilter visas.",
   "Choose how to display the priority filter.": "Välj hur prioritetsfilter visas.",
   "Choose the horizontal space between items in the list.": "Välj det horisontella utrymmet mellan objekt i listan.",

@@ -129,6 +129,7 @@
   "Pressing the TAB key inserts a tab in the content when writing the text in Notes.": "在笔记中输入文本时，按TAB键插入制表符。",
   "You can use Markdown to format the content in Notes.": "可以使用Markdown格式化笔记内容。",
   "Resetting the habit when it is completed will uncheck all items.": "完成时重置习惯将取消所有项目的勾选。",
+  "Choose when marking a habit as done asks for the time it was done.": "选择将习惯标记为完成时何时询问完成时间。",
   "Choose how to display the category filter.": "选择分类筛选的显示方式。",
   "Choose how to display the priority filter.": "选择优先级筛选的显示方式。",
   "Choose the horizontal space between items in the list.": "选择列表项之间的水平间距。",
