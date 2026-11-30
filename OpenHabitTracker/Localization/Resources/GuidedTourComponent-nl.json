@@ -12,6 +12,11 @@
   "Add a new category.": "Een nieuwe categorie toevoegen.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Voorbeeldcategorieën, notities, taken en gewoontes laden.",
+  "Choose ready-made habits and tasks to add.": "Kant-en-klare gewoontes en taken kiezen om toe te voegen.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Een hele categorie aanvinken, of hem openen om losse gewoontes en taken aan te vinken.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Een gewoonte of taak aanvinken om hem toe te voegen. Wat al in je lijsten staat, is gemarkeerd.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "De toegevoegde gewoontes en taken in hun categorieën zetten, of ze zonder categorie toevoegen.",
+  "Add the ticked habits and tasks.": "De aangevinkte gewoontes en taken toevoegen.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Alle categorieën, notities, taken, gewoontes en instellingen verwijderen.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Categorieën, notities, taken, gewoontes en instellingen exporteren naar JSON.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Categorieën, notities, taken en gewoontes exporteren naar TSV.",

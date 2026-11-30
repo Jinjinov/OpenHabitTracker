@@ -12,6 +12,11 @@
   "Add a new category.": "Eine neue Kategorie hinzufügen.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Beispielkategorien, Notizen, Aufgaben und Gewohnheiten laden.",
+  "Choose ready-made habits and tasks to add.": "Wähle fertige Gewohnheiten und Aufgaben zum Hinzufügen.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Hake eine ganze Kategorie an oder öffne sie, um einzelne Gewohnheiten und Aufgaben anzuhaken.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Hake eine Gewohnheit oder Aufgabe an, um sie hinzuzufügen. Was schon in deinen Listen ist, ist markiert.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Lege die hinzugefügten Gewohnheiten und Aufgaben in ihre Kategorien oder füge sie ohne Kategorie hinzu.",
+  "Add the ticked habits and tasks.": "Füge die angehakten Gewohnheiten und Aufgaben hinzu.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Alle Kategorien, Notizen, Aufgaben, Gewohnheiten und Einstellungen löschen.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Kategorien, Notizen, Aufgaben, Gewohnheiten und Einstellungen in eine JSON-Datei exportieren.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Kategorien, Notizen, Aufgaben und Gewohnheiten in eine TSV-Datei exportieren.",

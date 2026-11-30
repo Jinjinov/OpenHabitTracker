@@ -12,6 +12,11 @@
   "Add a new category.": "Lägg till en ny kategori.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Läs in exempelkategorier, anteckningar, uppgifter och vanor.",
+  "Choose ready-made habits and tasks to add.": "Välj färdiga vanor och uppgifter att lägga till.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Kryssa i en hel kategori, eller öppna den för att kryssa i enskilda vanor och uppgifter.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Kryssa i en vana eller en uppgift för att lägga till den. De som redan finns i dina listor är markerade.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Lägg de tillagda vanorna och uppgifterna i sina kategorier, eller lägg till dem utan kategori.",
+  "Add the ticked habits and tasks.": "Lägg till de ikryssade vanorna och uppgifterna.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Radera alla kategorier, anteckningar, uppgifter, vanor och inställningar.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Exportera kategorier, anteckningar, uppgifter, vanor och inställningar till JSON.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Exportera kategorier, anteckningar, uppgifter och vanor till TSV.",

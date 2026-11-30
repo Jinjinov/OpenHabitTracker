@@ -12,6 +12,11 @@
   "Add a new category.": "Dodajte novu kategoriju.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Učitajte primerne kategorije, beleške, zadatke i navike.",
+  "Choose ready-made habits and tasks to add.": "Izaberi gotove navike i zadatke za dodavanje.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Označi celu kategoriju ili je otvori i označi pojedine navike i zadatke.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Označi naviku ili zadatak da ga dodaš. Oni koji su već na tvojim spiskovima su označeni.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Stavi dodate navike i zadatke u njihove kategorije ili ih dodaj bez kategorije.",
+  "Add the ticked habits and tasks.": "Dodaj označene navike i zadatke.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Izbrišite sve kategorije, beleške, zadatke, navike i podešavanja.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Izvezite kategorije, beleške, zadatke, navike i podešavanja u JSON datoteku.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Izvezite kategorije, beleške, zadatke i navike u TSV datoteku.",

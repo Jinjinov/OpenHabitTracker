@@ -12,6 +12,11 @@
   "Add a new category.": "Legg til en ny kategori.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Last inn eksempelkategorier, notater, oppgaver og vaner.",
+  "Choose ready-made habits and tasks to add.": "Velg ferdige vaner og oppgaver å legge til.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Kryss av en hel kategori, eller åpne den for å krysse av enkelte vaner og oppgaver.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Kryss av en vane eller en oppgave for å legge den til. De som allerede er i listene dine, er merket.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Legg de tillagte vanene og oppgavene i sine kategorier, eller legg dem til uten kategori.",
+  "Add the ticked habits and tasks.": "Legg til de avkryssede vanene og oppgavene.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Slett alle kategorier, notater, oppgaver, vaner og innstillinger.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Eksporter kategorier, notater, oppgaver, vaner og innstillinger til JSON.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Eksporter kategorier, notater, oppgaver og vaner til TSV.",

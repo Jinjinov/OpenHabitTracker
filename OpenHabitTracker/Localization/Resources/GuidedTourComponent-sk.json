@@ -12,6 +12,11 @@
   "Add a new category.": "Pridať novú kategóriu.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Načítať ukážkové kategórie, poznámky, úlohy a návyky.",
+  "Choose ready-made habits and tasks to add.": "Zvoliť hotové návyky a úlohy na pridanie.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Zaškrtnúť celú kategóriu, alebo ju otvoriť a zaškrtnúť jednotlivé návyky a úlohy.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Zaškrtnúť návyk alebo úlohu na pridanie. Tie, ktoré už v zoznamoch máte, sú označené.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Vložiť pridané návyky a úlohy do ich kategórií, alebo ich pridať bez kategórie.",
+  "Add the ticked habits and tasks.": "Pridať zaškrtnuté návyky a úlohy.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Vymazať všetky kategórie, poznámky, úlohy, návyky a nastavenia.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Exportovať kategórie, poznámky, úlohy, návyky a nastavenia do súboru JSON.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Exportovať kategórie, poznámky, úlohy a návyky do súboru TSV.",

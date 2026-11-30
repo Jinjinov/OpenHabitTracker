@@ -12,6 +12,11 @@
   "Add a new category.": "添加新分类。",
 
   "Load example Categories, Notes, Tasks, and Habits.": "加载示例分类、笔记、任务和习惯。",
+  "Choose ready-made habits and tasks to add.": "选择要添加的现成习惯和任务。",
+  "Tick a whole category, or open it to tick single habits and tasks.": "勾选整个分类，或展开分类逐个勾选习惯和任务。",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "勾选要添加的习惯或任务。已在列表中的项目会有标记。",
+  "Put the added habits and tasks into their categories, or add them without a category.": "将添加的习惯和任务放入各自的分类，或不分类直接添加。",
+  "Add the ticked habits and tasks.": "添加已勾选的习惯和任务。",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "删除所有分类、笔记、任务、习惯和设置。",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "将分类、笔记、任务、习惯和设置导出为JSON。",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "将分类、笔记、任务和习惯导出为TSV。",

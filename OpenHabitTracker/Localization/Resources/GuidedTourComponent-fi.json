@@ -12,6 +12,11 @@
   "Add a new category.": "Lisää uusi kategoria.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Lataa esimerkkikategoriat, muistiinpanot, tehtävät ja tavat.",
+  "Choose ready-made habits and tasks to add.": "Valitse valmiita tapoja ja tehtäviä lisättäväksi.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Rastita koko kategoria tai avaa se ja rastita yksittäisiä tapoja ja tehtäviä.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Rastita tapa tai tehtävä lisätäksesi sen. Listoissasi jo olevat on merkitty.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Lisää tavat ja tehtävät niiden kategorioihin tai ilman kategoriaa.",
+  "Add the ticked habits and tasks.": "Lisää rastitetut tavat ja tehtävät.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Poista kaikki kategoriat, muistiinpanot, tehtävät, tavat ja asetukset.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Vie kategoriat, muistiinpanot, tehtävät, tavat ja asetukset JSON-muodossa.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Vie kategoriat, muistiinpanot, tehtävät ja tavat TSV-muodossa.",

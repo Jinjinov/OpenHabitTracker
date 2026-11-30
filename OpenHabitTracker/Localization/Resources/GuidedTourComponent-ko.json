@@ -12,6 +12,11 @@
   "Add a new category.": "새 카테고리를 추가합니다.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "카테고리, 메모, 할 일, 습관 예시를 불러옵니다.",
+  "Choose ready-made habits and tasks to add.": "추가할 기본 습관과 할 일을 선택합니다.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "카테고리 전체를 선택하거나, 펼쳐서 습관과 할 일을 하나씩 선택합니다.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "추가할 습관이나 할 일을 선택합니다. 이미 목록에 있는 항목은 표시되어 있습니다.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "추가한 습관과 할 일을 해당 카테고리에 넣거나, 카테고리 없이 추가합니다.",
+  "Add the ticked habits and tasks.": "선택한 습관과 할 일을 추가합니다.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "모든 카테고리, 메모, 할 일, 습관, 설정을 삭제합니다.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "카테고리, 메모, 할 일, 습관, 설정을 JSON으로 내보냅니다.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "카테고리, 메모, 할 일, 습관을 TSV로 내보냅니다.",

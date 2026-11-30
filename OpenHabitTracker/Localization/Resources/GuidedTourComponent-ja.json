@@ -12,6 +12,11 @@
   "Add a new category.": "新しいカテゴリを追加します。",
 
   "Load example Categories, Notes, Tasks, and Habits.": "カテゴリ、メモ、タスク、習慣のサンプルを読み込みます。",
+  "Choose ready-made habits and tasks to add.": "追加する既製の習慣とタスクを選びます。",
+  "Tick a whole category, or open it to tick single habits and tasks.": "カテゴリ全体にチェックを入れるか、開いて個別の習慣とタスクにチェックを入れます。",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "追加する習慣やタスクにチェックを入れます。すでにリストにあるものには印が付いています。",
+  "Put the added habits and tasks into their categories, or add them without a category.": "追加した習慣とタスクをそれぞれのカテゴリに入れるか、カテゴリなしで追加します。",
+  "Add the ticked habits and tasks.": "チェックを入れた習慣とタスクを追加します。",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "すべてのカテゴリ、メモ、タスク、習慣、設定を削除します。",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "カテゴリ、メモ、タスク、習慣、設定をJSONにエクスポートします。",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "カテゴリ、メモ、タスク、習慣をTSVにエクスポートします。",
