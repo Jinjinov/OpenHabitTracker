@@ -10,6 +10,7 @@ ANTECKNINGAR, UPPGIFTER OCH VANOR PÅ ETT STÄLLE
 • Uppgifter med planerade datum, varaktighet och tidsregistrering
 • Vanor med flexibla upprepningsintervall eller på valfria dagar - registrerade som repetitioner, tid eller mängd
 • Checklistor med delmoment på både uppgifter och vanor
+• Mallar med färdiga vanor och uppgifter att välja bland
 • Kategorier, färger, prioriteter, sökning, filter och sortering - för anteckningar, uppgifter och vanor
 • Valfria aviseringar: en daglig sammanfattning av det som ska göras och en påminnelse före en uppgifts eller en vanas planerade tid
 • Diagram för varje vana: framsteg mot målet, historik, årskalender, bästa serier och frekvens per veckodag

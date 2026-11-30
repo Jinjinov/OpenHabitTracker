@@ -10,6 +10,7 @@ BELEŠKE, ZADACI I NAVIKE NA JEDNOM MESTU
 • Zadaci s planiranim datumima, trajanjem i praćenjem vremena
 • Navike s fleksibilnim intervalima ponavljanja ili u izabrane dane - beleže se kao ponavljanja, vreme ili količina
 • Podstavke liste (čekliste) na zadacima i navikama
+• Šabloni gotovih navika i zadataka za izbor
 • Kategorije, boje, prioriteti, pretraga, filteri i sortiranje - za beleške, zadatke i navike
 • Opciona obaveštenja: jedan dnevni pregled onoga što je na redu i podsetnik pre planiranog vremena zadatka ili navike
 • Grafikoni za svaku naviku: napredak ka cilju, istorija, godišnji kalendar, najbolji nizovi i učestalost po danima u nedelji

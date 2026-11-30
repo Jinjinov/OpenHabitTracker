@@ -10,6 +10,7 @@ MUISTIINPANOT, TEHTÄVÄT JA TAVAT YHDESSÄ PAIKASSA
 • Tehtävät suunnitelluilla päivillä, kestolla ja ajanseurannalla
 • Tavat joustavilla toistoväleillä tai valituille päiville - kirjaa toistoina, aikana tai määränä
 • Tarkistuslistan alakohdat sekä tehtävissä että tavoissa
+• Mallit valmiista tavoista ja tehtävistä valittavaksi
 • Kategoriat, värit, prioriteetit, haku, suodattimet ja lajittelu - muistiinpanoille, tehtäville ja tavoille
 • Valinnaiset ilmoitukset: yksi päivittäinen yhteenveto vuorossa olevista ja muistutus ennen tehtävän tai tavan suunniteltua aikaa
 • Kaaviot jokaiselle tavalle: edistyminen kohti tavoitetta, historia, vuosikalenteri, parhaat sarjat ja tiheys viikonpäivittäin

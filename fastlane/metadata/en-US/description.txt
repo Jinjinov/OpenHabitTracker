@@ -10,6 +10,7 @@ NOTES, TASKS AND HABITS IN ONE PLACE
 • Tasks with planned dates, duration and time tracking
 • Habits with flexible repeat intervals or on the days you choose - track repetitions, time or quantity
 • Checklist sub-items on both tasks and habits
+• Templates of ready-made habits and tasks to pick from
 • Categories, colors, priorities, search, filters and sorting - for notes, tasks and habits
 • Optional notifications: one daily summary of what is due, and a reminder before the planned time of a task or a habit
 • Charts for every habit: progress toward the target, history, a year calendar, best streaks and weekday frequency

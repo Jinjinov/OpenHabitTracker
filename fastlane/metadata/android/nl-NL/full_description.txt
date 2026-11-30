@@ -10,6 +10,7 @@ NOTITIES, TAKEN EN GEWOONTES OP ÉÉN PLEK
 • Taken met geplande datums, duur en tijdregistratie
 • Gewoontes met flexibele herhaalintervallen of op dagen naar keuze - bijgehouden als herhalingen, tijd of hoeveelheid
 • Checklist-subitems voor taken én gewoontes
+• Sjablonen met kant-en-klare gewoontes en taken om uit te kiezen
 • Categorieën, kleuren, prioriteiten, zoeken, filters en sorteren - voor notities, taken en gewoontes
 • Optionele meldingen: één dagelijks overzicht van wat er aan de beurt is en een herinnering voor de geplande tijd van een taak of gewoonte
 • Grafieken voor elke gewoonte: voortgang naar het doel, geschiedenis, jaarkalender, beste reeksen en frequentie per weekdag

@@ -10,6 +10,7 @@ NOTER, OPGAVER OG VANER ET SAMLET STED
 • Opgaver med planlagte datoer, varighed og tidsregistrering
 • Vaner med fleksible gentagelsesintervaller eller på valgfrie dage - registreret som gentagelser, tid eller mængde
 • Tjekliste-underpunkter på både opgaver og vaner
+• Skabeloner med færdige vaner og opgaver at vælge imellem
 • Kategorier, farver, prioriteter, søgning, filtre og sortering - for noter, opgaver og vaner
 • Valgfrie notifikationer: én daglig oversigt over det forfaldne og en påmindelse før en opgaves eller en vanes planlagte tidspunkt
 • Diagrammer for hver vane: fremskridt mod målet, historik, årskalender, bedste serier og hyppighed pr. ugedag

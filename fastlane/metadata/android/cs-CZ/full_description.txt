@@ -10,6 +10,7 @@ POZNÁMKY, ÚKOLY A NÁVYKY NA JEDNOM MÍSTĚ
 • Úkoly s plánovanými daty, dobou trvání a měřením času
 • Návyky s flexibilními intervaly opakování nebo ve zvolené dny - zaznamenávané jako opakování, čas nebo množství
 • Podúkoly (checklisty) u úkolů i návyků
+• Šablony hotových návyků a úkolů k výběru
 • Kategorie, barvy, priority, hledání, filtry a řazení - pro poznámky, úkoly i návyky
 • Volitelná upozornění: jeden denní souhrn toho, co je na řadě, a připomenutí před plánovaným časem úkolu nebo návyku
 • Grafy pro každý návyk: postup k cíli, historie, roční kalendář, nejlepší série a četnost podle dnů v týdnu
