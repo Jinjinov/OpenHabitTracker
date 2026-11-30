@@ -44,8 +44,8 @@ a calendar and full completion history.
 Categories group all three and carry a completion rule of all or any.
 
 Notifications are a daily summary at a time you choose, naming the tasks that are due and the
-habits past a percentage of their interval you set, plus a reminder a set time before a task's
-planned time.
+habits past a percentage of their interval you set, plus a reminder a set time before the planned time
+of a task or a habit.
 The summary can cover tasks, habits or both, and a minimum priority applies to everything notified.
 A day with nothing due sends nothing.
 They fire on Android, iOS, macOS and Windows with the app closed, and on Linux and in the web app

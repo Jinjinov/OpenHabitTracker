@@ -11,7 +11,7 @@ BILJEŠKE, ZADACI I NAVIKE NA JEDNOM MJESTU
 • Navike s fleksibilnim intervalima ponavljanja ili u odabrane dane - bilježe se kao ponavljanja, vrijeme ili količina
 • Podstavke popisa (checkliste) na zadacima i navikama
 • Kategorije, boje, prioriteti, pretraživanje, filtri i sortiranje - za bilješke, zadatke i navike
-• Neobavezne obavijesti: jedan dnevni sažetak onoga što je na redu i podsjetnik prije planiranog vremena zadatka
+• Neobavezne obavijesti: jedan dnevni sažetak onoga što je na redu i podsjetnik prije planiranog vremena zadatka ili navike
 • Grafikoni za svaku naviku: napredak prema cilju, povijest, godišnji kalendar, najbolji nizovi i učestalost po danima u tjednu
 
 VAŠI PODACI SU VAŠI

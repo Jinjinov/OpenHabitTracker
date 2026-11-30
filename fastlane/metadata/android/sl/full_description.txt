@@ -11,7 +11,7 @@ ZAPISKI, NALOGE IN NAVADE NA ENEM MESTU
 • Navade s prilagodljivimi intervali ponavljanja ali na izbrane dneve - beleži ponovitve, čas ali količino
 • Kontrolni seznami s podtočkami pri nalogah in navadah
 • Kategorije, barve, prioritete, iskanje, filtri in razvrščanje - za zapiske, naloge in navade
-• Neobvezna obvestila: en dnevni povzetek tega, kar je na vrsti, in opomnik pred načrtovanim časom naloge
+• Neobvezna obvestila: en dnevni povzetek tega, kar je na vrsti, in opomnik pred načrtovanim časom naloge ali navade
 • Grafi za vsako navado: napredek proti cilju, zgodovina, letni koledar, najdaljši nizi in pogostost po dnevih v tednu
 
 TVOJI PODATKI SO TVOJI

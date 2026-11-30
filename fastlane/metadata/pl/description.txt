@@ -11,7 +11,7 @@ NOTATKI, ZADANIA I NAWYKI W JEDNYM MIEJSCU
 • Nawyki z elastycznymi odstępami powtarzania lub w wybrane dni - zapisywane jako powtórzenia, czas lub ilość
 • Podpunkty listy kontrolnej w zadaniach i nawykach
 • Kategorie, kolory, priorytety, wyszukiwanie, filtry i sortowanie - dla notatek, zadań i nawyków
-• Opcjonalne powiadomienia: jedno dzienne podsumowanie tego, co na dziś, i przypomnienie przed zaplanowaną godziną zadania
+• Opcjonalne powiadomienia: jedno dzienne podsumowanie tego, co na dziś, i przypomnienie przed zaplanowaną godziną zadania lub nawyku
 • Wykresy dla każdego nawyku: postęp w realizacji celu, historia, kalendarz roczny, najlepsze serie i częstotliwość według dni tygodnia
 
 TWOJE DANE SĄ TWOJE

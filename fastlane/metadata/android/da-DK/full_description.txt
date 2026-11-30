@@ -11,7 +11,7 @@ NOTER, OPGAVER OG VANER ET SAMLET STED
 • Vaner med fleksible gentagelsesintervaller eller på valgfrie dage - registreret som gentagelser, tid eller mængde
 • Tjekliste-underpunkter på både opgaver og vaner
 • Kategorier, farver, prioriteter, søgning, filtre og sortering - for noter, opgaver og vaner
-• Valgfrie notifikationer: én daglig oversigt over det forfaldne og en påmindelse før en opgaves planlagte tidspunkt
+• Valgfrie notifikationer: én daglig oversigt over det forfaldne og en påmindelse før en opgaves eller en vanes planlagte tidspunkt
 • Diagrammer for hver vane: fremskridt mod målet, historik, årskalender, bedste serier og hyppighed pr. ugedag
 
 DINE DATA ER DINE

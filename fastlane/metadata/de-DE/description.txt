@@ -11,7 +11,7 @@ NOTIZEN, AUFGABEN UND GEWOHNHEITEN AN EINEM ORT
 • Gewohnheiten mit flexiblen Wiederholungsintervallen oder an frei wählbaren Tagen - erfasst als Wiederholungen, Zeit oder Menge
 • Checklisten-Unterpunkte für Aufgaben und Gewohnheiten
 • Kategorien, Farben, Prioritäten, Suche, Filter und Sortierung - für Notizen, Aufgaben und Gewohnheiten
-• Optionale Benachrichtigungen: eine tägliche Zusammenfassung des Fälligen und eine Erinnerung vor der geplanten Zeit einer Aufgabe
+• Optionale Benachrichtigungen: eine tägliche Zusammenfassung des Fälligen und eine Erinnerung vor der geplanten Zeit einer Aufgabe oder Gewohnheit
 • Diagramme für jede Gewohnheit: Fortschritt zum Ziel, Verlauf, Jahreskalender, beste Serien und Häufigkeit nach Wochentag
 
 DEINE DATEN GEHÖREN DIR
