@@ -150,7 +150,9 @@ public static class ModelToEntity
         entity.ShowItemList = model.ShowItemList;
         entity.ShowSmallCalendar = model.ShowSmallCalendar;
         entity.MaxSmallCalendarDays = model.MaxSmallCalendarDays;
+        entity.ShowSmallCalendarInRepeatPeriod = model.ShowSmallCalendarInRepeatPeriod;
         entity.ShowLargeCalendar = model.ShowLargeCalendar;
+        entity.ShowLargeCalendarInRepeatPeriod = model.ShowLargeCalendarInRepeatPeriod;
         entity.ShowHabitStatistics = model.ShowHabitStatistics;
         entity.ShowHabitCharts = model.ShowHabitCharts;
         entity.ShowCategory = model.ShowCategory;

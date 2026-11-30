@@ -448,6 +448,33 @@ public class HabitComponentStoreTests
         });
     }
 
+    [TestCase(Period.Day, 42)]
+    [TestCase(Period.Week, 56)]
+    [TestCase(Period.Month, 12)]
+    [TestCase(Period.Year, 12)]
+    public async Task LargeCalendarInRepeatPeriods_DrawsTheGridOfTheUnit(Period period, int cells)
+    {
+        await StartWith(settings => { settings.ShowLargeCalendar = true; settings.ShowLargeCalendarInRepeatPeriod = true; }, x => x.RepeatPeriod = period);
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        Assert.That(cut.FindAll("[data-habits-step-13] [role='gridcell']"), Has.Count.EqualTo(cells));
+    }
+
+    [Test]
+    public async Task LargeCalendarInRepeatPeriods_WithTheLargeCalendarOff_DrawsNoGrid()
+    {
+        await StartWith(settings => settings.ShowLargeCalendarInRepeatPeriod = true, x => x.RepeatPeriod = Period.Week);
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("[role='gridcell']"), Is.Empty);
+            Assert.That(cut.FindAll("button[aria-label='Mark as done']"), Has.Count.EqualTo(1));
+        });
+    }
+
     [Test]
     public async Task LargeCalendar_TheTimeListIsHiddenWhileTheTimerRuns()
     {

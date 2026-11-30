@@ -411,6 +411,54 @@ public class ImportExportTests
         Assert.That((updated!.Theme, updated.CompletionTimePrompt), Is.EqualTo(("darkly", CompletionTimePrompt.Never)));
     }
 
+    // One on and the other off, then swapped, against the opposite values on the device.
+    [TestCase("backup.json", true, false)]
+    [TestCase("backup.json", false, true)]
+    [TestCase("backup.yaml", true, false)]
+    [TestCase("backup.yaml", false, true)]
+    public async Task ExportThenImport_KeepsTheCalendarsInRepeatPeriods(string filename, bool small, bool large)
+    {
+        await _sut.LoadSettings();
+        _sut.Settings.ShowSmallCalendarInRepeatPeriod = small;
+        _sut.Settings.ShowLargeCalendarInRepeatPeriod = large;
+
+        string exported = filename.EndsWith(".json")
+            ? await new JsonImportExport(_sut).GetDataExportFileString()
+            : await new YamlImportExport(_sut).GetDataExportFileString();
+
+        _sut.Settings.ShowSmallCalendarInRepeatPeriod = !small;
+        _sut.Settings.ShowLargeCalendarInRepeatPeriod = !large;
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        EmptyTheData();
+
+        await Import(filename, exported);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((updated!.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((small, large)));
+            Assert.That((_sut.Settings.ShowSmallCalendarInRepeatPeriod, _sut.Settings.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((small, large)));
+        });
+    }
+
+    [TestCase("backup.json", """{ "Settings": { "Theme": "darkly" }, "Categories": [] }""")]
+    [TestCase("backup.yaml", "Settings:\n  Theme: darkly\nCategories: []\n")]
+    public async Task Import_SettingsFromBeforeTheCalendarsInRepeatPeriods_ReadOff(string filename, string content)
+    {
+        await _sut.LoadSettings();
+        _sut.Settings.ShowSmallCalendarInRepeatPeriod = true;
+        _sut.Settings.ShowLargeCalendarInRepeatPeriod = true;
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        await Import(filename, content);
+
+        Assert.That((updated!.Theme, updated.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo(("darkly", false, false)));
+    }
+
     // TSV carries the count and the period, and neither the days nor the time.
     [Test]
     public async Task Tsv_ExportThenImport_KeepsTheCountWithoutTheDays()

@@ -40,7 +40,7 @@ public class CompletionTimeTests : BaseTest
     private async Task SetPromptAsync(string value)
     {
         await OpenSidebarAsync("bi-gear");
-        await Page.Locator("[data-settings-step-25] select").SelectOptionAsync(value);
+        await Page.Locator("[data-settings-step-27] select").SelectOptionAsync(value);
         await CloseSidebarAsync();
     }
 
@@ -118,7 +118,7 @@ public class CompletionTimeTests : BaseTest
         await Expect(Dialog()).ToHaveCountAsync(0);
 
         await OpenSidebarAsync("bi-gear");
-        await Expect(Page.Locator("[data-settings-step-25] select")).ToHaveValueAsync("Never");
+        await Expect(Page.Locator("[data-settings-step-27] select")).ToHaveValueAsync("Never");
     }
 
     [Test]
@@ -133,7 +133,7 @@ public class CompletionTimeTests : BaseTest
         await Expect(Page.Locator("nav[aria-label]")).ToBeVisibleAsync();
 
         await OpenSidebarAsync("bi-gear");
-        await Expect(Page.Locator("[data-settings-step-25] select")).ToHaveValueAsync("Always");
+        await Expect(Page.Locator("[data-settings-step-27] select")).ToHaveValueAsync("Always");
     }
 
     [Test]
@@ -381,7 +381,7 @@ public class CompletionTimeTests : BaseTest
         foreach (string language in new[] { "en", "de", "fi" })
         {
             await OpenSidebarAsync("bi-gear");
-            await Page.Locator("[data-settings-step-18] select").SelectOptionAsync(language);
+            await Page.Locator("[data-settings-step-20] select").SelectOptionAsync(language);
             await CloseSidebarAsync();
 
             // the cell labels follow the language, and the first cell of the strip is always a past day

@@ -575,7 +575,7 @@ public class HabitTests : BaseTest
     public async Task SmallCalendar_DoubleClickOnADay_RecordsTwoCompletions()
     {
         await OpenSidebarAsync("bi-gear");
-        await Page.Locator("[data-settings-step-25] select").SelectOptionAsync("Never");
+        await Page.Locator("[data-settings-step-27] select").SelectOptionAsync("Never");
         await CloseSidebarAsync();
 
         await AddItemAsync("Double Click Habit");

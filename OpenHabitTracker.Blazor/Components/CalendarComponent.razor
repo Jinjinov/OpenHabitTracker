@@ -12,7 +12,7 @@
 
 @if (Habit is not null && Habit.TimesDoneByDay is not null)
 {
-    @if (DisplayMonth)
+    @if (DisplayMonth && _unit == Period.Day)
     {
         <div class="input-group mb-1">
             <button class="btn btn-outline-primary" aria-label="@Loc["Previous week"]" @onclick="_calendarParams.SetCalendarStartToPreviousWeek"><i class="bi bi-chevron-double-up"></i></button>
@@ -22,9 +22,19 @@
             <button class="btn btn-outline-primary" aria-label="@Loc["Next week"]" @onclick="_calendarParams.SetCalendarStartToNextWeek"><i class="bi bi-chevron-double-down"></i></button>
         </div>
     }
+    else if (DisplayMonth)
+    {
+        <div class="input-group mb-1" style="width: 350px;">
+            <button class="btn btn-outline-primary" aria-label="@Loc[_unit switch { Period.Week => "Previous 7 weeks", Period.Month => "Previous 4 months", _ => "Previous 4 years" }]" @onclick="() => ShiftGrid(-daysInRow)"><i class="bi bi-chevron-double-up"></i></button>
+            <button class="btn btn-outline-primary" aria-label="@Loc[_unit == Period.Year ? "Previous 12 years" : "Previous year"]" @onclick="() => TurnGridPage(-1)"><i class="bi bi-chevron-double-left"></i></button>
+            <span class="input-group-text flex-grow-1" style="justify-content: center;">@(_unit == Period.Year ? $"{_calendarParams.CalendarStart.Year} - {_calendarParams.Year}" : _calendarParams.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
+            <button class="btn btn-outline-primary" aria-label="@Loc[_unit == Period.Year ? "Next 12 years" : "Next year"]" @onclick="() => TurnGridPage(1)"><i class="bi bi-chevron-double-right"></i></button>
+            <button class="btn btn-outline-primary" aria-label="@Loc[_unit switch { Period.Week => "Next 7 weeks", Period.Month => "Next 4 months", _ => "Next 4 years" }]" @onclick="() => ShiftGrid(daysInRow)"><i class="bi bi-chevron-double-down"></i></button>
+        </div>
+    }
 
     <div role="grid" aria-label="@Loc["Calendar"]" @onkeydown="HandleGridKeyDown" @ref="_gridRef">
-        @if (DisplayMonth)
+        @if (DisplayMonth && _unit == Period.Day)
         {
             <div class="bg-body d-flex" role="row">
                 @for (int i = 0; i < 7; i++)
@@ -36,50 +46,75 @@
             </div>
         }
 
-        @* Blazor sets an element reference only when it creates the element, so a row of another length is created again. *@
+        @{
+            // The year whose weeks and months are emphasized: the year of the grid, or of the last cell of a strip.
+            int shownYear = _unit == Period.Day || rowCount * daysInRow == 0 ? 0 : DisplayMonth ? _calendarParams.Year : HabitStatistics.GetPeriodYear(_unit, CellStart(rowCount * daysInRow - 1));
+
+            // The four cells of a row of months or years fill the width of seven days. Literal text, because an
+            // interpolated 87.5 reads "87,5" in most of the languages.
+            string cellWidth = DisplayMonth && _unit is Period.Month or Period.Year ? "87.5px" : "50px";
+            DateTime currentPeriodStart = HabitStatistics.GetBucketStart(DateTime.Today, HabitStatistics.GetStatisticsPeriod(_unit), ClientState.Settings.FirstDayOfWeek);
+        }
+
+        @* Blazor sets an element reference only when it creates the element, so a row of another length is created again.
+           A day cell and a period cell are different elements, so a change of unit creates the cells again by itself. *@
         @for (int row = 0; row < rowCount; row++)
         {
             <div @key="(daysInRow, row)" class="d-flex" role="row">
                 @for (int day = 0; day < daysInRow; day++)
                 {
                     int cellIndex = row * daysInRow + day;
-                    DateTime dateTime = CalendarService.GetCalendarDay(_calendarParams.CalendarStart, cellIndex); // if not captured locally, day becomes the last value used in the loop
+                    DateTime dateTime = CellStart(cellIndex); // if not captured locally, day becomes the last value used in the loop
 
-                    string text = dateTime.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "text-warning" : "text-secondary";
-                    if (dateTime.Month == _calendarParams.FirstDayOfMonth.Month)
-                        text += "-emphasis";
-                    string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime.Date == DateTime.Today ? "border-4 border-primary-subtle" : "";
-
-                    List<TimeModel>? list = null;
-                    Habit.TimesDoneByDay.TryGetValue(dateTime, out list);
-
-                    DayStatus dayStatus = HabitStatistics.GetDayStatus(Habit, dateTime);
-                    string background = dayStatus.Background;
-                    string timesDone = dayStatus.Label;
-
-                    string ariaLabel = Habit.DisplayMetric switch
+                    if (_unit == Period.Day)
                     {
-                        DisplayMetric.Time => $"{dateTime:dddd, MMMM d} \u2014 {timesDone}",
-                        DisplayMetric.Quantity => $"{dateTime:dddd, MMMM d} \u2014 {dayStatus.Quantity:0.##} {Loc["Quantity"]}",
-                        _ => $"{dateTime:dddd, MMMM d} \u2014 {dayStatus.Count} {Loc["times done"]}"
-                    };
+                        string text = dateTime.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "text-warning" : "text-secondary";
+                        if (dateTime.Month == _calendarParams.FirstDayOfMonth.Month)
+                            text += "-emphasis";
+                        string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime.Date == DateTime.Today ? "border-4 border-primary-subtle" : "";
 
-                    string weight = "";
-                    if (HabitSchedule.IsScheduledOn(Habit.Rule, dateTime))
-                    {
-                        weight = "fw-bold";
-                        ariaLabel += $", {Loc["scheduled"]}";
+                        List<TimeModel>? list = null;
+                        Habit.TimesDoneByDay.TryGetValue(dateTime, out list);
+
+                        DayStatus dayStatus = HabitStatistics.GetDayStatus(Habit, dateTime);
+
+                        string ariaLabel = $"{dateTime:dddd, MMMM d} \u2014 {Done(dayStatus)}";
+
+                        string weight = "";
+                        if (HabitSchedule.IsScheduledOn(Habit.Rule, dateTime))
+                        {
+                            weight = "fw-bold";
+                            ariaLabel += $", {Loc["scheduled"]}";
+                        }
+
+                        <button class="@($"border {border} {text} {weight} d-flex {dayStatus.Background}")"
+                                role="gridcell"
+                                style="align-items: center; justify-content: center; height: 50px; width: 50px; line-height: normal; flex-direction: column;"
+                                tabindex="@(cellIndex == _activeDayIndex ? 0 : -1)"
+                                @ref="_dayCellRefs[cellIndex]"
+                                aria-label="@ariaLabel"
+                                @onclick="() => DayClicked(dateTime, list, cellIndex)">
+                            @dateTime.Day<small>@dayStatus.Label</small>
+                        </button>
                     }
+                    else
+                    {
+                        // A period has no weekend, so every cell is text-secondary.
+                        string text = _unit == Period.Year || HabitStatistics.GetPeriodYear(_unit, dateTime) == shownYear ? "text-secondary-emphasis" : "text-secondary";
+                        string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime == currentPeriodStart ? "border-4 border-primary-subtle" : "";
 
-                    <button class="@($"border {border} {text} {weight} d-flex {background}")"
-                            role="gridcell"
-                            style="align-items: center; justify-content: center; height: 50px; width: 50px; line-height: normal; flex-direction: column;"
-                            tabindex="@(cellIndex == _activeDayIndex ? 0 : -1)"
-                            @ref="_dayCellRefs[cellIndex]"
-                            aria-label="@ariaLabel"
-                            @onclick="() => DayClicked(dateTime, list, cellIndex)">
-                        @dateTime.Day<small>@timesDone</small>
-                    </button>
+                        DayStatus periodStatus = HabitStatistics.GetPeriodStatus(Habit, _unit, dateTime);
+
+                        <button class="@($"border {border} {text} d-flex {periodStatus.Background}")"
+                                role="gridcell"
+                                style="@($"align-items: center; justify-content: center; height: 50px; width: {cellWidth}; line-height: normal; flex-direction: column;")"
+                                tabindex="@(cellIndex == _activeDayIndex ? 0 : -1)"
+                                @ref="_dayCellRefs[cellIndex]"
+                                aria-label="@PeriodAriaLabel(dateTime, periodStatus)"
+                                @onclick="() => DayClicked(dateTime, null, cellIndex)">
+                            @PeriodLabel(dateTime)<small>@periodStatus.Label</small>
+                        </button>
+                    }
                 }
             </div>
         }
@@ -87,16 +122,26 @@
 
     if (selectedDateTime is not null)
     {
+        List<TimeModel>? selectedTimes = SelectedTimes();
+
         <div class="input-group mt-1">
             <button class="btn btn-outline-primary" aria-label="@Loc["Decrease"]" @onclick="RemoveFromSelectedDay"><i class="bi bi-dash"></i></button>
-            <span class="input-group-text flex-grow-1" style="justify-content: center;">@(selectedTimeList?.Count ?? 0)</span>
+            <span class="input-group-text flex-grow-1" style="justify-content: center;">@(selectedTimes?.Count ?? 0)</span>
             <button class="btn btn-outline-primary" aria-label="@Loc["Increase"]" @onclick="AddToSelectedDay"><i class="bi bi-plus"></i></button>
         </div>
 
-        if (DisplayTimeList && selectedTimeList is not null)
+        if (DisplayTimeList && selectedTimes is not null)
         {
-            foreach (TimeModel time in selectedTimeList)
+            foreach (TimeModel time in selectedTimes)
             {
+                @* A period spans many days, so each completion shows its own, on a row of its own, because four inputs do not fit in 350 pixels. *@
+                @if (_unit != Period.Day)
+                {
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent col-4">@Loc["Date"]</span>
+                        <InputDate class="form-control" aria-label="@Loc["Date"]" Type="InputDateType.Date" max="@DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime date) => UpdateDate(time, date)" />
+                    </div>
+                }
                 <div class="input-group">
                     @* <span class="input-group-text">@Loc["From"]</span> *@
                     <InputDate class="form-control" aria-label="@Loc["From"]" Type="InputDateType.Time" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime startedAt) => UpdateStartedAt(time, startedAt)" />
@@ -151,29 +196,89 @@
 
     CalendarParams _calendarParams = new();
 
+    // What one cell holds: a day, or the week, month or year the habit repeats in when the setting of this calendar says so.
+    Period _unit = Period.Day;
+
+    // The unit and the week start the strip was laid out with.
+    Period _currentUnit;
+    DayOfWeek _currentFirstDayOfWeek;
 
     int _activeDayIndex = 0;
     ElementReference[] _dayCellRefs = Array.Empty<ElementReference>();
     ElementReference _gridRef;
     bool _scrollKeysPrevented = false;
 
+    // The unit and the week start the detail grid was started with.
+    Period? _gridUnit;
+    DayOfWeek _gridFirstDayOfWeek;
+
+    Period GetUnit()
+    {
+        if (Habit is null || Habit.RepeatPeriod == Period.Day)
+            return Period.Day;
+
+        bool inPeriods = DisplayMonth ? ClientState.Settings.ShowLargeCalendarInRepeatPeriod : ClientState.Settings.ShowSmallCalendarInRepeatPeriod;
+
+        return inPeriods ? Habit.RepeatPeriod : Period.Day;
+    }
+
+    // The month grid starts at the month of today, and a grid of periods at the year of the current period.
+    void StartGrid(DayOfWeek firstDayOfWeek)
+    {
+        _gridUnit = _unit;
+        _gridFirstDayOfWeek = firstDayOfWeek;
+
+        (rowCount, daysInRow) = _unit switch
+        {
+            Period.Week => (8, 7),
+            Period.Month or Period.Year => (3, 4),
+            _ => (6, 7)
+        };
+
+        if (_unit == Period.Day)
+            _calendarParams.SetCalendarStartByFirstDayOfMonth(firstDayOfWeek, DateTime.Today);
+        else
+            _calendarParams.SetCalendarStartByYearOf(_unit, firstDayOfWeek, DateTime.Today);
+
+        _activeDayIndex = 0;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
-        if (_calendarParams.CalendarStart == DateTime.MinValue || _calendarParams.CalendarStart.DayOfWeek != ClientState.Settings.FirstDayOfWeek)
+        DayOfWeek firstDayOfWeek = ClientState.Settings.FirstDayOfWeek;
+
+        Period unit = GetUnit();
+
+        // A selected start that is not a cell of the new unit selects nothing.
+        if (unit != _unit)
         {
-            if (DisplayMonth)
-            {
-                rowCount = 6;
-                daysInRow = 7;
-                _calendarParams.SetCalendarStartByFirstDayOfMonth(ClientState.Settings.FirstDayOfWeek, DateTime.Today);
-            }
+            selectedDateTime = null;
+            selectedTimeList = null;
         }
 
-        if (ColumnWidth != 0 && (_currentColumnWidth != ColumnWidth || _currentMaxSmallCalendarDays != ClientState.Settings.MaxSmallCalendarDays || _currentToday != DateTime.Today || rowCount == 0))
+        _unit = unit;
+
+        // Days and weeks begin on the week start, so a new one starts the grid over, and a selected week is no longer a cell.
+        if (DisplayMonth && (_gridUnit != _unit || (_unit is Period.Day or Period.Week && _gridFirstDayOfWeek != firstDayOfWeek)))
+        {
+            if (_gridUnit == Period.Week && _unit == Period.Week)
+            {
+                selectedDateTime = null;
+                selectedTimeList = null;
+            }
+
+            StartGrid(firstDayOfWeek);
+        }
+
+        bool weekStartMoved = _unit == Period.Week && _currentFirstDayOfWeek != firstDayOfWeek;
+
+        if (ColumnWidth != 0 && (_currentColumnWidth != ColumnWidth || _currentMaxSmallCalendarDays != ClientState.Settings.MaxSmallCalendarDays || _currentToday != DateTime.Today || _currentUnit != _unit || weekStartMoved || rowCount == 0))
         {
             _currentColumnWidth = ColumnWidth;
             _currentMaxSmallCalendarDays = ClientState.Settings.MaxSmallCalendarDays;
             _currentToday = DateTime.Today;
+            _currentUnit = _unit;
+            _currentFirstDayOfWeek = firstDayOfWeek;
 
             if (DisplayBasedOnWidth)
             {
@@ -189,7 +294,12 @@
             if (_currentMaxSmallCalendarDays > 0 && daysInRow > _currentMaxSmallCalendarDays)
                 daysInRow = _currentMaxSmallCalendarDays;
 
-            _calendarParams.SetCalendarStartByDaysFromToday(-daysInRow + 1);
+            if (_unit == Period.Day)
+                _calendarParams.SetCalendarStartByDaysFromToday(-daysInRow + 1);
+            else
+                _calendarParams.SetCalendarStartByLastPeriod(_unit, firstDayOfWeek, DateTime.Today, daysInRow);
+
+            _activeDayIndex = 0;
         }
 
         int totalCells = rowCount * daysInRow;
@@ -204,7 +314,7 @@
             if (Habit.TimesDoneByDay is null)
                 await HabitService.LoadTimesDone(Habit);
 
-            if (Habit.TimesDoneByDay is not null && selectedDateTime.HasValue)
+            if (Habit.TimesDoneByDay is not null && selectedDateTime.HasValue && _unit == Period.Day)
             {
                 if (!Habit.TimesDoneByDay.TryGetValue(selectedDateTime.Value, out selectedTimeList))
                 {
@@ -232,20 +342,105 @@
 
     CompletionModalComponent _completion = null!;
 
+    // The one added last goes, as on a day, so - takes back what + just added, whatever its date.
     async Task RemoveFromSelectedDay()
     {
-        await RemoveTimeDone(selectedTimeList);
+        if (_unit == Period.Day)
+        {
+            await RemoveTimeDone(selectedTimeList);
+
+            return;
+        }
+
+        if (selectedDateTime is DateTime start && Habit!.TimesDone?.LastOrDefault(x => IsInPeriod(x, start)) is TimeModel last)
+            await RemoveTimeDone(last);
+    }
+
+    bool IsInPeriod(TimeModel time, DateTime start) => time.StartedAt >= start && time.StartedAt < HabitStatistics.AddPeriods(start, _unit, 1);
+
+    // The completions of the selected day, or of the selected period by start, those with the same start in the order they were added.
+    // A period spans many keys of TimesDoneByDay, so its list is read from TimesDone at each render.
+    List<TimeModel>? SelectedTimes()
+    {
+        if (_unit == Period.Day || selectedDateTime is not DateTime start)
+            return selectedTimeList;
+
+        return Habit?.TimesDone?.Where(x => IsInPeriod(x, start)).OrderBy(x => x.StartedAt).ToList() ?? [];
+    }
+
+    // Moves the whole entry, so one across midnight keeps its length. An empty date and a date after today are refused,
+    // and the input shows the stored date again.
+    async Task UpdateDate(TimeModel time, DateTime date)
+    {
+        if (date.Date > DateTime.Today)
+            return;
+
+        TimeSpan shift = date.Date - time.StartedAt.Date;
+
+        if (shift == TimeSpan.Zero)
+            return;
+
+        time.StartedAt += shift;
+        time.CompletedAt += shift;
+
+        await HabitService.UpdateTimeDone(Habit!, time);
+
+        await HabitChanged.InvokeAsync(Habit);
     }
 
     async Task AddToSelectedDay()
     {
-        await _completion.Record(Habit!, selectedDateTime!.Value);
+        await _completion.Record(Habit!, _unit, selectedDateTime!.Value);
+    }
+
+    // The start of the day, week, month or year in a cell.
+    DateTime CellStart(int cellIndex) => _unit == Period.Day
+        ? CalendarService.GetCalendarDay(_calendarParams.CalendarStart, cellIndex)
+        : HabitStatistics.AddPeriods(_calendarParams.CalendarStart, _unit, cellIndex);
+
+    string Done(DayStatus status) => Habit!.DisplayMetric switch
+    {
+        DisplayMetric.Time => status.Label,
+        DisplayMetric.Quantity => $"{status.Quantity:0.##} {Loc["Quantity"]}",
+        _ => $"{status.Count} {Loc["times done"]}"
+    };
+
+    // What a week, month or year cell shows: "W12" or the language's own short form, the month's short name, or the year.
+    string PeriodLabel(DateTime start) => _unit switch
+    {
+        Period.Week => Loc["W{0}", HabitStatistics.GetWeekNumber(start, ClientState.Settings.FirstDayOfWeek)],
+        Period.Month => start.ToString("MMM"),
+        _ => start.ToString("yyyy")
+    };
+
+    // It starts with what the cell shows, so that the visible text is part of the name.
+    string PeriodAriaLabel(DateTime start, DayStatus status)
+    {
+        string period = _unit switch
+        {
+            Period.Week => $"{PeriodLabel(start)}, {start:dddd, MMMM d} - {start.AddDays(6):dddd, MMMM d}",
+            Period.Month => start.ToString("Y"),
+            _ => start.ToString("yyyy")
+        };
+
+        return $"{period} — {Done(status)}";
+    }
+
+    // A strip moves by days or by periods. False when a strip of periods would leave the years a calendar can show.
+    bool ShiftStrip(int count)
+    {
+        if (_unit != Period.Day)
+            return _calendarParams.ShiftCalendarByPeriods(_unit, ClientState.Settings.FirstDayOfWeek, count);
+
+        _calendarParams.ShiftCalendarByDays(count);
+
+        return true;
     }
 
     // A day without completions had no list, and the time list shows the new one.
     async Task OnRecorded(HabitModel habit)
     {
-        if (selectedTimeList is null && selectedDateTime.HasValue)
+        if (_unit == Period.Day && selectedTimeList is null && selectedDateTime.HasValue)
             Habit!.TimesDoneByDay!.TryGetValue(selectedDateTime.Value, out selectedTimeList);
 
         await HabitChanged.InvokeAsync(habit);
@@ -253,10 +448,103 @@
 
     async Task HandleGridKeyDown(KeyboardEventArgs e)
     {
-        bool moved = DisplayMonth ? MoveInMonth(e.Key) : MoveInStrip(e.Key);
+        bool moved = !DisplayMonth ? MoveInStrip(e.Key) : _unit == Period.Day ? MoveInMonth(e.Key) : MoveInPeriods(e.Key);
 
         if (moved)
             await JsInterop.FocusElement(_dayCellRefs[_activeDayIndex]);
+    }
+
+    // A row of the detail grid: 7 weeks, 4 months or 4 years.
+    void ShiftGrid(int count) => _calendarParams.ShiftCalendarByPeriods(_unit, ClientState.Settings.FirstDayOfWeek, count);
+
+    // A year of weeks or months, starting at its week 1 or January, or 12 years.
+    void TurnGridPage(int pages) => _calendarParams.ShiftCalendarByPages(_unit, ClientState.Settings.FirstDayOfWeek, pages);
+
+    // How many periods the second start is after the first.
+    int PeriodsBetween(DateTime from, DateTime to) => _unit switch
+    {
+        Period.Week => (int)Math.Floor((to - from).TotalDays / 7),
+        Period.Month => (to.Year * 12 + to.Month) - (from.Year * 12 + from.Month),
+        _ => to.Year - from.Year
+    };
+
+    // The keys move by period, as the month grid moves by date: past an edge the year, or the 12 years,
+    // that holds the next period opens with it focused, and PageUp and PageDown keep the position.
+    bool MoveInPeriods(string key)
+    {
+        DayOfWeek firstDayOfWeek = ClientState.Settings.FirstDayOfWeek;
+        DateTime focused = CellStart(_activeDayIndex);
+
+        switch (key)
+        {
+            case "ArrowRight":
+                return FocusPeriod(HabitStatistics.AddPeriods(focused, _unit, 1));
+            case "ArrowLeft":
+                return FocusPeriod(HabitStatistics.AddPeriods(focused, _unit, -1));
+            case "ArrowDown":
+                return FocusPeriod(HabitStatistics.AddPeriods(focused, _unit, daysInRow));
+            case "ArrowUp":
+                return FocusPeriod(HabitStatistics.AddPeriods(focused, _unit, -daysInRow));
+            case "Home":
+                _activeDayIndex = (_activeDayIndex / daysInRow) * daysInRow;
+                return true;
+            case "End":
+                _activeDayIndex = (_activeDayIndex / daysInRow) * daysInRow + daysInRow - 1;
+                return true;
+            case "PageDown":
+            case "PageUp":
+                int pages = key == "PageDown" ? 1 : -1;
+
+                if (_unit == Period.Year)
+                    return _calendarParams.ShiftCalendarByPages(_unit, firstDayOfWeek, pages);
+
+                // The same week number, or 52 in a year without a 53, or the same month.
+                int position = _unit == Period.Week
+                    ? HabitStatistics.GetWeekNumber(focused, firstDayOfWeek) - 1
+                    : focused.Month - 1;
+
+                if (!_calendarParams.ShiftCalendarByPages(_unit, firstDayOfWeek, pages))
+                    return false;
+
+                DateTime target = HabitStatistics.AddPeriods(_calendarParams.CalendarStart, _unit, position);
+
+                if (HabitStatistics.GetPeriodYear(_unit, target) != _calendarParams.Year)
+                    target = HabitStatistics.AddPeriods(target, _unit, -1);
+
+                _activeDayIndex = PeriodsBetween(_calendarParams.CalendarStart, target);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // A period outside the grid opens the year, or the 12 years, that holds it. False when that would leave the years a grid can show.
+    bool FocusPeriod(DateTime start)
+    {
+        DayOfWeek firstDayOfWeek = ClientState.Settings.FirstDayOfWeek;
+
+        int index = PeriodsBetween(_calendarParams.CalendarStart, start);
+
+        if (index < 0 || index >= rowCount * daysInRow)
+        {
+            if (_unit == Period.Year)
+            {
+                if (!_calendarParams.ShiftCalendarByPages(_unit, firstDayOfWeek, (int)Math.Floor(index / 12.0)))
+                    return false;
+            }
+            else
+            {
+                // Opens aligned at week 1 or January, also from a grid shifted by rows, where no page is turned.
+                if (!_calendarParams.ShiftCalendarByPages(_unit, firstDayOfWeek, HabitStatistics.GetPeriodYear(_unit, start) - _calendarParams.Year))
+                    return false;
+            }
+
+            index = PeriodsBetween(_calendarParams.CalendarStart, start);
+        }
+
+        _activeDayIndex = index;
+
+        return true;
     }
 
     // The keys move by date, so at the edge of the view the month that holds the next day opens with that day focused.
@@ -320,7 +608,7 @@
         FocusDay(month.AddDays(Math.Min(day.Day, DateTime.DaysInMonth(month.Year, month.Month)) - 1));
     }
 
-    // A strip pages by its own width, so no day is skipped or shown twice.
+    // A strip pages by its own width, so no day or period is skipped or shown twice.
     bool MoveInStrip(string key)
     {
         int totalCells = rowCount * daysInRow;
@@ -332,7 +620,8 @@
                     _activeDayIndex++;
                 else
                 {
-                    _calendarParams.ShiftCalendarByDays(daysInRow);
+                    if (!ShiftStrip(daysInRow))
+                        return false;
                     _activeDayIndex = 0;
                 }
                 break;
@@ -341,7 +630,8 @@
                     _activeDayIndex--;
                 else
                 {
-                    _calendarParams.ShiftCalendarByDays(-daysInRow);
+                    if (!ShiftStrip(-daysInRow))
+                        return false;
                     _activeDayIndex = totalCells - 1;
                 }
                 break;
@@ -350,7 +640,8 @@
                     _activeDayIndex += daysInRow;
                 else
                 {
-                    _calendarParams.ShiftCalendarByDays(daysInRow);
+                    if (!ShiftStrip(daysInRow))
+                        return false;
                     _activeDayIndex = 0;
                 }
                 break;
@@ -359,7 +650,8 @@
                     _activeDayIndex -= daysInRow;
                 else
                 {
-                    _calendarParams.ShiftCalendarByDays(-daysInRow);
+                    if (!ShiftStrip(-daysInRow))
+                        return false;
                     _activeDayIndex = totalCells - 1;
                 }
                 break;
@@ -370,11 +662,13 @@
                 _activeDayIndex = (_activeDayIndex / daysInRow) * daysInRow + daysInRow - 1;
                 break;
             case "PageDown":
-                _calendarParams.ShiftCalendarByDays(daysInRow);
+                if (!ShiftStrip(daysInRow))
+                    return false;
                 _activeDayIndex = 0;
                 break;
             case "PageUp":
-                _calendarParams.ShiftCalendarByDays(-daysInRow);
+                if (!ShiftStrip(-daysInRow))
+                    return false;
                 _activeDayIndex = 0;
                 break;
             default:
@@ -401,7 +695,7 @@
         }
         else
         {
-            await _completion.Record(Habit!, dateTime);
+            await _completion.Record(Habit!, _unit, dateTime);
         }
     }
 

@@ -302,7 +302,7 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
     {
         OpenSidebar("bi-gear");
         WaitForElement("label[for='NotificationLead']").Click();
-        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-34] select"))[1], minutes);
+        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-36] select"))[1], minutes);
         WaitForElement("#closeSidebar").Click();
     }
 
@@ -329,7 +329,7 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         SwitchToWebView();
 
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-30] input[type='time']"), "08:00");
+        SetChangedValue(WaitForElement("[data-settings-step-32] input[type='time']"), "08:00");
         WaitForElement("#closeSidebar").Click();
 
         OpenPage(HabitsPage);

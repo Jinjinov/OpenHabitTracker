@@ -124,7 +124,7 @@ public class NativeInputTests : AndroidTest
         OpenNewHabit("Today habit");
 
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-25] select"), "Always");
+        SetChangedValue(WaitForElement("[data-settings-step-27] select"), "Always");
         WaitForElement("#closeSidebar").Click();
 
         IncreaseOn(WaitForElement("#habit-component [data-habits-step-13] button[role='gridcell'].border-primary-subtle"));

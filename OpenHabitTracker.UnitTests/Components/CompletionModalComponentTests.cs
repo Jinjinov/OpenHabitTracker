@@ -60,7 +60,7 @@ public class CompletionModalComponentTests
     private IRenderedComponent<CompletionModalComponent> Render() =>
         _app.Ctx.Render<CompletionModalComponent>(parameters => parameters.Add(p => p.OnRecorded, (HabitModel habit) => _recorded.Add(habit)));
 
-    private static Task Record(IRenderedComponent<CompletionModalComponent> cut, HabitModel habit, DateTime day) => cut.InvokeAsync(() => cut.Instance.Record(habit, day));
+    private static Task Record(IRenderedComponent<CompletionModalComponent> cut, HabitModel habit, DateTime day) => cut.InvokeAsync(() => cut.Instance.Record(habit, Period.Day, day));
 
     private static Task MarkAsDone(IRenderedComponent<CompletionModalComponent> cut, HabitModel habit) => cut.InvokeAsync(() => cut.Instance.MarkAsDone(habit));
 
@@ -857,5 +857,356 @@ public class CompletionModalComponentTests
             (_pastDay.AddHours(8).AddMinutes(45), (DateTime?)_pastDay.AddHours(9).AddMinutes(15), 5.0),
             (_pastDay.AddDays(-1), (DateTime?)_pastDay.AddDays(-1).AddMinutes(10), 5.0)
         }));
+    }
+
+    // --- The day of a week, month or year ---
+
+    private static Task Record(IRenderedComponent<CompletionModalComponent> cut, HabitModel habit, Period unit, DateTime start) => cut.InvokeAsync(() => cut.Instance.Record(habit, unit, start));
+
+    private static IElement Date(IRenderedComponent<CompletionModalComponent> cut) => cut.Find("#completion-modal-date");
+
+    // Week 10 of 2025, March 2025 and 2024: their first day, their middle day and their last day.
+    private static readonly object[] _pastPeriods =
+    [
+        new object[] { Period.Week, new DateTime(2025, 3, 3), new DateTime(2025, 3, 6), new DateTime(2025, 3, 9), "W10, 3/3/2025 - 3/9/2025" },
+        new object[] { Period.Month, new DateTime(2025, 3, 1), new DateTime(2025, 3, 15), new DateTime(2025, 3, 31), "March 2025" },
+        new object[] { Period.Year, new DateTime(2024, 1, 1), new DateTime(2024, 7, 1), new DateTime(2024, 12, 31), "2024" }
+    ];
+
+    private static DateTime PeriodOf(Period unit, DateTime day) => unit switch
+    {
+        Period.Week => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7)),
+        Period.Month => new DateTime(day.Year, day.Month, 1),
+        _ => new DateTime(day.Year, 1, 1)
+    };
+
+    private static DateTime Next(Period unit, DateTime start) => unit switch
+    {
+        Period.Week => start.AddDays(7),
+        Period.Month => start.AddMonths(1),
+        _ => start.AddYears(1)
+    };
+
+    [TestCaseSource(nameof(_pastPeriods))]
+    public async Task Record_PastPeriodWithTheTimeAsked_ShowsTheDateOfItsMiddleDayWithinThePeriod(Period unit, DateTime first, DateTime middle, DateTime last, string title)
+    {
+        await StartWith(CompletionTimePrompt.PastDays);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, unit, first);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Title(cut), Is.EqualTo(title));
+            Assert.That(Date(cut).GetAttribute("value"), Is.EqualTo(middle.ToString("yyyy-MM-dd")));
+            Assert.That(Date(cut).GetAttribute("min"), Is.EqualTo(first.ToString("yyyy-MM-dd")));
+            Assert.That(Date(cut).GetAttribute("max"), Is.EqualTo(last.ToString("yyyy-MM-dd")));
+            Assert.That(Time(cut).GetAttribute("value"), Is.EqualTo("12:00:00"));
+            Assert.That(Time(cut).HasAttribute("max"), Is.False);
+            Assert.That(cut.FindAll("label[for='completion-modal-date']").Select(x => x.TextContent), Is.EqualTo(new[] { "Date" }));
+        });
+    }
+
+    [TestCaseSource(nameof(_pastPeriods))]
+    public async Task Record_PastPeriodOfAHabitWithAPlannedTime_StartsOnThePlannedTime(Period unit, DateTime first, DateTime middle, DateTime last, string title)
+    {
+        await StartWith(CompletionTimePrompt.PastDays, habit: x => x.PlannedTime = new TimeOnly(18, 30));
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, unit, first);
+
+        Assert.That(Time(cut).GetAttribute("value"), Is.EqualTo("18:30:00"));
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(await Stored(), Is.EqualTo(new[] { (middle.AddHours(18).AddMinutes(30), (DateTime?)middle.AddHours(18).AddMinutes(30), 5.0) }));
+    }
+
+    // The current period starts on today, at the minute the dialog opened, and the date goes up to today only.
+    [TestCase(Period.Week)]
+    [TestCase(Period.Month)]
+    [TestCase(Period.Year)]
+    public async Task Record_CurrentPeriodAlways_StartsOnTodayAndStoresTheMomentItOpened(Period unit)
+    {
+        await StartWith(CompletionTimePrompt.Always);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        DateTime before = DateTime.Now;
+        await Record(cut, _habit, unit, PeriodOf(unit, before));
+        DateTime after = DateTime.Now;
+
+        Assume.That(after.Date, Is.EqualTo(before.Date), "midnight passed during the test");
+
+        string today = before.ToString("yyyy-MM-dd");
+        string min = PeriodOf(unit, before).ToString("yyyy-MM-dd");
+        string dateValue = Date(cut).GetAttribute("value")!;
+        string max = Date(cut).GetAttribute("max")!;
+        string dateMin = Date(cut).GetAttribute("min")!;
+        string? timeMax = Time(cut).GetAttribute("max");
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((dateValue, dateMin, max), Is.EqualTo((today, min, today)));
+            Assert.That(timeMax, Is.AnyOf(before.ToString("HH:mm"), after.ToString("HH:mm")));
+            Assert.That(stored.Single().CompletedAt, Is.InRange(before, after));
+        });
+    }
+
+    private static IEnumerable<TestCaseData> PromptCases()
+    {
+        foreach (Period unit in new[] { Period.Week, Period.Month, Period.Year })
+        {
+            yield return new TestCaseData(unit, CompletionTimePrompt.Never, new[] { false, false, false });
+            yield return new TestCaseData(unit, CompletionTimePrompt.PastDays, new[] { true, false, false });
+            yield return new TestCaseData(unit, CompletionTimePrompt.Always, new[] { true, true, false });
+        }
+    }
+
+    // The period before, the current one and the next one; nothing opens for the next one, and nothing is stored there.
+    [TestCaseSource(nameof(PromptCases))]
+    public async Task Record_EachValue_AsksForThePeriodsItSays(Period unit, CompletionTimePrompt prompt, bool[] asks)
+    {
+        await StartWith(prompt);
+
+        DateTime today = DateTime.Today;
+        DateTime current = PeriodOf(unit, today);
+
+        List<bool> asked = [];
+        List<int> stored = [];
+
+        foreach (DateTime start in new[] { PeriodOf(unit, current.AddDays(-1)), current, Next(unit, current) })
+        {
+            IRenderedComponent<CompletionModalComponent> cut = Render();
+
+            await Record(cut, _habit, unit, start);
+
+            asked.Add(cut.FindAll("#completion-modal-date").Count == 1);
+            stored.Add((await Stored()).Count);
+        }
+
+        Assume.That(DateTime.Today, Is.EqualTo(today), "midnight passed during the test");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked, Is.EqualTo(asks));
+            Assert.That(stored[^1], Is.EqualTo(stored[^2]), "the next period");
+        });
+    }
+
+    [TestCase(Period.Week)]
+    [TestCase(Period.Year)]
+    public async Task Record_PeriodWithTheQuantityAlone_AsksForNoDate(Period unit)
+    {
+        await StartWith(CompletionTimePrompt.Never, DisplayMetric.Quantity);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, unit, new DateTime(2024, 1, 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(IsOpen(cut), Is.True);
+            Assert.That(cut.FindAll("#completion-modal-date"), Is.Empty);
+            Assert.That(cut.FindAll("#completion-modal-time"), Is.Empty);
+            Assert.That(Title(cut), Is.EqualTo("Quantity"));
+        });
+    }
+
+    [Test]
+    public async Task Record_DayWithTheTimeAsked_AsksForNoDate()
+    {
+        await StartWith(CompletionTimePrompt.Always);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Day, _pastDay);
+
+        Assert.That(cut.FindAll("#completion-modal-date"), Is.Empty);
+    }
+
+    [TestCase("", "", 2025, 3, 6, 12, 0)]
+    [TestCase("2025-03-04", "", 2025, 3, 4, 12, 0)]
+    [TestCase("", "09:15", 2025, 3, 6, 9, 15)]
+    [TestCase("2025-03-08", "07:45", 2025, 3, 8, 7, 45)]
+    [TestCase("2025-03-03", "00:00", 2025, 3, 3, 0, 0)]
+    [TestCase("2025-03-09", "23:59", 2025, 3, 9, 23, 59)]
+    public async Task Ok_DateOrTimeChangedOrNot_StoresTheChosenMoment(string date, string time, int year, int month, int day, int hour, int minute)
+    {
+        await StartWith(CompletionTimePrompt.PastDays);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Week, new DateTime(2025, 3, 3));
+
+        if (date != "")
+            Date(cut).Change(date);
+
+        if (time != "")
+            Time(cut).Change(time);
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        DateTime expected = new(year, month, day, hour, minute, 0);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.EqualTo(new[] { (expected, (DateTime?)expected, 5.0) }));
+            Assert.That(IsOpen(cut), Is.False);
+            Assert.That(_recorded, Is.EqualTo(new[] { _habit }));
+        });
+    }
+
+    // The day before the period, the day after it, an empty date, and in the current year a day after today.
+    [TestCase("2025-03-02")]
+    [TestCase("2025-03-10")]
+    [TestCase("")]
+    public async Task Ok_DateOutsideThePeriod_StoresNothingUntilADayOfThePeriodIsChosen(string date)
+    {
+        await StartWith(CompletionTimePrompt.PastDays);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Week, new DateTime(2025, 3, 3));
+
+        Date(cut).Change(date);
+
+        (string? Class, string? Invalid, string? Disabled) state = (Date(cut).GetAttribute("class"), Date(cut).GetAttribute("aria-invalid"), Ok(cut).GetAttribute("aria-disabled"));
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        int storedWhileInvalid = (await Stored()).Count;
+        bool openWhileInvalid = IsOpen(cut);
+
+        Date(cut).Change("2025-03-05");
+        (string? Invalid, string? Disabled) valid = (Date(cut).GetAttribute("aria-invalid"), Ok(cut).GetAttribute("aria-disabled"));
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(state.Class, Does.Contain("is-invalid"));
+            Assert.That((state.Invalid, state.Disabled), Is.EqualTo(("true", "true")));
+            Assert.That((storedWhileInvalid, openWhileInvalid), Is.EqualTo((0, true)));
+            Assert.That(valid, Is.EqualTo(("false", "false")));
+            Assert.That(await Stored(), Is.EqualTo(new[] { (new DateTime(2025, 3, 5, 12, 0, 0), (DateTime?)new DateTime(2025, 3, 5, 12, 0, 0), 5.0) }));
+        });
+    }
+
+    [Test]
+    public async Task Ok_DayAfterTodayInTheCurrentYear_StoresNothing()
+    {
+        DateTime today = DateTime.Today;
+
+        Assume.That(today.Month != 12 || today.Day != 31, "the year has no day after today");
+
+        await StartWith(CompletionTimePrompt.Always);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Year, new DateTime(today.Year, 1, 1));
+
+        Date(cut).Change(today.AddDays(1).ToString("yyyy-MM-dd"));
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(Date(cut).GetAttribute("aria-invalid"), Is.EqualTo("true"));
+            Assert.That(await Stored(), Is.Empty);
+            Assert.That(IsOpen(cut), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Ok_DateTimeAndQuantity_StoresAllThree()
+    {
+        await StartWith(CompletionTimePrompt.PastDays, DisplayMetric.Quantity);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Month, new DateTime(2025, 3, 1));
+
+        Date(cut).Change("2025-03-04");
+        Time(cut).Change("06:30");
+        Quantity(cut).Change("2.5");
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(await Stored(), Is.EqualTo(new[] { (new DateTime(2025, 3, 4, 6, 30, 0), (DateTime?)new DateTime(2025, 3, 4, 6, 30, 0), 2.5) }));
+    }
+
+    [TestCase("Cancel")]
+    [TestCase("Escape")]
+    public async Task Close_AfterChangingDateTimeAndQuantity_StoresNothing(string how)
+    {
+        await StartWith(CompletionTimePrompt.PastDays, DisplayMetric.Quantity);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Month, new DateTime(2025, 3, 1));
+
+        Date(cut).Change("2025-03-04");
+        Time(cut).Change("06:30");
+        Quantity(cut).Change("2.5");
+
+        if (how == "Cancel")
+            await cut.Find("button[aria-label='Cancel']").ClickAsync(new MouseEventArgs());
+        else
+            await cut.Find("div.modal").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.Empty);
+            Assert.That(IsOpen(cut), Is.False);
+            Assert.That(_recorded, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Open_PeriodWithTheTimeAsked_FocusesTheDateAndEnterInItPressesOk()
+    {
+        await StartWith(CompletionTimePrompt.PastDays);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Week, new DateTime(2025, 3, 3));
+
+        string dateId = cut.FindComponent<Microsoft.AspNetCore.Components.Forms.InputDate<DateTime?>>().Instance.Element!.Value.Id!;
+
+        await Date(cut).KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        await Assert.MultipleAsync(async () =>
+        {
+            await _app.JsInterop.Received(1).FocusElement(Arg.Is<ElementReference>(x => x.Id == dateId));
+            await _app.JsInterop.Received(1).FocusAndClick(Arg.Any<ElementReference>());
+        });
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        await _app.JsInterop.Received(1).RestoreFocus();
+    }
+
+    // The dialog holds the period it was opened for.
+    [Test]
+    public async Task Ok_RepeatPeriodChangedWhileOpen_StoresInThePeriodItWasOpenedFor()
+    {
+        await StartWith(CompletionTimePrompt.PastDays, habit: x => x.RepeatPeriod = Period.Week);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, Period.Week, new DateTime(2025, 3, 3));
+
+        _habit.RepeatPeriod = Period.Month;
+
+        await Ok(cut).ClickAsync(new MouseEventArgs());
+
+        Assert.That(await Stored(), Is.EqualTo(new[] { (new DateTime(2025, 3, 6, 12, 0, 0), (DateTime?)new DateTime(2025, 3, 6, 12, 0, 0), 5.0) }));
     }
 }

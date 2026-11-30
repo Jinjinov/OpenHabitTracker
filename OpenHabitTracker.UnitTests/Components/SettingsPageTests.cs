@@ -55,7 +55,9 @@ public class SettingsPageTests
         ["ShowPriorityDropdown"] = x => x.ShowPriorityDropdown,
         ["ShowItemList"] = x => x.ShowItemList,
         ["ShowSmallCalendar"] = x => x.ShowSmallCalendar,
+        ["ShowSmallCalendarInRepeatPeriod"] = x => x.ShowSmallCalendarInRepeatPeriod,
         ["ShowLargeCalendar"] = x => x.ShowLargeCalendar,
+        ["ShowLargeCalendarInRepeatPeriod"] = x => x.ShowLargeCalendarInRepeatPeriod,
         ["ShowHabitStatistics"] = x => x.ShowHabitStatistics,
         ["ShowHabitCharts"] = x => x.ShowHabitCharts,
         ["ShowCategory"] = x => x.ShowCategory,
@@ -274,11 +276,35 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(steps, Is.EqualTo(Enumerable.Range(1, 37)));
-            Assert.That(tour, Has.Length.EqualTo(37));
-            Assert.That(tour[24].Text, Is.EqualTo("Choose when marking a habit as done asks for the time it was done."));
-            Assert.That(cut.Find("[data-settings-step-25] select").GetAttribute("aria-label"), Is.EqualTo("Ask for the completion time"));
+            Assert.That(steps, Is.EqualTo(Enumerable.Range(1, 39)));
+            Assert.That(tour, Has.Length.EqualTo(39));
+            Assert.That(tour[11].Text, Is.EqualTo("Show the small calendar in weeks, months or years for habits that repeat weekly, monthly or yearly."));
+            Assert.That(cut.Find("[data-settings-step-12] input").Id, Is.EqualTo("ShowSmallCalendarInRepeatPeriod"));
+            Assert.That(tour[13].Text, Is.EqualTo("Show the large calendar in weeks, months or years for habits that repeat weekly, monthly or yearly."));
+            Assert.That(cut.Find("[data-settings-step-14] input").Id, Is.EqualTo("ShowLargeCalendarInRepeatPeriod"));
+            Assert.That(tour[26].Text, Is.EqualTo("Choose when marking a habit as done asks for the time it was done."));
+            Assert.That(cut.Find("[data-settings-step-27] select").GetAttribute("aria-label"), Is.EqualTo("Ask for the completion time"));
         });
+    }
+
+    // No setting hides another, so each row shows while the calendar it changes is switched off.
+    [Test]
+    public async Task RepeatPeriodRows_WithBothCalendarsOff_StillShowAndStore()
+    {
+        await _app.Start(settings =>
+        {
+            settings.ShowSmallCalendar = false;
+            settings.ShowLargeCalendar = false;
+        });
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters.Add(p => p.StateChanged, new Ref<bool>()));
+
+        cut.Find("#ShowSmallCalendarInRepeatPeriod").Change(true);
+        cut.Find("#ShowLargeCalendarInRepeatPeriod").Change(true);
+
+        SettingsEntity stored = await Stored();
+
+        Assert.That((stored.ShowSmallCalendar, stored.ShowSmallCalendarInRepeatPeriod, stored.ShowLargeCalendar, stored.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, true, false, true)));
     }
 
     [Test]
@@ -288,8 +314,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.FindAll("[data-settings-step-30]"), Is.Empty);
-            Assert.That(cut.FindAll("[data-settings-step-34]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-32]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-36]"), Is.Empty);
         });
     }
 
@@ -322,7 +348,7 @@ public class SettingsPageTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That((await Stored()).NotificationTime, Is.Null);
-            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
+            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
         });
     }
 
@@ -421,7 +447,7 @@ public class SettingsPageTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(cut.Find("[data-settings-step-32] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
+            Assert.That(cut.Find("[data-settings-step-34] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
             Assert.That((await Stored()).NotificationHabitThreshold, Is.EqualTo(100));
         });
 
@@ -450,12 +476,12 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
-            Assert.That(cut.Find("[data-settings-step-37] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
+            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
+            Assert.That(cut.Find("[data-settings-step-39] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
         });
 
-        cut.Find("[data-settings-step-36] button").Click();
-        cut.Find("[data-settings-step-37] button").Click();
+        cut.Find("[data-settings-step-38] button").Click();
+        cut.Find("[data-settings-step-39] button").Click();
 
         await _app.Notifications.Received(1).OpenSettings();
         await _app.Notifications.Received(1).OpenExactTimingSettings();
@@ -477,8 +503,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
-            Assert.That(cut.Find("[data-settings-step-37] small").TextContent, Is.EqualTo("Exact notification timing: On"));
+            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
+            Assert.That(cut.Find("[data-settings-step-39] small").TextContent, Is.EqualTo("Exact notification timing: On"));
         });
         await _app.JsInterop.Received(1).SetVisibleAction(Arg.Any<object>());
     }

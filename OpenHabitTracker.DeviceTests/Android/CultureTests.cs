@@ -25,7 +25,7 @@ public class CultureTests : AndroidTest
         WaitForElement("#closeSidebar").Click();
 
         OpenSidebar("bi-gear");
-        IWebElement select = WaitForElement("[data-settings-step-18] select");
+        IWebElement select = WaitForElement("[data-settings-step-20] select");
         RunScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));", select, language);
         WaitForElement("#closeSidebar").Click();
 

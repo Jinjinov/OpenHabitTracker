@@ -1,8 +1,10 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using NSubstitute;
+using NUnit.Framework.Constraints;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor;
 using OpenHabitTracker.Blazor.Pages;
@@ -597,5 +599,121 @@ public class HabitsPageTests
         await cut.Find("button[aria-label='Help']").ClickAsync(new MouseEventArgs());
 
         await _app.GTourService.Received(1).StartTour("habits");
+    }
+
+    // --- Calendars in repeat periods ---
+
+    private static HabitModel Periodic(string title, Period period, double daysSinceDone)
+    {
+        HabitModel habit = Daily(title, daysSinceDone);
+        habit.RepeatPeriod = period;
+        return habit;
+    }
+
+    private static void InPeriods(SettingsModel settings)
+    {
+        settings.ShowSmallCalendarInRepeatPeriod = true;
+        settings.FirstDayOfWeek = DayOfWeek.Monday;
+    }
+
+    private IElement Strip(IRenderedComponent<Habits> cut, string title) =>
+        cut.Find($"#habit-item-{IdOf(title)}").ParentElement!.ParentElement!.QuerySelector("[data-habits-step-6]")!;
+
+    // The text on the main line of the last cell, the period of today.
+    private string LastLabel(IRenderedComponent<Habits> cut, string title) =>
+        Strip(cut, title).QuerySelectorAll("[role='gridcell']").Last().ChildNodes[0].TextContent.Trim();
+
+    // Monday weeks carry their ISO number.
+    private static string LabelOfToday(Period unit, DateTime today) => unit switch
+    {
+        Period.Week => $"W{ISOWeek.GetWeekOfYear(today)}",
+        Period.Month => today.ToString("MMM"),
+        Period.Year => today.ToString("yyyy"),
+        _ => today.Day.ToString()
+    };
+
+    // The expectation on the day the test started, or on the day after midnight.
+    private static IResolveConstraint TodayOf(Period unit, DateTime before) =>
+        Is.EqualTo(LabelOfToday(unit, before)).Or.EqualTo(LabelOfToday(unit, DateTime.Today));
+
+    [Test]
+    public async Task InRepeatPeriods_EachRowDrawsItsOwnUnitAndAClickStoresOnThatHabitAlone()
+    {
+        DateTime before = DateTime.Today;
+        await Seed(InPeriods, Periodic("Run", Period.Day, 2), Periodic("Swim", Period.Week, 2), Periodic("Paint", Period.Month, 2), Periodic("Travel", Period.Year, 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LastLabel(cut, "Run"), TodayOf(Period.Day, before));
+            Assert.That(LastLabel(cut, "Swim"), TodayOf(Period.Week, before));
+            Assert.That(LastLabel(cut, "Paint"), TodayOf(Period.Month, before));
+            Assert.That(LastLabel(cut, "Travel"), TodayOf(Period.Year, before));
+            Assert.That(Strip(cut, "Swim").QuerySelectorAll("[role='gridcell']"), Has.Length.EqualTo(300 / 50));
+        });
+
+        await Strip(cut, "Swim").QuerySelector("button.border-primary-subtle")!.ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await _app.Store.GetTimes(IdOf("Swim"))).Count, Is.EqualTo(1));
+            Assert.That((await _app.Store.GetTimes(IdOf("Run"))).Count, Is.Zero);
+            Assert.That((await _app.Store.GetTimes(IdOf("Paint"))).Count, Is.Zero);
+            Assert.That((await _app.Store.GetTimes(IdOf("Travel"))).Count, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task InRepeatPeriods_ARowThatMovesAfterAClick_BothRowsKeepTheirOwnUnit()
+    {
+        DateTime before = DateTime.Today;
+        await Seed(InPeriods, Periodic("Swim", Period.Week, 14), Periodic("Run", Period.Day, 0.5));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        Assert.That(Titles(cut), Is.EqualTo(new[] { "Swim", "Run" }));
+
+        await Strip(cut, "Swim").QuerySelector("button.border-primary-subtle")!.ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Run", "Swim" }));
+            Assert.That(LastLabel(cut, "Run"), TodayOf(Period.Day, before));
+            Assert.That(LastLabel(cut, "Swim"), TodayOf(Period.Week, before));
+        });
+    }
+
+    [Test]
+    public async Task InRepeatPeriods_WideWindow_TheRepeatPeriodChangedInTheDetailRedrawsTheRowAtOnce()
+    {
+        DateTime before = DateTime.Today;
+        await Seed(InPeriods, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = RenderWide(IdOf("Run"));
+
+        Assert.That(LastLabel(cut, "Run"), TodayOf(Period.Day, before));
+
+        cut.Find(".child-column select[aria-label='Repeat period']").Change(nameof(Period.Week));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LastLabel(cut, "Run"), TodayOf(Period.Week, before));
+            Assert.That(Text(Badge(cut, "Run")), Is.EqualTo("2 d (29%)"));
+        });
+    }
+
+    [Test]
+    public async Task InRepeatPeriods_WithTheSmallCalendarOff_ShowsTheButtonAndNoStrip()
+    {
+        await Seed(settings => { InPeriods(settings); settings.ShowSmallCalendar = false; }, Periodic("Swim", Period.Week, 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("[data-habits-step-4]"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("[data-habits-step-6]"), Is.Empty);
+        });
     }
 }

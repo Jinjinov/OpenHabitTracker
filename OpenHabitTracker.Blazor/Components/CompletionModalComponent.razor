@@ -13,6 +13,7 @@
 @if (_request is Request request)
 {
     bool timeValid = IsTimeValid(request, DateTime.Now);
+    bool dateValid = IsDateValid(request);
 
     <div class="modal-backdrop show" style="z-index: 1050;"></div>
     <div class="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" style="z-index: 1055;" @onkeydown="HandleKeyDown" @onkeydown:stopPropagation @onclick:stopPropagation>
@@ -26,11 +27,21 @@
                     }
                 </div>
                 <div class="modal-body">
+                    @* The day of a week, month or year is unknown, so it is asked for too, within the period and up to today. *@
+                    @if (request.AskTime && request.Unit != Period.Day)
+                    {
+                        <div class="input-group mb-1">
+                            <label class="input-group-text bg-transparent col-4" for="completion-modal-date">@Loc["Date"]</label>
+                            <InputDate id="completion-modal-date" @ref="_dateInput" class="@($"form-control {(dateValid ? "" : "is-invalid")}")" Type="InputDateType.Date" @bind-Value="_date" min="@DateOnlyText(request.PeriodStart)" max="@DateOnlyText(request.LastDay)" aria-invalid="@(dateValid ? "false" : "true")" @onkeydown="HandleInputKeyDown" />
+                        </div>
+                    }
                     @if (request.AskTime)
                     {
+                        bool timeFieldValid = timeValid || !dateValid;
+
                         <div class="@($"input-group {(request.AskQuantity ? "mb-1" : "")}")">
                             <label class="input-group-text bg-transparent col-4" for="completion-modal-time">@Loc["Done at"]</label>
-                            <InputDate id="completion-modal-time" @ref="_timeInput" class="@($"form-control {(timeValid ? "" : "is-invalid")}")" Type="InputDateType.Time" @bind-Value="_time" max="@request.Max" aria-invalid="@(timeValid ? "false" : "true")" @onkeydown="HandleInputKeyDown" />
+                            <InputDate id="completion-modal-time" @ref="_timeInput" class="@($"form-control {(timeFieldValid ? "" : "is-invalid")}")" Type="InputDateType.Time" @bind-Value="_time" max="@TimeMax(request)" aria-invalid="@(timeFieldValid ? "false" : "true")" @onkeydown="HandleInputKeyDown" />
                         </div>
                     }
                     @if (request.AskQuantity && request.AskTime)
@@ -67,14 +78,25 @@
     }
 
     // What the dialog was opened for, held by id, because a refresh replaces the models and a list can give the caller another habit.
-    // Moment is what an unchanged time field records: the moment the dialog opened on today, or the time of an earlier day.
-    sealed record Request(Kind Kind, long HabitId, DataLocation DataLocation, DateTime Day, bool IsToday, DateTime Moment, TimeOnly InitialTime, bool AskTime, bool AskQuantity, bool ShowCancel, HabitModel? Habit, TimeModel? StoppedTime)
+    // Unit and PeriodStart are the day, week, month or year of the cell, and Day is the day the time is recorded on.
+    // Moment is what an unchanged time field records: the moment the dialog opened in the period of now, or the time of an earlier period.
+    sealed record Request(Kind Kind, long HabitId, DataLocation DataLocation, Period Unit, DateTime PeriodStart, DateTime Day, bool IsToday, DateTime Moment, TimeOnly InitialTime, bool AskTime, bool AskQuantity, bool ShowCancel, HabitModel? Habit, TimeModel? StoppedTime)
     {
-        public string? Max => AskTime && IsToday ? InitialTime.ToString("HH:mm", CultureInfo.InvariantCulture) : null;
+        // The last day of the period, or today when the period holds today.
+        public DateTime LastDay
+        {
+            get
+            {
+                DateTime last = HabitStatistics.AddPeriods(PeriodStart, Unit, 1).AddDays(-1);
+
+                return IsToday && Day < last ? Day : last;
+            }
+        }
     }
 
     Request? _request;
     TimeOnly? _time;
+    DateTime? _date;
     double _quantity;
     bool _needsFocus;
     bool _needsRestoreFocus;
@@ -82,20 +104,21 @@
     ElementReference _dialogRef;
     ElementReference _okButtonRef;
     InputDate<TimeOnly?>? _timeInput;
+    InputDate<DateTime?>? _dateInput;
     InputNumber<double>? _quantityInput;
 
-    // The day cell of a calendar and the + under the month.
-    public async Task Record(HabitModel habit, DateTime day)
+    // The cell of a calendar, a day, week, month or year, and the + under the grid.
+    public async Task Record(HabitModel habit, Period unit, DateTime periodStart)
     {
         if (_request is not null)
             return;
 
         DateTime now = DateTime.Now;
 
-        if (HabitStatistics.GetCompletionTime(Period.Day, day, habit.PlannedTime, now) is not DateTime moment)
+        if (HabitStatistics.GetCompletionTime(unit, periodStart, habit.PlannedTime, now) is not DateTime moment)
             return;
 
-        bool askTime = HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, Period.Day, day, now);
+        bool askTime = HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, unit, periodStart, now);
         bool askQuantity = habit.DisplayMetric == DisplayMetric.Quantity;
 
         if (!askTime && !askQuantity)
@@ -107,7 +130,7 @@
             return;
         }
 
-        await Open(new Request(Kind.Day, habit.Id, ClientState.DataLocation, day.Date, day.Date == now.Date, moment, new TimeOnly(moment.Hour, moment.Minute), askTime, askQuantity, true, null, null), habit);
+        await Open(new Request(Kind.Day, habit.Id, ClientState.DataLocation, unit, periodStart.Date, moment.Date, moment.Date == now.Date, moment, new TimeOnly(moment.Hour, moment.Minute), askTime, askQuantity, true, null, null), habit);
     }
 
     // The Mark as done buttons, which record today. A running entry is completed by the timer's own end, without asking for a time.
@@ -132,7 +155,7 @@
             return;
         }
 
-        await Open(new Request(Kind.MarkAsDone, habit.Id, ClientState.DataLocation, now.Date, true, now, new TimeOnly(now.Hour, now.Minute), askTime, askQuantity, true, null, null), habit);
+        await Open(new Request(Kind.MarkAsDone, habit.Id, ClientState.DataLocation, Period.Day, now.Date, now.Date, true, now, new TimeOnly(now.Hour, now.Minute), askTime, askQuantity, true, null, null), habit);
     }
 
     // The entry the timer just completed is already stored, so its quantity cannot be cancelled.
@@ -142,13 +165,14 @@
         if (_request is not null)
             return;
 
-        await Open(new Request(Kind.StoppedTimer, habit.Id, ClientState.DataLocation, stoppedTime.StartedAt.Date, false, stoppedTime.CompletedAt ?? stoppedTime.StartedAt, default, false, true, false, habit, stoppedTime), habit);
+        await Open(new Request(Kind.StoppedTimer, habit.Id, ClientState.DataLocation, Period.Day, stoppedTime.StartedAt.Date, stoppedTime.StartedAt.Date, false, stoppedTime.CompletedAt ?? stoppedTime.StartedAt, default, false, true, false, habit, stoppedTime), habit);
     });
 
     async Task Open(Request request, HabitModel habit)
     {
         _request = request;
         _time = request.InitialTime;
+        _date = request.Day;
         _quantity = habit.TargetQuantity;
         _needsFocus = true;
 
@@ -162,13 +186,31 @@
         if (!request.AskTime)
             return Loc["Quantity"];
 
-        return request.IsToday ? Loc["Today"] : $"{request.Day:dddd}, {request.Day.ToShortDateString()}";
+        DateTime start = request.PeriodStart;
+
+        return request.Unit switch
+        {
+            Period.Week => $"{Loc["W{0}", HabitStatistics.GetWeekNumber(start, ClientState.Settings.FirstDayOfWeek)]}, {start.ToShortDateString()} - {start.AddDays(6).ToShortDateString()}",
+            Period.Month => start.ToString("Y"),
+            Period.Year => start.ToString("yyyy"),
+            _ => request.IsToday ? Loc["Today"] : $"{request.Day:dddd}, {request.Day.ToShortDateString()}"
+        };
     }
 
-    // An unchanged field records the moment the dialog opened, which is never later than now.
-    DateTime? ChosenMoment(Request request, DateTime now) => _time == request.InitialTime ? request.Moment : HabitStatistics.GetChosenTime(Period.Day, request.Day, request.Day, _time, now);
+    // Unchanged fields record the moment the dialog opened, which is never later than now.
+    DateTime? ChosenMoment(Request request, DateTime now) => _time == request.InitialTime && _date == request.Day
+        ? request.Moment
+        : HabitStatistics.GetChosenTime(request.Unit, request.PeriodStart, _date, _time, now);
 
     bool IsTimeValid(Request request, DateTime now) => !request.AskTime || ChosenMoment(request, now) is not null;
+
+    // A day of the period up to today; the day of a day is the day itself.
+    bool IsDateValid(Request request) => !request.AskTime || request.Unit == Period.Day || (_date is DateTime date && date >= request.PeriodStart && date <= request.LastDay);
+
+    // A time later than now is refused on today only.
+    string? TimeMax(Request request) => request.AskTime && request.IsToday && _date == request.Day ? request.InitialTime.ToString("HH:mm", CultureInfo.InvariantCulture) : null;
+
+    static string DateOnlyText(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     async Task Confirm()
     {
@@ -208,7 +250,7 @@
             await HabitService.AddTimeDone(habit, moment, quantity);
         else if (request.Kind == Kind.MarkAsDone)
             await HabitService.MarkAsDone(habit, quantity);
-        else if (HabitStatistics.GetCompletionTime(Period.Day, request.Day, habit.PlannedTime, now) is DateTime completion)
+        else if (HabitStatistics.GetCompletionTime(request.Unit, request.PeriodStart, habit.PlannedTime, now) is DateTime completion)
             await HabitService.AddTimeDone(habit, completion, quantity);
         else
             return;
@@ -236,7 +278,7 @@
 
             await JsInterop.TrapFocus(_dialogRef);
 
-            ElementReference? field = request.AskTime ? _timeInput?.Element : _quantityInput?.Element;
+            ElementReference? field = request.AskTime && request.Unit != Period.Day ? _dateInput?.Element : request.AskTime ? _timeInput?.Element : _quantityInput?.Element;
 
             if (field is ElementReference element)
                 await JsInterop.FocusElement(element);

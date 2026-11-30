@@ -4828,7 +4828,13 @@
             ],
             "format": "int32"
           },
+          "showSmallCalendarInRepeatPeriod": {
+            "type": "boolean"
+          },
           "showLargeCalendar": {
+            "type": "boolean"
+          },
+          "showLargeCalendarInRepeatPeriod": {
             "type": "boolean"
           },
           "showHabitStatistics": {

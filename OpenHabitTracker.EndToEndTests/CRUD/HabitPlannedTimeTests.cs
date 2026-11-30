@@ -198,7 +198,7 @@ public class HabitPlannedTimeTests : BaseTest
         await AddHabitAsync(Title, "18:30");
 
         await OpenSidebarAsync("bi-gear");
-        string[] languages = await Page.Locator("[data-settings-step-18] select option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
+        string[] languages = await Page.Locator("[data-settings-step-20] select option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
         await CloseSidebarAsync();
 
         List<string> failures = [];
@@ -206,7 +206,7 @@ public class HabitPlannedTimeTests : BaseTest
         foreach (string language in languages)
         {
             await OpenSidebarAsync("bi-gear");
-            await Page.Locator("[data-settings-step-18] select").SelectOptionAsync(language);
+            await Page.Locator("[data-settings-step-20] select").SelectOptionAsync(language);
             await CloseSidebarAsync();
 
             await OpenHabitAsync();
@@ -248,8 +248,8 @@ public class HabitPlannedTimeTests : BaseTest
 
         // a body in one time format, and a reminder 15 minutes before the planned time
         await OpenSidebarAsync("bi-gear");
-        await Page.Locator("[data-settings-step-21] select").SelectOptionAsync("HH:mm");
-        await Page.Locator("[data-settings-step-34] select").Nth(1).SelectOptionAsync("15");
+        await Page.Locator("[data-settings-step-23] select").SelectOptionAsync("HH:mm");
+        await Page.Locator("[data-settings-step-36] select").Nth(1).SelectOptionAsync("15");
         await WaitForIndexedDbAsync("SettingsEntity", "settings => settings.some(s => (s.notificationLeadMinutes ?? s.NotificationLeadMinutes) === 15 && (s.timeFormat ?? s.TimeFormat) === 'HH:mm')");
         await CloseSidebarAsync();
 

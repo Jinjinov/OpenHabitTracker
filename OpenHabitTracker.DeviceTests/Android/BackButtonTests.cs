@@ -76,7 +76,7 @@ public class BackButtonTests : AndroidTest
         StartFresh();
 
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-25] select"), "Always");
+        SetChangedValue(WaitForElement("[data-settings-step-27] select"), "Always");
         WaitForElement("#closeSidebar").Click();
 
         // The same history as the quantity dialog's test: the detail opened and closed before the dialog opens.

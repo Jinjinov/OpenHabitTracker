@@ -268,6 +268,9 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
                     b.Property<bool>("ShowLargeCalendar")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("ShowLargeCalendarInRepeatPeriod")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ShowLastTimeDone")
                         .HasColumnType("INTEGER");
 
@@ -286,6 +289,9 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("ShowSmallCalendar")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowSmallCalendarInRepeatPeriod")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("SortBy")

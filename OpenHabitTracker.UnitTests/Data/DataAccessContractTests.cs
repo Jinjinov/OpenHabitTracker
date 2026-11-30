@@ -354,6 +354,47 @@ public abstract class DataAccessContractTests
         }
     }
 
+    // One on and the other off, then swapped, so two columns mapped to each other would fail.
+    [Test]
+    public async Task AddAndUpdateSettings_CalendarsInRepeatPeriods_StoreEachOnItsOwn()
+    {
+        SettingsEntity settings = new() { ShowSmallCalendarInRepeatPeriod = true, ShowLargeCalendarInRepeatPeriod = false };
+        await Sut.AddSettings(settings);
+
+        SettingsEntity added = (await Sut.GetSettings(settings.Id))!;
+
+        Assert.That((added.ShowSmallCalendarInRepeatPeriod, added.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((true, false)));
+
+        added.ShowSmallCalendarInRepeatPeriod = false;
+        added.ShowLargeCalendarInRepeatPeriod = true;
+        await Sut.UpdateSettings(added);
+
+        SettingsEntity updated = (await Sut.GetSettings(settings.Id))!;
+
+        Assert.That((updated.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, true)));
+    }
+
+    // A settings row of the version before the calendars in repeat periods: migrating down drops the columns,
+    // and migrating up again reads both as off, with every other column as it was.
+    protected async Task AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(DbContext context, string previousMigration)
+    {
+        SettingsEntity settings = new()
+        {
+            Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9, ShowLargeCalendar = false, CompletionTimePrompt = CompletionTimePrompt.Always,
+            HiddenCategoryIds = [3], ShowSmallCalendarInRepeatPeriod = true, ShowLargeCalendarInRepeatPeriod = true
+        };
+        await Sut.AddSettings(settings);
+
+        await context.GetService<IMigrator>().MigrateAsync(previousMigration);
+
+        await Sut.Initialize();
+
+        SettingsEntity stored = (await Sut.GetSettings(settings.Id))!;
+
+        Assert.That((stored.ShowSmallCalendarInRepeatPeriod, stored.ShowLargeCalendarInRepeatPeriod, stored.Theme, stored.ShowHelp, stored.MaxSmallCalendarDays, stored.ShowLargeCalendar, stored.CompletionTimePrompt, stored.HiddenCategoryIds.Single()),
+            Is.EqualTo((false, false, "darkly", false, 9, false, CompletionTimePrompt.Always, 3L)));
+    }
+
     // A settings row of the version before the completion time prompt: migrating down drops the column,
     // and migrating up again reads the row as never, with every other column as it was.
     protected async Task AssertSettingsFromBeforeTheCompletionTimePromptReadNever(DbContext context, string previousMigration)
@@ -773,6 +814,14 @@ public class LocalDataAccessContractTests : DataAccessContractTests
     }
 
     [Test]
+    public async Task Migrate_SettingsFromBeforeTheCalendarsInRepeatPeriods_ReadOffAndKeepEveryOtherColumn()
+    {
+        using LocalDbContext context = new(_options);
+
+        await AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(context, "20261130131006_AddCompletionTimePrompt");
+    }
+
+    [Test]
     public async Task Users_AddGetUpdateRemove()
     {
         UserEntity user = new() { UserName = "second", Email = "second@example.com" };
@@ -885,6 +934,14 @@ public class ServerDataAccessContractTests : DataAccessContractTests
         using ServerDbContext context = new(_options);
 
         await AssertSettingsFromBeforeTheCompletionTimePromptReadNever(context, "20261126185603_AddHabitPlannedTime");
+    }
+
+    [Test]
+    public async Task Migrate_SettingsFromBeforeTheCalendarsInRepeatPeriods_ReadOffAndKeepEveryOtherColumn()
+    {
+        using ServerDbContext context = new(_options);
+
+        await AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(context, "20261130131020_AddCompletionTimePrompt");
     }
 
     [Test]

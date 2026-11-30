@@ -13,12 +13,12 @@ public class HabitChartsTests : BaseTest
 
     private async Task OpenSettingsAsync() => await OpenSidebarAsync("bi-gear");
 
-    // data-settings-step-14 wraps the show habit charts checkbox
+    // data-settings-step-16 wraps the show habit charts checkbox
     private async Task SetShowHabitChartsAsync(bool show)
     {
         await OpenSettingsAsync();
 
-        ILocator checkbox = Page.Locator("[data-settings-step-14] input");
+        ILocator checkbox = Page.Locator("[data-settings-step-16] input");
 
         if (await checkbox.IsCheckedAsync() != show)
             await Page.Locator("label[for='ShowHabitCharts']").ClickAsync();
@@ -103,7 +103,7 @@ public class HabitChartsTests : BaseTest
         await Page.ReloadAsync();
 
         await OpenSettingsAsync();
-        await Expect(Page.Locator("[data-settings-step-14] input")).ToBeCheckedAsync();
+        await Expect(Page.Locator("[data-settings-step-16] input")).ToBeCheckedAsync();
         await Page.Locator("label[for='ShowHabitCharts']").ClickAsync();
         await CloseSidebarAsync();
     }

@@ -35,6 +35,17 @@ public class SettingsModelTests
         });
     }
 
+    // A row, a backup or an IndexedDB record without the values reads them as off.
+    [Test]
+    public void CalendarsInRepeatPeriods_OfANewModelAndEntity_AreOff()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That((new SettingsModel().ShowSmallCalendarInRepeatPeriod, new SettingsModel().ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, false)));
+            Assert.That((new SettingsEntity().ShowSmallCalendarInRepeatPeriod, new SettingsEntity().ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, false)));
+        });
+    }
+
     // A new database starts from these values, so each one is what a first-time user sees.
     [Test]
     public void GetDefaultSettings_HoldsTheFirstRunDefaults()
@@ -61,7 +72,9 @@ public class SettingsModelTests
             Assert.That(settings.ShowItemList, Is.True);
             Assert.That(settings.ShowSmallCalendar, Is.True);
             Assert.That(settings.MaxSmallCalendarDays, Is.EqualTo(0));
+            Assert.That(settings.ShowSmallCalendarInRepeatPeriod, Is.False);
             Assert.That(settings.ShowLargeCalendar, Is.True);
+            Assert.That(settings.ShowLargeCalendarInRepeatPeriod, Is.False);
             Assert.That(settings.ShowHabitStatistics, Is.False);
             Assert.That(settings.ShowHabitCharts, Is.False);
             Assert.That(settings.ShowCategory, Is.True);

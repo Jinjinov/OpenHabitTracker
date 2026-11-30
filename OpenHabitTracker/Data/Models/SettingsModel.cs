@@ -46,7 +46,11 @@ public class SettingsModel
 
     public int MaxSmallCalendarDays { get; set; } = 0;
 
+    public bool ShowSmallCalendarInRepeatPeriod { get; set; } = false;
+
     public bool ShowLargeCalendar { get; set; } = true;
+
+    public bool ShowLargeCalendarInRepeatPeriod { get; set; } = false;
 
     public bool ShowHabitStatistics { get; set; } = false;
 
@@ -190,7 +194,9 @@ public class SettingsModel
             ShowItemList = true,
             ShowSmallCalendar = true,
             MaxSmallCalendarDays = 0,
+            ShowSmallCalendarInRepeatPeriod = false,
             ShowLargeCalendar = true,
+            ShowLargeCalendarInRepeatPeriod = false,
             ShowHabitStatistics = false,
             ShowHabitCharts = false,
             ShowCategory = true,

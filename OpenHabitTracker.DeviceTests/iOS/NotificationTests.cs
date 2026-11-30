@@ -21,7 +21,7 @@ public class NotificationTests : IosTest
         Assert.That(WaitUntil(() => ScheduledSinceLaunch() > 0, DefaultTimeout), Is.True, "Nothing is scheduled");
 
         SwitchToWebView();
-        Assert.That(WaitForElement("[data-settings-step-30] input[type='time']").GetDomProperty("value"), Is.EqualTo("08:00"));
+        Assert.That(WaitForElement("[data-settings-step-32] input[type='time']").GetDomProperty("value"), Is.EqualTo("08:00"));
     }
 
     // Refused, the setting goes back to off rather than staying on while nothing fires.
@@ -34,7 +34,7 @@ public class NotificationTests : IosTest
         AnswerAlert(accept: false);
 
         SwitchToWebView();
-        Assert.That(WaitUntil(() => WaitForElement("[data-settings-step-30] input[type='time']").GetDomProperty("value") == "", DefaultTimeout), Is.True, "The time stayed on");
+        Assert.That(WaitUntil(() => WaitForElement("[data-settings-step-32] input[type='time']").GetDomProperty("value") == "", DefaultTimeout), Is.True, "The time stayed on");
 
         Driver.Context = NativeContext;
         Assert.That(ScheduledSinceLaunch(), Is.Zero, "Something is scheduled without the permission");
@@ -60,7 +60,7 @@ public class NotificationTests : IosTest
         AnswerAlert(accept: true);
 
         SwitchToWebView();
-        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-34] select"))[1], "1");
+        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-36] select"))[1], "1");
         WaitForElement("#closeSidebar").Click();
 
         // Planned 3 minutes ahead, rounded up to a whole minute, so the reminder lands at least 2 minutes out.
@@ -258,7 +258,7 @@ public class NotificationTests : IosTest
         AnswerAlert(accept: true);
 
         SwitchToWebView();
-        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-34] select"))[1], "1");
+        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-36] select"))[1], "1");
         WaitForElement("#closeSidebar").Click();
     }
 
@@ -287,7 +287,7 @@ public class NotificationTests : IosTest
     private void SetDailySummaryTime(string time)
     {
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-30] input[type='time']"), time);
+        SetChangedValue(WaitForElement("[data-settings-step-32] input[type='time']"), time);
 
         Driver.Context = NativeContext;
     }

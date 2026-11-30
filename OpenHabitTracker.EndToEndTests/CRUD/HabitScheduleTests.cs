@@ -345,7 +345,7 @@ public class HabitScheduleTests : BaseTest
         await AddItemAsync(Title);
 
         await OpenSidebarAsync("bi-gear");
-        string[] languages = await Page.Locator("[data-settings-step-18] select option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
+        string[] languages = await Page.Locator("[data-settings-step-20] select option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
         await CloseSidebarAsync();
 
         List<string> failures = [];
@@ -353,7 +353,7 @@ public class HabitScheduleTests : BaseTest
         foreach (string language in languages)
         {
             await OpenSidebarAsync("bi-gear");
-            await Page.Locator("[data-settings-step-18] select").SelectOptionAsync(language);
+            await Page.Locator("[data-settings-step-20] select").SelectOptionAsync(language);
             await CloseSidebarAsync();
 
             await OpenHabitAsync();
