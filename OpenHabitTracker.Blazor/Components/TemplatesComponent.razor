@@ -86,7 +86,7 @@
         <CheckBox Checked="_createCategories" CheckedChanged="(bool? create) => _createCategories = create == true">@Loc["Create categories"]</CheckBox>
     </div>
 
-    <button class="btn btn-primary my-1" disabled="@(count == 0 || _adding)" @onclick="Add" data-data-step-6>@Loc["Add"] (@count)</button>
+    <button class="btn btn-primary w-100 my-1" disabled="@(count == 0 || _adding)" @onclick="Add" data-data-step-6>@Loc["Add"] (@count)</button>
 }
 
 @code {
