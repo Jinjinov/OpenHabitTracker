@@ -186,7 +186,7 @@ public class SettingsPageTests
     {
         IRenderedComponent<Settings> cut = await Render();
 
-        cut.Find("select[aria-label='Max days in small calendar']").Change("14");
+        cut.Find("select[aria-label='Small calendar length']").Change("14");
         cut.Find("select[aria-label='Week start']").Change(nameof(DayOfWeek.Sunday));
         cut.Find("select[aria-label='Display category filter as']").Change(nameof(FilterDisplay.RadioButtons));
         cut.Find("select[aria-label='Display priority filter as']").Change(nameof(FilterDisplay.SelectOptions));

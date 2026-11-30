@@ -104,6 +104,7 @@
                         string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime == currentPeriodStart ? "border-4 border-primary-subtle" : "";
 
                         DayStatus periodStatus = HabitStatistics.GetPeriodStatus(Habit, _unit, dateTime);
+                        string periodLabel = PeriodLabel(dateTime);
 
                         <button class="@($"border {border} {text} d-flex {periodStatus.Background}")"
                                 role="gridcell"
@@ -112,7 +113,7 @@
                                 @ref="_dayCellRefs[cellIndex]"
                                 aria-label="@PeriodAriaLabel(dateTime, periodStatus)"
                                 @onclick="() => DayClicked(dateTime, null, cellIndex)">
-                            @PeriodLabel(dateTime)<small>@periodStatus.Label</small>
+                            <span style="@FitStyle(periodLabel, cellWidth)">@periodLabel</span><small style="@FitStyle(periodStatus.Label, cellWidth)">@periodStatus.Label</small>
                         </button>
                     }
                 }
@@ -412,6 +413,10 @@
         Period.Month => start.ToString("MMM"),
         _ => start.ToString("yyyy")
     };
+
+    // More than five characters do not fit in 50 pixels inside the thick border of the selected cell, like "maalis" or a year
+    // of Time like "1234:05", so they take the small font of the year calendar's month labels, and nothing is cut off.
+    static string? FitStyle(string text, string cellWidth) => cellWidth == "50px" && text.Length > 5 ? "font-size: 0.65rem;" : null;
 
     // It starts with what the cell shows, so that the visible text is part of the name.
     string PeriodAriaLabel(DateTime start, DayStatus status)

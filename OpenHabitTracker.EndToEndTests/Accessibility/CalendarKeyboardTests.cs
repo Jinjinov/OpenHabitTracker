@@ -128,7 +128,7 @@ public class CalendarKeyboardTests : BaseTest
 
         await OpenSidebarAsync("bi-gear");
 
-        // data-settings-step-11 wraps the max small calendar days select
+        // data-settings-step-11 wraps the small calendar length select
         await Page.Locator("[data-settings-step-11] select").SelectOptionAsync("3");
         await Expect(cells).ToHaveCountAsync(3);
 

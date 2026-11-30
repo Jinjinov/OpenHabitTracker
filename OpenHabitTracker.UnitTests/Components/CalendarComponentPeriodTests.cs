@@ -1208,6 +1208,57 @@ public class CalendarComponentPeriodTests
         });
     }
 
+    // --- Text that has to fit in 50 pixels ---
+
+    private static string? StyleOf(IElement cell, int child) => cell.Children[child].GetAttribute("style");
+
+    // Twelve months hold both six letter names, "maalis" and "marras".
+    [Test]
+    [SetCulture("fi-FI")]
+    public async Task Strip_AMonthNameLongerThanFiveLetters_TakesTheSmallFont()
+    {
+        await StartWith(Period.Month);
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip(columnWidth: 600);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Labels(cut).Where(x => x.Length > 5), Is.EquivalentTo(new[] { "maalis", "marras" }));
+            Assert.That(Cells(cut).Where(x => StyleOf(x, 0) == "font-size: 0.65rem;").Select(x => x.Children[0].TextContent), Is.EquivalentTo(new[] { "maalis", "marras" }));
+            Assert.That(Cells(cut).Count(x => StyleOf(x, 0) is null), Is.EqualTo(10));
+        });
+    }
+
+    [Test]
+    [SetCulture("fi-FI")]
+    public async Task Detail_TheWideCellsOfMonthsKeepTheirFont()
+    {
+        await StartWith(Period.Month, largeInPeriods: true);
+
+        IRenderedComponent<CalendarComponent> cut = RenderDetail(true);
+
+        Assert.That(Cells(cut).Select(x => StyleOf(x, 0)), Is.All.Null);
+    }
+
+    [Test]
+    public async Task Strip_AStatusLongerThanFiveCharacters_TakesTheSmallFont()
+    {
+        await StartWith(Period.Year, displayMetric: DisplayMetric.Quantity);
+        await _app.Store.AddTime(new TimeEntity { HabitId = _habit.Id, StartedAt = DateTime.Now, CompletedAt = DateTime.Now, Quantity = 1234.5 });
+        await _app.Store.AddTime(new TimeEntity { HabitId = _habit.Id, StartedAt = DateTime.Now.AddYears(-1), CompletedAt = DateTime.Now.AddYears(-1), Quantity = 2.5 });
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+        IReadOnlyList<IElement> cells = Cells(cut);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cells[^1].Children[1].TextContent, Is.EqualTo("(1234.5)"));
+            Assert.That(StyleOf(cells[^1], 1), Is.EqualTo("font-size: 0.65rem;"));
+            Assert.That(cells[^2].Children[1].TextContent, Is.EqualTo("(2.5)"));
+            Assert.That(StyleOf(cells[^2], 1), Is.Null);
+        });
+    }
+
     // --- Selecting a period ---
 
     // Week 10 of 2025, from Monday March 3 to Sunday March 9, is in the past whenever the test runs.

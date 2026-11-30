@@ -118,8 +118,8 @@
         </div>
 
         <div class="list-group-item" data-settings-step-11>
-            <small>@Loc["Max days in small calendar"]:</small>
-            <InputSelect class="form-select" aria-label="@Loc["Max days in small calendar"]" Value="_settings.MaxSmallCalendarDays" ValueExpression="() => _settings.MaxSmallCalendarDays" TValue="int" ValueChanged="SaveMaxSmallCalendarDays">
+            <small>@Loc["Small calendar length"]:</small>
+            <InputSelect class="form-select" aria-label="@Loc["Small calendar length"]" Value="_settings.MaxSmallCalendarDays" ValueExpression="() => _settings.MaxSmallCalendarDays" TValue="int" ValueChanged="SaveMaxSmallCalendarDays">
                 <option value="0">@Loc["Auto"]</option>
                 @for (int i = 1; i <= 31; i++)
                 {
@@ -130,7 +130,7 @@
 
         <div class="list-group-item" data-settings-step-12>
             <InputCheckbox id="ShowSmallCalendarInRepeatPeriod" class="form-check-input me-1" Value="_settings.ShowSmallCalendarInRepeatPeriod" ValueExpression="() => _settings.ShowSmallCalendarInRepeatPeriod" ValueChanged="SaveShowSmallCalendarInRepeatPeriod" />
-            <label for="ShowSmallCalendarInRepeatPeriod" class="form-check-label stretched-link d-inline">@Loc["Show small calendar in repeat periods"]</label>
+            <label for="ShowSmallCalendarInRepeatPeriod" class="form-check-label stretched-link d-inline">@Loc["Small calendar in repeat periods"]</label>
         </div>
 
         <div class="list-group-item" data-settings-step-13>
@@ -140,7 +140,7 @@
 
         <div class="list-group-item" data-settings-step-14>
             <InputCheckbox id="ShowLargeCalendarInRepeatPeriod" class="form-check-input me-1" Value="_settings.ShowLargeCalendarInRepeatPeriod" ValueExpression="() => _settings.ShowLargeCalendarInRepeatPeriod" ValueChanged="SaveShowLargeCalendarInRepeatPeriod" />
-            <label for="ShowLargeCalendarInRepeatPeriod" class="form-check-label stretched-link d-inline">@Loc["Show large calendar in repeat periods"]</label>
+            <label for="ShowLargeCalendarInRepeatPeriod" class="form-check-label stretched-link d-inline">@Loc["Large calendar in repeat periods"]</label>
         </div>
 
         <div class="list-group-item" data-settings-step-15>
@@ -442,7 +442,7 @@
             new() { Text = "Show the priority in Notes, Tasks and Habits." },
             new() { Text = "Show the item list in Tasks and Habits." },
             new() { Text = "Show the small calendar in one line in Habits." },
-            new() { Text = "Choose the maximum number of days shown in the small calendar in Habits. Auto shows as many days as fit." },
+            new() { Text = "Choose how many days, weeks, months or years the small calendar shows in Habits. Auto shows as many as fit." },
             new() { Text = "Show the small calendar in weeks, months or years for habits that repeat weekly, monthly or yearly." },
             new() { Text = "Show the large calendar for the selected Habit." },
             new() { Text = "Show the large calendar in weeks, months or years for habits that repeat weekly, monthly or yearly." },
@@ -452,7 +452,7 @@
             new() { Text = "Show the color picker in Notes, Tasks and Habits." },
             new() { Text = "Show the created date and the updated date in Notes, Tasks and Habits." },
             new() { Text = "Choose a language." },
-            new() { Text = "Choose the start of the week in the large calendar in Habits." },
+            new() { Text = "Choose the start of the week in the large calendar in Habits, and the day each week of the calendars in repeat periods begins on." },
             new() { Text = "Choose how dates are written. Auto follows the date format of this device." },
             new() { Text = "Choose between the 12 hour and the 24 hour clock. Auto follows the time format of this device." },
             new() { Text = "Pressing the TAB key inserts a tab in the content when writing the text in Notes." },
