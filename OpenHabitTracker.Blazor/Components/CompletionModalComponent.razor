@@ -92,10 +92,10 @@
 
         DateTime now = DateTime.Now;
 
-        if (HabitStatistics.GetCompletionTime(day, habit.PlannedTime, now) is not DateTime moment)
+        if (HabitStatistics.GetCompletionTime(Period.Day, day, habit.PlannedTime, now) is not DateTime moment)
             return;
 
-        bool askTime = HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, day, now);
+        bool askTime = HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, Period.Day, day, now);
         bool askQuantity = habit.DisplayMetric == DisplayMetric.Quantity;
 
         if (!askTime && !askQuantity)
@@ -120,7 +120,7 @@
 
         bool running = habit.TimesDone?.Any(x => x.CompletedAt is null) == true;
 
-        bool askTime = !running && HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, now, now);
+        bool askTime = !running && HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, Period.Day, now, now);
         bool askQuantity = habit.DisplayMetric == DisplayMetric.Quantity;
 
         if (!askTime && !askQuantity)
@@ -166,7 +166,7 @@
     }
 
     // An unchanged field records the moment the dialog opened, which is never later than now.
-    DateTime? ChosenMoment(Request request, DateTime now) => _time == request.InitialTime ? request.Moment : HabitStatistics.GetChosenTime(request.Day, _time, now);
+    DateTime? ChosenMoment(Request request, DateTime now) => _time == request.InitialTime ? request.Moment : HabitStatistics.GetChosenTime(Period.Day, request.Day, request.Day, _time, now);
 
     bool IsTimeValid(Request request, DateTime now) => !request.AskTime || ChosenMoment(request, now) is not null;
 
@@ -208,7 +208,7 @@
             await HabitService.AddTimeDone(habit, moment, quantity);
         else if (request.Kind == Kind.MarkAsDone)
             await HabitService.MarkAsDone(habit, quantity);
-        else if (HabitStatistics.GetCompletionTime(request.Day, habit.PlannedTime, now) is DateTime completion)
+        else if (HabitStatistics.GetCompletionTime(Period.Day, request.Day, habit.PlannedTime, now) is DateTime completion)
             await HabitService.AddTimeDone(habit, completion, quantity);
         else
             return;

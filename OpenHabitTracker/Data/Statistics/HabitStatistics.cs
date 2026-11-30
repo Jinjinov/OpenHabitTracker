@@ -1,4 +1,5 @@
 using OpenHabitTracker.Data.Models;
+using System.Globalization;
 
 namespace OpenHabitTracker.Data.Statistics;
 
@@ -89,36 +90,82 @@ public static class HabitStatistics
         habit.TimesDoneByDay?.TryGetValue(date.Date, out times);
 
         if (times is null || times.Count == 0)
-            return new DayStatus { Background = "bg-body-tertiary", Label = "", Count = 0, Quantity = 0, TotalTime = TimeSpan.Zero };
+            return EmptyStatus();
 
+        // A habit with named days asks for one completion on its day, like a daily habit done once a day.
+        bool reached = habit.RepeatPeriod == Period.Day ? times.Count >= habit.RepeatCount
+            : habit.HasSchedule || habit.RepeatCountReached(date);
+
+        return GetStatus(habit, times, 1, reached);
+    }
+
+    // One week, month or year for one habit, as a calendar drawn in the habit's repeat period renders it,
+    // and one day for Day. The unit is the habit's own period, because a period asks for what the habit
+    // asks of one period: as many completions as it has scheduled days, or the count over the interval.
+    // It never asks for less than one, so a habit done once every 2 weeks asks for one in each week.
+    // The entries are those the day cells of the same days count, a running timer included.
+    public static DayStatus GetPeriodStatus(HabitModel habit, Period unit, DateTime periodStart)
+    {
+        if (unit == Period.Day)
+            return GetDayStatus(habit, periodStart);
+
+        DateTime start = periodStart.Date;
+        DateTime end = AddPeriods(start, unit, 1);
+
+        List<TimeModel> times = [];
+
+        if (habit.TimesDoneByDay is not null)
+        {
+            for (DateTime day = start; day < end; day = day.AddDays(1))
+            {
+                if (habit.TimesDoneByDay.TryGetValue(day, out List<TimeModel>? dayTimes))
+                    times.AddRange(dayTimes);
+            }
+        }
+
+        if (times.Count == 0)
+            return EmptyStatus();
+
+        double asked = habit.HasSchedule
+            ? HabitSchedule.CountScheduledDays(habit.Rule, start, end)
+            : (double)habit.NonZeroRepeatCount / Math.Max(1, habit.RepeatInterval);
+
+        asked = Math.Max(1, asked);
+
+        return GetStatus(habit, times, asked, times.Count >= asked);
+    }
+
+    private static DayStatus EmptyStatus() => new() { Background = "bg-body-tertiary", Label = "", Count = 0, Quantity = 0, TotalTime = TimeSpan.Zero };
+
+    // Time asks for the duration and Quantity for the target quantity, each as many times as the cell asks for
+    // completions; Repetitions is decided by the caller.
+    private static DayStatus GetStatus(HabitModel habit, List<TimeModel> times, double asked, bool repetitionsReached)
+    {
         if (habit.DisplayMetric == DisplayMetric.Time)
         {
             TimeSpan totalTime = new(times.Sum(t => t.CompletedAt.HasValue ? t.CompletedAt.Value.Ticks - t.StartedAt.Ticks : 0));
 
             string label = totalTime.TotalMinutes >= 1 ? $"{(int)totalTime.TotalHours}:{totalTime.Minutes:D2}" : "";
 
-            string background = habit.Duration is null || totalTime >= habit.Duration.Value.ToTimeSpan() ? "bg-success-subtle" : "bg-warning-subtle";
+            bool reached = habit.Duration is not TimeOnly duration || totalTime.Ticks >= asked * duration.ToTimeSpan().Ticks;
 
-            return new DayStatus { Background = background, Label = label, Count = times.Count, Quantity = times.Sum(t => t.Quantity), TotalTime = totalTime };
+            return new DayStatus { Background = Background(reached), Label = label, Count = times.Count, Quantity = times.Sum(t => t.Quantity), TotalTime = totalTime };
         }
 
         if (habit.DisplayMetric == DisplayMetric.Quantity)
         {
-            // Rounded, because 0.7 plus 0.1 sums to 0.7999999999999999 and would miss a target of 0.8.
+            // Rounded, because 0.7 plus 0.1 sums to 0.7999999999999999 and would miss a target of 0.8,
+            // and 3 times 0.1 is 0.30000000000000004.
             double sum = Math.Round(times.Sum(t => t.Quantity), 9);
 
-            string background = sum >= habit.TargetQuantity ? "bg-success-subtle" : "bg-warning-subtle";
+            bool reached = sum >= Math.Round(asked * habit.TargetQuantity, 9);
 
-            return new DayStatus { Background = background, Label = $"({sum:0.##})", Count = times.Count, Quantity = sum, TotalTime = TimeSpan.Zero };
+            return new DayStatus { Background = Background(reached), Label = $"({sum:0.##})", Count = times.Count, Quantity = sum, TotalTime = TimeSpan.Zero };
         }
-
-        // A habit with named days asks for one completion on its day, like a daily habit done once a day.
-        bool reached = habit.RepeatPeriod == Period.Day ? times.Count >= habit.RepeatCount
-            : habit.HasSchedule || habit.RepeatCountReached(date);
 
         return new DayStatus
         {
-            Background = reached ? "bg-success-subtle" : "bg-warning-subtle",
+            Background = Background(repetitionsReached),
             Label = times.Count > 1 ? $"{times.Count}x" : "",
             Count = times.Count,
             Quantity = times.Sum(t => t.Quantity),
@@ -126,37 +173,58 @@ public static class HabitStatistics
         };
     }
 
-    // The moment marking a day done records when no time is chosen: now on today, the habit's planned time
-    // on an earlier day, or midday without one. A day after today records nothing.
-    public static DateTime? GetCompletionTime(DateTime day, TimeOnly? plannedTime, DateTime now)
-    {
-        DateTime date = day.Date;
+    private static string Background(bool reached) => reached ? "bg-success-subtle" : "bg-warning-subtle";
 
-        if (date > now.Date)
+    // The moment marking a day, week, month or year done records when no time is chosen: now in the period
+    // that holds now, and nothing in a later one. An earlier period records the habit's planned time, or midday
+    // without one, on its day, or for a week, month or year on its middle day, the fourth day of a week, the 15th
+    // and July 1st, because its day is unknown and the first day would make the habit look more overdue than it
+    // is, the last day less.
+    public static DateTime? GetCompletionTime(Period unit, DateTime periodStart, TimeOnly? plannedTime, DateTime now)
+    {
+        DateTime start = periodStart.Date;
+
+        if (start > now)
             return null;
 
-        if (date == now.Date)
+        if (now < AddPeriods(start, unit, 1))
             return now;
 
-        return date + (plannedTime?.ToTimeSpan() ?? TimeSpan.FromHours(12));
+        DateTime day = unit switch
+        {
+            Period.Day => start,
+            Period.Week => start.AddDays(3),
+            Period.Month => new DateTime(start.Year, start.Month, 15),
+            Period.Year => new DateTime(start.Year, 7, 1),
+            _ => throw new ArgumentOutOfRangeException(nameof(unit))
+        };
+
+        return day + (plannedTime?.ToTimeSpan() ?? TimeSpan.FromHours(12));
     }
 
-    public static bool AsksForTime(CompletionTimePrompt prompt, DateTime day, DateTime now) => prompt switch
+    // Past days asks for a period that ended before now.
+    public static bool AsksForTime(CompletionTimePrompt prompt, Period unit, DateTime periodStart, DateTime now) => prompt switch
     {
         CompletionTimePrompt.Never => false,
-        CompletionTimePrompt.PastDays => day.Date < now.Date,
+        CompletionTimePrompt.PastDays => AddPeriods(periodStart.Date, unit, 1) <= now,
         CompletionTimePrompt.Always => true,
         _ => throw new ArgumentOutOfRangeException(nameof(prompt))
     };
 
-    // The time of day the user chose, on the day the dialog was opened for.
-    // Null when the field is empty or the time is later than now, which nothing may record.
-    public static DateTime? GetChosenTime(DateTime day, TimeOnly? time, DateTime now)
+    // The day and the time of day the user chose, in the period the dialog was opened for.
+    // Null when either field is empty, when the day is outside the period, or when the moment is later than now,
+    // which nothing may record.
+    public static DateTime? GetChosenTime(Period unit, DateTime periodStart, DateTime? day, TimeOnly? time, DateTime now)
     {
-        if (time is not TimeOnly chosen)
+        if (day is not DateTime chosenDay || time is not TimeOnly chosen)
             return null;
 
-        DateTime moment = day.Date + chosen.ToTimeSpan();
+        DateTime start = periodStart.Date;
+
+        if (chosenDay.Date < start || chosenDay.Date >= AddPeriods(start, unit, 1))
+            return null;
+
+        DateTime moment = chosenDay.Date + chosen.ToTimeSpan();
 
         return moment <= now ? moment : null;
     }
@@ -331,6 +399,44 @@ public static class HabitStatistics
         StatisticsPeriod.Year => new DateTime(date.Year, 1, 1),
         _ => throw new ArgumentOutOfRangeException(nameof(period))
     };
+
+    // The period of a habit as a bucket. FromRepeatPeriod is not this: it is one step coarser, for the History chart.
+    public static StatisticsPeriod GetStatisticsPeriod(Period unit) => unit switch
+    {
+        Period.Day => StatisticsPeriod.Day,
+        Period.Week => StatisticsPeriod.Week,
+        Period.Month => StatisticsPeriod.Month,
+        Period.Year => StatisticsPeriod.Year,
+        _ => throw new ArgumentOutOfRangeException(nameof(unit))
+    };
+
+    // Moves the start of a period by any number of periods, back or forward.
+    public static DateTime AddPeriods(DateTime start, Period unit, int count) => unit switch
+    {
+        Period.Day => start.AddDays(count),
+        Period.Week => start.AddDays(7.0 * count),
+        Period.Month => start.AddMonths(count),
+        Period.Year => start.AddYears(count),
+        _ => throw new ArgumentOutOfRangeException(nameof(unit))
+    };
+
+    // A fixed calendar rather than the culture's, so the number does not depend on the language.
+    private static readonly GregorianCalendar _gregorian = new();
+
+    // The number of the week that starts on weekStart, under the rule that the first week of a year is the
+    // one with at least four of its days in that year. The fourth day decides which year a week belongs to,
+    // and asking about it avoids the .NET quirk that numbers the last days of December 53 where the rule says 1.
+    // With a Monday week start this is the ISO week.
+    public static int GetWeekNumber(DateTime weekStart, DayOfWeek firstDayOfWeek) =>
+        _gregorian.GetWeekOfYear(weekStart.Date.AddDays(3), CalendarWeekRule.FirstFourDayWeek, firstDayOfWeek);
+
+    // The year a week, month or year belongs to: for a week the year of its fourth day.
+    public static int GetPeriodYear(Period unit, DateTime periodStart) =>
+        unit == Period.Week ? periodStart.Date.AddDays(3).Year : periodStart.Year;
+
+    // The start of week 1 of a year, which is the week that holds January 4 for every week start.
+    public static DateTime GetFirstWeekStart(int year, DayOfWeek firstDayOfWeek) =>
+        GetBucketStart(new DateTime(year, 1, 4), StatisticsPeriod.Week, firstDayOfWeek);
 
     // How much axis a chart draws when the habit has less history than that.
     // Chosen so the window is a recognisable stretch of time at every granularity.

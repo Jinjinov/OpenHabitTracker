@@ -852,8 +852,8 @@ public class HabitStatisticsTests
         {
             foreach (DateTime now in _nows)
             {
-                Assert.That(HabitStatistics.GetCompletionTime(_today, null, now), Is.EqualTo(now), $"{now:O}");
-                Assert.That(HabitStatistics.GetCompletionTime(_today.AddHours(8), null, now), Is.EqualTo(now), $"{now:O}, a day with a time of day");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, _today, null, now), Is.EqualTo(now), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, _today.AddHours(8), null, now), Is.EqualTo(now), $"{now:O}, a day with a time of day");
             }
         });
     }
@@ -865,10 +865,10 @@ public class HabitStatisticsTests
         {
             foreach (DateTime now in _nows)
             {
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}");
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3, 8, 0, 0), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}, a day with a time of day");
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2024, 2, 29), null, now), Is.EqualTo(new DateTime(2024, 2, 29, 12, 0, 0)), $"{now:O}");
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2019, 7, 1), null, now), Is.EqualTo(new DateTime(2019, 7, 1, 12, 0, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2026, 3, 3), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2026, 3, 3, 8, 0, 0), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}, a day with a time of day");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2024, 2, 29), null, now), Is.EqualTo(new DateTime(2024, 2, 29, 12, 0, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2019, 7, 1), null, now), Is.EqualTo(new DateTime(2019, 7, 1, 12, 0, 0)), $"{now:O}");
             }
         });
     }
@@ -880,9 +880,9 @@ public class HabitStatisticsTests
         {
             foreach (DateTime now in _nows)
             {
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 5), null, now), Is.Null, $"{now:O}");
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 5), new TimeOnly(0, 0), now), Is.Null, $"{now:O}, planned");
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2027, 1, 1), null, now), Is.Null, $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2026, 3, 5), null, now), Is.Null, $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2026, 3, 5), new TimeOnly(0, 0), now), Is.Null, $"{now:O}, planned");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2027, 1, 1), null, now), Is.Null, $"{now:O}");
             }
         });
     }
@@ -895,7 +895,7 @@ public class HabitStatisticsTests
         Assert.Multiple(() =>
         {
             foreach (DateTime now in _nows)
-                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3), new TimeOnly(hour, minute), now), Is.EqualTo(new DateTime(2026, 3, 3, hour, minute, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, new DateTime(2026, 3, 3), new TimeOnly(hour, minute), now), Is.EqualTo(new DateTime(2026, 3, 3, hour, minute, 0)), $"{now:O}");
         });
     }
 
@@ -907,7 +907,7 @@ public class HabitStatisticsTests
         Assert.Multiple(() =>
         {
             foreach (DateTime now in _nows)
-                Assert.That(HabitStatistics.GetCompletionTime(_today, new TimeOnly(hour, minute), now), Is.EqualTo(now), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(Period.Day, _today, new TimeOnly(hour, minute), now), Is.EqualTo(now), $"{now:O}");
         });
     }
 
@@ -927,8 +927,8 @@ public class HabitStatisticsTests
         {
             foreach (DateTime now in _nows)
             {
-                Assert.That(HabitStatistics.AsksForTime(prompt, _today.AddDays(days), now), Is.EqualTo(expected), $"{now:O}");
-                Assert.That(HabitStatistics.AsksForTime(prompt, _today.AddDays(days).AddHours(23), now), Is.EqualTo(expected), $"{now:O}, a day with a time of day");
+                Assert.That(HabitStatistics.AsksForTime(prompt, Period.Day, _today.AddDays(days), now), Is.EqualTo(expected), $"{now:O}");
+                Assert.That(HabitStatistics.AsksForTime(prompt, Period.Day, _today.AddDays(days).AddHours(23), now), Is.EqualTo(expected), $"{now:O}, a day with a time of day");
             }
         });
     }
@@ -938,15 +938,15 @@ public class HabitStatisticsTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, new DateTime(2026, 12, 31), new DateTime(2027, 1, 1)), Is.True);
-            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, new DateTime(2027, 1, 1), new DateTime(2027, 1, 1)), Is.False);
+            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, Period.Day, new DateTime(2026, 12, 31), new DateTime(2027, 1, 1)), Is.True);
+            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, Period.Day, new DateTime(2027, 1, 1), new DateTime(2027, 1, 1)), Is.False);
         });
     }
 
     [Test]
     public void AsksForTime_UndefinedValue_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => HabitStatistics.AsksForTime((CompletionTimePrompt)3, _today, _today));
+        Assert.Throws<ArgumentOutOfRangeException>(() => HabitStatistics.AsksForTime((CompletionTimePrompt)3, Period.Day, _today, _today));
     }
 
     [Test]
@@ -954,8 +954,8 @@ public class HabitStatisticsTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetChosenTime(_today, null, _nows[1]), Is.Null);
-            Assert.That(HabitStatistics.GetChosenTime(new DateTime(2026, 3, 3), null, _nows[1]), Is.Null);
+            Assert.That(HabitStatistics.GetChosenTime(Period.Day, _today, _today, null, _nows[1]), Is.Null);
+            Assert.That(HabitStatistics.GetChosenTime(Period.Day, new DateTime(2026, 3, 3), new DateTime(2026, 3, 3), null, _nows[1]), Is.Null);
         });
     }
 
@@ -972,7 +972,7 @@ public class HabitStatisticsTests
     {
         DateTime day = _today.AddDays(days);
 
-        Assert.That(HabitStatistics.GetChosenTime(day, new TimeOnly(hour, minute), _nows[1]), Is.EqualTo(recorded ? day.AddHours(hour).AddMinutes(minute) : (DateTime?)null));
+        Assert.That(HabitStatistics.GetChosenTime(Period.Day, day, day, new TimeOnly(hour, minute), _nows[1]), Is.EqualTo(recorded ? day.AddHours(hour).AddMinutes(minute) : (DateTime?)null));
     }
 
     [Test]
@@ -982,8 +982,8 @@ public class HabitStatisticsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(9, 30), now), Is.EqualTo(now));
-            Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(9, 31), now), Is.Null);
+            Assert.That(HabitStatistics.GetChosenTime(Period.Day, _today, _today, new TimeOnly(9, 30), now), Is.EqualTo(now));
+            Assert.That(HabitStatistics.GetChosenTime(Period.Day, _today, _today, new TimeOnly(9, 31), now), Is.Null);
         });
     }
 
@@ -991,12 +991,12 @@ public class HabitStatisticsTests
     [Test]
     public void GetChosenTime_DayThatWasTodayWhenTheDialogOpened_AfterMidnight_IsItsTime()
     {
-        Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(23, 59), _today.AddDays(1).AddMinutes(3)), Is.EqualTo(_today.AddHours(23).AddMinutes(59)));
+        Assert.That(HabitStatistics.GetChosenTime(Period.Day, _today, _today, new TimeOnly(23, 59), _today.AddDays(1).AddMinutes(3)), Is.EqualTo(_today.AddHours(23).AddMinutes(59)));
     }
 
     [Test]
     public void GetChosenTime_DayWithATimeOfDay_UsesOnlyItsDate()
     {
-        Assert.That(HabitStatistics.GetChosenTime(new DateTime(2026, 3, 3, 12, 0, 0), new TimeOnly(9, 15), _nows[1]), Is.EqualTo(new DateTime(2026, 3, 3, 9, 15, 0)));
+        Assert.That(HabitStatistics.GetChosenTime(Period.Day, new DateTime(2026, 3, 3, 12, 0, 0), new DateTime(2026, 3, 3, 12, 0, 0), new TimeOnly(9, 15), _nows[1]), Is.EqualTo(new DateTime(2026, 3, 3, 9, 15, 0)));
     }
 }
