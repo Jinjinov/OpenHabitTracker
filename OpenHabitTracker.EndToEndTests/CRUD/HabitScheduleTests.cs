@@ -286,8 +286,8 @@ public class HabitScheduleTests : BaseTest
         Assert.That(await PressedAsync(Weekdays()), Is.EqualTo(new[] { "true", "true", "false", "false", "false", "false", "false" }));
     }
 
-    [TestCase("[data-data-step-3]")]
-    [TestCase("[data-data-step-5]")]
+    [TestCase("[data-data-step-8]")]
+    [TestCase("[data-data-step-10]")]
     public async Task Backup_ExportedAndImportedAfterDeleteAllData_KeepsTheDays(string exportButton)
     {
         await AddItemAsync(Title);
@@ -303,7 +303,7 @@ public class HabitScheduleTests : BaseTest
         string exportedFilePath = Path.Combine(Path.GetTempPath(), $"schedule-{Guid.NewGuid():N}-{download.SuggestedFilename}");
         await download.SaveAsAsync(exportedFilePath);
 
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
         await CloseSidebarAsync();
         await Expect(TitleButton()).ToHaveCountAsync(0);
 

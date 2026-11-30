@@ -1,0 +1,187 @@
+@using OpenHabitTracker.App
+@using OpenHabitTracker.Data
+@using OpenHabitTracker.Services
+
+@inject IHabitService HabitService
+@inject ITaskService TaskService
+@inject TemplateService TemplateService
+@inject IStringLocalizer Loc
+
+@* Before the lists are loaded nothing would be recognized as already added. *@
+@if (HabitService.Habits is not null && TaskService.Tasks is not null)
+{
+    HashSet<string> addedHabits = TemplateService.GetAddedHabitTitles();
+    HashSet<string> addedTasks = TemplateService.GetAddedTaskTitles();
+
+    <ul class="list-unstyled mb-1">
+        @for (int categoryIndex = 0; categoryIndex < TemplateCatalog.Categories.Count; categoryIndex++)
+        {
+            TemplateCategory category = TemplateCatalog.Categories[categoryIndex];
+            string categoryTitle = TemplateService.CategoryTitle(category);
+            string categoryId = $"template-category-{categoryIndex}";
+            bool isOpen = _open.Contains(category);
+            List<object> addable = Addable(category, addedHabits, addedTasks);
+            int tickedCount = addable.Count(_ticked.Contains);
+
+            <li>
+                <div class="d-flex align-items-center" data-data-step-3>
+                    <button class="btn btn-plain p-0 me-2" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@categoryTitle" @onclick="() => ToggleOpen(category)">
+                        <i class="@($"bi {(isOpen ? "bi-chevron-down" : "bi-chevron-right")}")" aria-hidden="true"></i>
+                    </button>
+                    <CheckBox IsTriState="true" Checked="CategoryState(addable.Count, tickedCount)" Disabled="addable.Count == 0" CheckedChanged="(bool? _) => ToggleCategory(addable, tickedCount)">
+                        <span id="@categoryId">@categoryTitle</span> <small class="text-body-secondary">(@tickedCount)</small>
+                    </CheckBox>
+                </div>
+
+                @if (isOpen)
+                {
+                    <ul class="list-unstyled ms-4" role="group" aria-labelledby="@categoryId">
+                        @for (int habitIndex = 0; habitIndex < category.Habits.Count; habitIndex++)
+                        {
+                            HabitTemplate habit = category.Habits[habitIndex];
+                            string id = $"template-habit-{categoryIndex}-{habitIndex}";
+                            bool added = TemplateService.IsAdded(habit, addedHabits);
+                            bool ticked = added || _ticked.Contains(habit);
+
+                            <li class="form-check" data-data-step-4>
+                                <InputCheckbox id="@id" class="form-check-input" Value="ticked" ValueExpression="() => ticked" ValueChanged="(bool tick) => Tick(habit, tick)" disabled="@added" />
+                                <label for="@id" class="form-check-label">
+                                    <i class="bi bi-repeat" aria-hidden="true"></i> @TemplateService.Text(habit.Title)
+                                    <small class="d-block text-body-secondary">@Rule(habit)</small>
+                                    @if (added)
+                                    {
+                                        <small class="d-block fst-italic">@Loc["Already added"]</small>
+                                    }
+                                </label>
+                            </li>
+                        }
+                        @for (int taskIndex = 0; taskIndex < category.Tasks.Count; taskIndex++)
+                        {
+                            TaskTemplate task = category.Tasks[taskIndex];
+                            string id = $"template-task-{categoryIndex}-{taskIndex}";
+                            bool added = TemplateService.IsAdded(task, addedTasks);
+                            bool ticked = added || _ticked.Contains(task);
+
+                            <li class="form-check" data-data-step-4>
+                                <InputCheckbox id="@id" class="form-check-input" Value="ticked" ValueExpression="() => ticked" ValueChanged="(bool tick) => Tick(task, tick)" disabled="@added" />
+                                <label for="@id" class="form-check-label">
+                                    <i class="bi bi-list-task" aria-hidden="true"></i> @TemplateService.Text(task.Title)
+                                    <small class="d-block text-body-secondary">@string.Join(", ", task.Items.Select(TemplateService.Text))</small>
+                                    @if (added)
+                                    {
+                                        <small class="d-block fst-italic">@Loc["Already added"]</small>
+                                    }
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                }
+            </li>
+        }
+    </ul>
+
+    int count = TemplateCatalog.Categories.Sum(x => Addable(x, addedHabits, addedTasks).Count(_ticked.Contains));
+
+    <div data-data-step-5>
+        <CheckBox Checked="_createCategories" CheckedChanged="(bool? create) => _createCategories = create == true">@Loc["Create categories"]</CheckBox>
+    </div>
+
+    <button class="btn btn-primary my-1" disabled="@(count == 0 || _adding)" @onclick="Add" data-data-step-6>@Loc["Add"] (@count)</button>
+}
+
+@code {
+    // Flips whenever the data changes elsewhere, which is the only change that renders the tree again,
+    // since the callbacks are equal from one render of the page to the next.
+    [Parameter]
+    public bool StateChanged { get; set; }
+
+    // Called when the first category opens and when the last one closes, for the tour step of the items.
+    [Parameter]
+    public EventCallback<bool> HasOpenCategoryChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdded { get; set; }
+
+    // HabitTemplate and TaskTemplate items.
+    readonly HashSet<object> _ticked = [];
+
+    readonly HashSet<TemplateCategory> _open = [];
+
+    bool _createCategories = true;
+
+    bool _adding;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await HabitService.Initialize();
+        await TaskService.Initialize();
+    }
+
+    // The items of a category that are not already added.
+    List<object> Addable(TemplateCategory category, HashSet<string> addedHabits, HashSet<string> addedTasks) =>
+    [
+        .. category.Habits.Where(x => !TemplateService.IsAdded(x, addedHabits)),
+        .. category.Tasks.Where(x => !TemplateService.IsAdded(x, addedTasks))
+    ];
+
+    // A category with nothing left to add shows as checked, since all of it is already there.
+    static bool? CategoryState(int addableCount, int tickedCount) =>
+        addableCount == 0 || tickedCount == addableCount ? true : tickedCount == 0 ? false : null;
+
+    string Rule(HabitTemplate habit) => habit.DisplayMetric switch
+    {
+        DisplayMetric.Time => $"{TemplateService.Text(habit.Rule)} ({habit.Duration!.Value.Hour}:{habit.Duration.Value.Minute:D2})",
+        DisplayMetric.Quantity => $"{TemplateService.Text(habit.Rule)} ({habit.TargetQuantity!.Value:0.##})",
+        _ => TemplateService.Text(habit.Rule)
+    };
+
+    async Task ToggleOpen(TemplateCategory category)
+    {
+        bool hadOpenCategory = _open.Count > 0;
+
+        if (!_open.Remove(category))
+            _open.Add(category);
+
+        if (hadOpenCategory != _open.Count > 0)
+            await HasOpenCategoryChanged.InvokeAsync(_open.Count > 0);
+    }
+
+    void ToggleCategory(List<object> addable, int tickedCount)
+    {
+        if (addable.Count > 0 && tickedCount == addable.Count)
+            _ticked.ExceptWith(addable);
+        else
+            _ticked.UnionWith(addable);
+    }
+
+    void Tick(object template, bool tick)
+    {
+        if (tick)
+            _ticked.Add(template);
+        else
+            _ticked.Remove(template);
+    }
+
+    async Task Add()
+    {
+        HashSet<string> addedHabits = TemplateService.GetAddedHabitTitles();
+        HashSet<string> addedTasks = TemplateService.GetAddedTaskTitles();
+
+        List<HabitTemplate> habits = _ticked.OfType<HabitTemplate>().Where(x => !TemplateService.IsAdded(x, addedHabits)).ToList();
+        List<TaskTemplate> tasks = _ticked.OfType<TaskTemplate>().Where(x => !TemplateService.IsAdded(x, addedTasks)).ToList();
+
+        if (habits.Count == 0 && tasks.Count == 0)
+            return;
+
+        // Before the first await, so a second click finds nothing to add.
+        // A failure goes on to the error boundary, like the failure of any other save.
+        _adding = true;
+        _ticked.Clear();
+
+        await TemplateService.Add(habits, tasks, _createCategories);
+
+        _adding = false;
+
+        await OnAdded.InvokeAsync();
+    }
+}

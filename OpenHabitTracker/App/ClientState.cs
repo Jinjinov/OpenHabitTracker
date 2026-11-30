@@ -581,6 +581,17 @@ public class ClientState
         await AddUserData(UserDataMerge.AllNew(categoryModels));
     }
 
+    // Adds the categories with all their content and matches nothing but the categories, by title.
+    // The categories are read from the store, because a refresh running at the same time leaves the old lists in place.
+    public async Task AddIntoCategories(List<CategoryModel> categoryModels)
+    {
+        await LoadContent();
+
+        IReadOnlyList<CategoryEntity> categories = await DataAccess.GetCategories();
+
+        await AddUserData(UserDataMerge.IntoCategories(categoryModels, categories.Select(x => x.ToModel())));
+    }
+
     // Matches the categories against the data already there and writes nothing.
     // The data is read from the store rather than from the loaded lists, because a refresh running at the
     // same time, like the one after Delete all data, leaves the old lists in place until it has reloaded them.

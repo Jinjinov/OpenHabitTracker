@@ -177,7 +177,7 @@ public class PersistenceTests : BaseTest
         await AddItemAsync("Persisted Deleted");
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
         await CloseSidebarAsync();
 
         await Expect(Page.Locator("[data-notes-step-2]")).ToHaveCountAsync(0);

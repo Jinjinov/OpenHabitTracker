@@ -50,6 +50,55 @@ public class UserDataMerge
         return merge;
     }
 
+    // Everything is added, into the existing category of the same title where there is one.
+    internal static UserDataMerge IntoCategories(List<CategoryModel> categories, IEnumerable<CategoryModel> existingCategories)
+    {
+        UserDataMerge merge = new() { Found = Count(categories) };
+
+        List<CategoryModel> existing = existingCategories.ToList();
+
+        foreach (CategoryModel category in categories)
+        {
+            long categoryId;
+
+            // A category without a title holds what has no category.
+            if (string.IsNullOrEmpty(category.Title))
+            {
+                categoryId = 0;
+            }
+            else if (existing.FirstOrDefault(x => SameTitle(x.Title, category.Title)) is CategoryModel existingCategory)
+            {
+                categoryId = existingCategory.Id;
+            }
+            else
+            {
+                merge.Categories.Add(category);
+
+                continue;
+            }
+
+            foreach (NoteModel note in category.Notes)
+            {
+                note.CategoryId = categoryId;
+                merge.Notes.Add(note);
+            }
+
+            foreach (TaskModel task in category.Tasks)
+            {
+                task.CategoryId = categoryId;
+                merge.Tasks.Add(task);
+            }
+
+            foreach (HabitModel habit in category.Habits)
+            {
+                habit.CategoryId = categoryId;
+                merge.Habits.Add(habit);
+            }
+        }
+
+        return merge;
+    }
+
     internal static UserDataMerge Create(
         List<CategoryModel> categories,
         IEnumerable<CategoryModel> existingCategories,

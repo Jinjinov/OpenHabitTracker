@@ -113,6 +113,8 @@ public class StoreIntegrationTests
         {
             Assert.That(welcome.Title, Is.EqualTo("Welcome!"));
             Assert.That(welcome.ContentMarkdown, Does.StartWith("<p><strong>A few tips:</strong></p>"));
+            Assert.That(welcome.Content, Does.Contain("- choose ready-made habits and tasks in the `Data` → `Load templates` submenu"));
+            Assert.That(welcome.Content, Does.Not.Contain("Load examples"));
             Assert.That(nextState.Categories!.Values.Single().Title, Is.EqualTo("Welcome"));
             Assert.That(nextState.Categories!.Values.Single().Notes, Is.EqualTo(new[] { welcome }));
             Assert.That(nextState.Settings.StartPage, Is.EqualTo("/notes"));
@@ -145,6 +147,42 @@ public class StoreIntegrationTests
             Assert.That(added, Has.Some.StartsWith("  habit"));
             Assert.That(added, Has.Some.StartsWith("  task"));
             Assert.That(added, Has.Some.StartsWith("  note"));
+            Assert.That(reloaded, Is.EqualTo(added));
+        });
+    }
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task Templates_ReadInTheNextSession_AreWhatTheAddingSessionHolds()
+    {
+        using ServiceProvider device = await NewDevice();
+
+        List<string> added;
+
+        using (IServiceScope first = device.CreateScope())
+        {
+            ClientState clientState = first.ServiceProvider.GetRequiredService<ClientState>();
+            await clientState.LoadSettings();
+
+            List<HabitTemplate> habits = [.. TemplateCatalog.Categories.SelectMany(x => x.Habits)];
+            List<TaskTemplate> tasks = [.. TemplateCatalog.Categories.SelectMany(x => x.Tasks)];
+
+            await first.ServiceProvider.GetRequiredService<TemplateService>().Add(habits, tasks, createCategories: true);
+
+            added = await Snapshot(first.ServiceProvider);
+        }
+
+        using IServiceScope next = device.CreateScope();
+
+        List<string> reloaded = await Snapshot(next.ServiceProvider);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(added.Count(x => x.StartsWith("category ")), Is.EqualTo(7));
+            Assert.That(added.Count(x => x.StartsWith("  habit ")), Is.EqualTo(35));
+            Assert.That(added.Count(x => x.StartsWith("  task ")), Is.EqualTo(10));
+            Assert.That(added, Has.One.StartsWith("  habit Strength training | 3/1 Week Monday, Wednesday, Friday 0 None None at - |"));
+            Assert.That(added, Has.One.StartsWith("  habit Review the budget | 1/1 Month None 1 None None at - |"));
             Assert.That(reloaded, Is.EqualTo(added));
         });
     }

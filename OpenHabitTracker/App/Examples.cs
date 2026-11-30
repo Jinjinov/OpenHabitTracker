@@ -18,7 +18,7 @@ public partial class Examples(ClientState clientState, MarkdownToHtml markdownTo
             - click on the title of this note to enter edit mode where you can also change the priority (`⊘`,`︾`,`﹀`,`—`,`︿`,`︽`)
             - to open the menu, click on `⋮` in the top bar
             - in `Settings` you can customize the look and feel of OpenHT and set which screen opens every time you start OpenHT
-            - load examples in the `Data` → `Load examples` submenu
+            - choose ready-made habits and tasks in the `Data` → `Load templates` submenu
             - use `Search, Filter, Sort` to display only what you want to focus on
 
             *Feedback is welcome on [Reddit](https://www.reddit.com/r/OpenHabitTracker) and [GitHub](https://github.com/Jinjinov/OpenHabitTracker/discussions)*

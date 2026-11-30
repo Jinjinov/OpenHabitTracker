@@ -73,6 +73,13 @@ internal sealed class AppTestContext : IDisposable
         Ctx.Services.AddSingleton(loc);
     }
 
+    // Called before Start: the calls the intercept takes over never reach the store.
+    public void InterceptStore(Func<System.Reflection.MethodInfo, object?[]?, IDataAccess, object?> intercept)
+    {
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<IDataAccess>(Ctx.Services);
+        Ctx.Services.AddScoped(provider => InterceptingDataAccess.Create(provider.GetRequiredService<LocalDataAccess>(), intercept));
+    }
+
     public T Get<T>() where T : notnull => Ctx.Services.GetRequiredService<T>();
 
     public IDataAccess Store => Get<IDataAccess>();

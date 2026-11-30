@@ -35,6 +35,7 @@ public static class Startup
         services.AddScoped<RemoteDataSync>();
         services.AddScoped<MarkdownToHtml>();
         services.AddScoped<Examples>();
+        services.AddScoped<TemplateService>();
 
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICategoryService, CategoryService>();

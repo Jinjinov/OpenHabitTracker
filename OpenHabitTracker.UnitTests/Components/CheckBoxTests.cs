@@ -61,6 +61,25 @@ public class CheckBoxTests
         });
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Render_Disabled_SetsTheDisabledAttributeOnlyWhenTrue(bool disabled)
+    {
+        IRenderedComponent<CheckBox> cut = _ctx.Render<CheckBox>(parameters => parameters
+            .Add(p => p.Checked, true)
+            .Add(p => p.Disabled, disabled));
+
+        Assert.That(cut.Find("input").HasAttribute("disabled"), Is.EqualTo(disabled));
+    }
+
+    [Test]
+    public void Render_DisabledNotGiven_IsEnabled()
+    {
+        IRenderedComponent<CheckBox> cut = Render(false, isTriState: false);
+
+        Assert.That(cut.Find("input").HasAttribute("disabled"), Is.False);
+    }
+
     [Test]
     public void Render_TwoCheckBoxes_HaveDifferentIds()
     {

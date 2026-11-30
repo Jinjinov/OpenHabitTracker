@@ -174,28 +174,31 @@ public static class SelfTestChecks
             byResource[name[prefix.Length..^".json".Length]] = [.. document.RootElement.EnumerateObject().Select(x => x.Name)];
         }
 
-        const string tourPrefix = "GuidedTourComponent-";
+        // The shared file of a language has no prefix, and a component that reads its own files has one.
+        string[] componentPrefixes = ["GuidedTourComponent-", "TemplateCatalog-"];
 
-        List<string> languages = [.. byResource.Keys.Where(x => !x.StartsWith(tourPrefix, StringComparison.Ordinal))];
-        List<string> tours = [.. byResource.Keys.Where(x => x.StartsWith(tourPrefix, StringComparison.Ordinal)).Select(x => x[tourPrefix.Length..])];
+        List<string> languages = [.. byResource.Keys.Where(x => !componentPrefixes.Any(prefix => x.StartsWith(prefix, StringComparison.Ordinal)))];
 
         if (languages.Count == 0)
             throw new InvalidOperationException("no localization resources are embedded in this build");
 
-        List<string> missingTour = [.. languages.Except(tours).Order()];
+        foreach (string setPrefix in (string[])["", .. componentPrefixes])
+        {
+            if (!byResource.TryGetValue($"{setPrefix}en", out HashSet<string>? english))
+                throw new InvalidOperationException($"the English resource {setPrefix}en is missing");
 
-        if (missingTour.Count > 0)
-            throw new InvalidOperationException($"no guided tour resource for {string.Join(", ", missingTour)}");
+            List<string> missing = [.. languages.Where(x => !byResource.ContainsKey(setPrefix + x)).Order()];
 
-        if (!byResource.TryGetValue("en", out HashSet<string>? english))
-            throw new InvalidOperationException("the English resource is missing");
+            if (missing.Count > 0)
+                throw new InvalidOperationException($"no {setPrefix}<language> resource for {string.Join(", ", missing)}");
 
-        List<string> incomplete = [.. languages.Where(x => !byResource[x].SetEquals(english)).Order()];
+            List<string> incomplete = [.. languages.Where(x => !byResource[setPrefix + x].SetEquals(english)).Order()];
 
-        if (incomplete.Count > 0)
-            throw new InvalidOperationException($"key set differs from English in {string.Join(", ", incomplete)}");
+            if (incomplete.Count > 0)
+                throw new InvalidOperationException($"key set of {setPrefix}<language> differs from English in {string.Join(", ", incomplete)}");
+        }
 
-        return Task.FromResult($"{languages.Count} languages, {english.Count} keys");
+        return Task.FromResult($"{languages.Count} languages, {byResource["en"].Count} keys");
     });
 
     /// <summary>

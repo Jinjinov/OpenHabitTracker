@@ -124,7 +124,7 @@ public class LoadExamplesVideoTests : PlaywrightTest
         }
 
         await Assertions.Expect(page.Locator("[data-data-step-1]")).ToBeVisibleAsync();
-        await page.Locator("[data-data-step-2]").ClickAsync(); // delete all, so a retake does not stack
+        await page.Locator("[data-data-step-7]").ClickAsync(); // delete all, so a retake does not stack
         await page.Locator("input[type='file'].d-none").SetInputFilesAsync(seedFile);
         await page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
         await page.WaitForTimeoutAsync(3000); // IndexedDB writes have no observable completion signal

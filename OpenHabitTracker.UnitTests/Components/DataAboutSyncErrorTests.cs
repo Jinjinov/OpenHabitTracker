@@ -82,7 +82,7 @@ public class DataAboutSyncErrorTests
 
         IRenderedComponent<DataPage> cut = RenderData();
 
-        cut.Find("[data-data-step-2]").Click();
+        cut.Find("[data-data-step-7]").Click();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -102,11 +102,146 @@ public class DataAboutSyncErrorTests
 
         IRenderedComponent<DataPage> cut = RenderData();
 
-        cut.Find("[data-data-step-6]").Click();
+        cut.Find("[data-data-step-11]").Click();
 
         await _saveFile.Received(1).SaveFileDialog(
             Arg.Is<string>(x => x != null && System.Text.RegularExpressions.Regex.IsMatch(x, @"^OpenHabitTracker\.\d{14}\.md$")),
             Arg.Is<string>(x => x != null && x.Contains("# Work") && x.Contains("## Agenda")));
+    }
+
+    private static AngleSharp.Dom.IElement TemplatesButton(IRenderedComponent<DataPage> cut) => cut.Find("[data-data-step-2]");
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task LoadTemplates_UnfoldsAndFoldsTheTreeAndEachUnfoldingStartsWithNoTicks()
+    {
+        await _app.Start();
+
+        IRenderedComponent<DataPage> cut = RenderData();
+
+        string collapsed = TemplatesButton(cut).GetAttribute("aria-expanded")!;
+        int treesBefore = cut.FindComponents<TemplatesComponent>().Count;
+
+        TemplatesButton(cut).Click();
+        string expanded = TemplatesButton(cut).GetAttribute("aria-expanded")!;
+
+        cut.FindAll("[data-data-step-3] input[type='checkbox']")[1].Change(true);
+        string ticked = cut.Find("[data-data-step-6]").TextContent;
+
+        TemplatesButton(cut).Click();
+        int treesFolded = cut.FindComponents<TemplatesComponent>().Count;
+
+        TemplatesButton(cut).Click();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(collapsed, Is.EqualTo("false"));
+            Assert.That(treesBefore, Is.EqualTo(0));
+            Assert.That(expanded, Is.EqualTo("true"));
+            Assert.That(ticked, Is.EqualTo("Add (7)"));
+            Assert.That(treesFolded, Is.EqualTo(0));
+            Assert.That(cut.Find("[data-data-step-6]").TextContent, Is.EqualTo("Add (0)"));
+            Assert.That(cut.FindAll("[data-data-step-2] + .list-group-item [data-data-step-6]"), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task LoadTemplates_AddSignalsTheChangedStateOnce()
+    {
+        await _app.Start();
+
+        IRenderedComponent<DataPage> cut = RenderData();
+        TemplatesButton(cut).Click();
+        cut.FindAll("[data-data-step-3] input[type='checkbox']")[1].Change(true);
+
+        await cut.Find("[data-data-step-6]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.That(_stateChanges, Is.EqualTo(new[] { true }));
+    }
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task LoadTemplates_DeleteAllDataWithTheTreeOpen_MakesTheItemsAvailableAgain()
+    {
+        ClientState clientState = await _app.Start();
+        await clientState.AddUserData([new CategoryModel { Title = "Sports", Habits = [new HabitModel { Title = "Run", TimesDone = [] }] }]);
+
+        IRenderedComponent<DataPage> cut = RenderData();
+        TemplatesButton(cut).Click();
+        cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Sports").Click();
+
+        bool addedBefore = cut.Find("#template-habit-1-3").HasAttribute("disabled");
+
+        cut.Find("[data-data-step-7]").Click();
+
+        cut.WaitForAssertion(() => Assert.That(cut.Find("#template-habit-1-3").HasAttribute("disabled"), Is.False));
+        Assert.That(addedBefore, Is.True);
+    }
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task LoadTemplates_ImportOfAHabitWithATemplateTitle_MarksThatOneAdded()
+    {
+        await _app.Start();
+
+        // The import reports the change to Main, which flips the shared value and renders the page again.
+        Ref<bool> stateChanged = new();
+        IRenderedComponent<DataPage> cut = _app.Ctx.Render<DataPage>(parameters => parameters
+            .Add(p => p.StateChanged, stateChanged)
+            .Add(p => p.StateChangedChanged, (bool value) => stateChanged.Value = value));
+
+        TemplatesButton(cut).Click();
+        cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Sports").Click();
+
+        bool addedBefore = cut.Find("#template-habit-1-3").HasAttribute("disabled");
+
+        await cut.InvokeAsync(() => _onFileOpened!("backup.json", new MemoryStream("""{ "Categories": [ { "Title": "Mine", "Habits": [ { "Title": "Run" } ] } ] }"""u8.ToArray())));
+        cut.Find("[data-import-summary] button.btn-primary").Click();
+        cut.Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(addedBefore, Is.False);
+            Assert.That(cut.Find("#template-habit-1-3").HasAttribute("disabled"), Is.True);
+            Assert.That(cut.Find("#template-habit-1-4").HasAttribute("disabled"), Is.False);
+        });
+    }
+
+    [Test]
+    [SetUICulture("en")]
+    public async Task LoadTemplates_TourShowsTheTreeStepsOnlyWhileUnfoldedAndTheItemStepWhileACategoryIsOpen()
+    {
+        await _app.Start(settings => settings.ShowHelp = true);
+
+        IRenderedComponent<DataPage> cut = RenderData();
+
+        bool Skipped(int step) => cut.FindComponents<GTour.Components.GuidedTourStep>().Single(x => x.Instance.StepName == $"data-step-{step}").Instance.SkipStep;
+
+        int[] treeSteps = [3, 5, 6];
+
+        bool[] folded = [.. treeSteps.Select(Skipped), Skipped(4)];
+        bool buttonFolded = Skipped(2);
+
+        TemplatesButton(cut).Click();
+        bool[] unfolded = [.. treeSteps.Select(Skipped)];
+        bool itemUnfolded = Skipped(4);
+
+        cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Mind").Click();
+        bool itemOpen = Skipped(4);
+
+        cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Mind").Click();
+        bool itemClosedAgain = Skipped(4);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(buttonFolded, Is.False);
+            Assert.That(folded, Is.All.True);
+            Assert.That(unfolded, Is.All.False);
+            Assert.That(itemUnfolded, Is.True);
+            Assert.That(itemOpen, Is.False);
+            Assert.That(itemClosedAgain, Is.True);
+        });
     }
 
     [Test]

@@ -12,6 +12,11 @@
   "Add a new category.": "Add a new category.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Load example Categories, Notes, Tasks, and Habits.",
+  "Choose ready-made habits and tasks to add.": "Choose ready-made habits and tasks to add.",
+  "Tick a whole category, or open it to tick single habits and tasks.": "Tick a whole category, or open it to tick single habits and tasks.",
+  "Tick a habit or a task to add it. The ones already in your lists are marked.": "Tick a habit or a task to add it. The ones already in your lists are marked.",
+  "Put the added habits and tasks into their categories, or add them without a category.": "Put the added habits and tasks into their categories, or add them without a category.",
+  "Add the ticked habits and tasks.": "Add the ticked habits and tasks.",
   "Delete all Categories, Notes, Tasks, Habits, and Settings.": "Delete all Categories, Notes, Tasks, Habits, and Settings.",
   "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.": "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file.",
   "Export Categories, Notes, Tasks, and Habits to a TSV file.": "Export Categories, Notes, Tasks, and Habits to a TSV file.",

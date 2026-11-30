@@ -51,7 +51,7 @@ public class FileDialogTests : IosTest
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-3]").Click();
+        WaitForElement("[data-data-step-8]").Click();
 
         // The save dialog's navigation bar ends with its Save button.
         Driver.Context = NativeContext;

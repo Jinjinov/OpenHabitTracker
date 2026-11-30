@@ -86,7 +86,7 @@ Existing attributes already usable by tests (do not need to be added):
 - `data-tasks-step-4` — Mark as done in a task list row
 - `data-tasks-step-14` — the task timer row; its start button is `button:has(i.bi-play)`
 - `data-notes-step-3` — the note's rendered markdown in the list
-- `data-data-step-2` — Delete all data; the import file input is `input[type='file'].d-none`
+- `data-data-step-7` — Delete all data; the import file input is `input[type='file'].d-none`
 - `id="habit-component"`, `id="task-component"`, `id="note-component"` — the open detail of each
   type, useful for scoping away from list rows and as the only reliable scroll target: scrolling
   any looser ancestor moves nothing, because the element that scrolls is the column

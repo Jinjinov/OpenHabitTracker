@@ -391,4 +391,104 @@ public class UserDataMergeTests
             Assert.That(merge.Found, Is.EqualTo(new ImportCounts(Categories: 1, Notes: 0, Tasks: 1, Habits: 1, Items: 3, Completions: 1)));
         });
     }
+
+    [Test]
+    public void IntoCategories_NewCategory_IsAddedWithAllItsContent()
+    {
+        HabitModel habit = new() { Title = "Run" };
+        CategoryModel sports = new() { Title = "Sports", Habits = [habit] };
+
+        UserDataMerge merge = UserDataMerge.IntoCategories([sports], _categories);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(merge.Categories, Is.EqualTo(new[] { sports }));
+            Assert.That(merge.Habits, Is.Empty);
+            Assert.That(merge.New, Is.EqualTo(new ImportCounts(Categories: 1, Notes: 0, Tasks: 0, Habits: 1, Items: 0, Completions: 0)));
+        });
+    }
+
+    [TestCase("Work")]
+    [TestCase("WORK")]
+    [TestCase(" work ")]
+    public void IntoCategories_ExistingTitleInAnyCaseAndPadding_PutsTheItemsIntoThatCategory(string title)
+    {
+        NoteModel note = new() { Title = "Meeting" };
+        TaskModel task = new() { Title = "Pack", Items = [new ItemModel { Title = "a" }] };
+        HabitModel habit = new() { Title = "Run" };
+
+        UserDataMerge merge = UserDataMerge.IntoCategories([new CategoryModel { Title = title, Notes = [note], Tasks = [task], Habits = [habit] }], _categories);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(merge.Categories, Is.Empty);
+            Assert.That(merge.Notes, Is.EqualTo(new[] { note }));
+            Assert.That(merge.Tasks, Is.EqualTo(new[] { task }));
+            Assert.That(merge.Habits, Is.EqualTo(new[] { habit }));
+            Assert.That(new[] { note.CategoryId, task.CategoryId, habit.CategoryId }, Is.All.EqualTo(1));
+            Assert.That(merge.New, Is.EqualTo(new ImportCounts(Categories: 0, Notes: 1, Tasks: 1, Habits: 1, Items: 1, Completions: 0)));
+        });
+    }
+
+    [Test]
+    public void IntoCategories_CategoryWithoutTitle_PutsTheItemsIntoNoCategory()
+    {
+        HabitModel habit = new() { Title = "Run", CategoryId = 5 };
+
+        UserDataMerge merge = UserDataMerge.IntoCategories([new CategoryModel { Habits = [habit] }], _categories);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(merge.Categories, Is.Empty);
+            Assert.That(merge.Habits, Is.EqualTo(new[] { habit }));
+            Assert.That(habit.CategoryId, Is.EqualTo(0));
+        });
+    }
+
+    [Test]
+    public void IntoCategories_TwoExistingCategoriesWithTheTitle_UsesTheFirst()
+    {
+        _categories.Add(new CategoryModel { Id = 2, Title = "Work" });
+
+        HabitModel habit = new() { Title = "Run" };
+
+        UserDataMerge.IntoCategories([new CategoryModel { Title = "Work", Habits = [habit] }], _categories);
+
+        Assert.That(habit.CategoryId, Is.EqualTo(1));
+    }
+
+    // Matching stops at the category: an equal item is added again, which is what tells this from Create.
+    [Test]
+    public void IntoCategories_ItemsEqualToExistingOnes_AreAllAdded()
+    {
+        _habits.Add(new HabitModel { Id = 3, CategoryId = 1, Title = "Run" });
+        _tasks.Add(new TaskModel { Id = 4, CategoryId = 1, Title = "Pack" });
+
+        HabitModel habit = new() { Title = "Run" };
+        HabitModel sameHabit = new() { Title = "Run" };
+        TaskModel task = new() { Title = "Pack" };
+
+        UserDataMerge merge = UserDataMerge.IntoCategories([new CategoryModel { Title = "Work", Habits = [habit, sameHabit], Tasks = [task] }], _categories);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(merge.Habits, Is.EqualTo(new[] { habit, sameHabit }));
+            Assert.That(merge.Tasks, Is.EqualTo(new[] { task }));
+            Assert.That(merge.Items, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void IntoCategories_EmptyListAndEmptyCategory_AddNothing()
+    {
+        UserDataMerge empty = UserDataMerge.IntoCategories([], _categories);
+        UserDataMerge emptyExisting = UserDataMerge.IntoCategories([new CategoryModel { Title = "Work" }], _categories);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(empty.New.IsEmpty, Is.True);
+            Assert.That(emptyExisting.New.IsEmpty, Is.True);
+            Assert.That(emptyExisting.Categories, Is.Empty);
+        });
+    }
 }

@@ -46,7 +46,7 @@ public class FileDialogTests : AndroidTest
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-3]").Click();
+        WaitForElement("[data-data-step-8]").Click();
 
         Driver.Context = NativeContext;
         WaitForNativeElement(By.Id("com.google.android.documentsui:id/container_save"));

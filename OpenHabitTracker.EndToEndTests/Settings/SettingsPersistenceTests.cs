@@ -49,7 +49,7 @@ public class SettingsPersistenceTests : BaseTest
         await CloseSidebarAsync();
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
 
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("data-bs-theme", "dark");
     }

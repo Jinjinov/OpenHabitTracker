@@ -13,7 +13,14 @@
 
         <div class="list-group">
             <button class="list-group-item list-group-item-action" @onclick="LoadExamples" data-data-step-1><i class="bi bi-download" aria-hidden="true"></i> @Loc["Load examples"]</button>
-            <button class="list-group-item list-group-item-action" @onclick="DeleteAllData" data-data-step-2><i class="bi bi-trash" aria-hidden="true"></i> @Loc["Delete all data"]</button>
+            <button class="list-group-item list-group-item-action" aria-expanded="@(_showTemplates ? "true" : "false")" @onclick="ToggleTemplates" data-data-step-2><i class="bi bi-ui-checks" aria-hidden="true"></i> @Loc["Load templates"]</button>
+            @if (_showTemplates)
+            {
+                <div class="list-group-item">
+                    <TemplatesComponent StateChanged="StateChanged.Value" HasOpenCategoryChanged="(bool hasOpenCategory) => _hasOpenCategory = hasOpenCategory" OnAdded="OnStateChanged" />
+                </div>
+            }
+            <button class="list-group-item list-group-item-action" @onclick="DeleteAllData" data-data-step-7><i class="bi bi-trash" aria-hidden="true"></i> @Loc["Delete all data"]</button>
         </div>
 
     </div>
@@ -34,6 +41,11 @@
         tourSteps = new TourStep[]
         {
             new() { Text = "Load example Categories, Notes, Tasks, and Habits." },
+            new() { Text = "Choose ready-made habits and tasks to add." },
+            new() { Text = "Tick a whole category, or open it to tick single habits and tasks.", Show = () => _showTemplates },
+            new() { Text = "Tick a habit or a task to add it. The ones already in your lists are marked.", Show = () => _showTemplates && _hasOpenCategory },
+            new() { Text = "Put the added habits and tasks into their categories, or add them without a category.", Show = () => _showTemplates },
+            new() { Text = "Add the ticked habits and tasks.", Show = () => _showTemplates },
             new() { Text = "Delete all Categories, Notes, Tasks, Habits, and Settings." },
             new() { Text = "Export Categories, Notes, Tasks, Habits, and Settings to a JSON file." },
             new() { Text = "Export Categories, Notes, Tasks, and Habits to a TSV file." },
@@ -67,6 +79,17 @@
     {
         StateChanged.Value = !StateChanged.Value;
         await StateChangedChanged.InvokeAsync(StateChanged.Value);
+    }
+
+    bool _showTemplates;
+
+    bool _hasOpenCategory;
+
+    // Folding drops the component, so each unfolding starts with no ticks and every category closed.
+    void ToggleTemplates()
+    {
+        _showTemplates = !_showTemplates;
+        _hasOpenCategory = false;
     }
 
     async Task LoadExamples()

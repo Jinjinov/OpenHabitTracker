@@ -181,7 +181,7 @@ public class JsonStringLocalizerTests
     {
         string resources = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "OpenHabitTracker", "Localization", "Resources");
 
-        foreach (string prefix in new[] { "", "GuidedTourComponent-" })
+        foreach (string prefix in new[] { "", "GuidedTourComponent-", "TemplateCatalog-" })
         {
             foreach (string code in Loc.Cultures.Keys.Where(x => x != "en"))
                 yield return new TestCaseData(Path.Combine(resources, $"{prefix}en.json"), Path.Combine(resources, $"{prefix}{code}.json")).SetArgDisplayNames($"{prefix}{code}");

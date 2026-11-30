@@ -28,12 +28,12 @@ public class BackupTests : BaseTest
         // Export JSON
         await OpenSidebarAsync("bi-database");
         IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-3]").ClickAsync());
+            Page.Locator("[data-data-step-8]").ClickAsync());
         string exportedFilePath = Path.Combine(Path.GetTempPath(), download.SuggestedFilename);
         await download.SaveAsAsync(exportedFilePath);
 
         // Delete all data
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
         await CloseSidebarAsync();
 
         await NavigateToAsync("[data-main-step-3]");
@@ -64,11 +64,11 @@ public class BackupTests : BaseTest
     {
         await OpenSidebarAsync("bi-database");
         IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-3]").ClickAsync());
+            Page.Locator("[data-data-step-8]").ClickAsync());
         string exportedFilePath = Path.Combine(Path.GetTempPath(), download.SuggestedFilename);
         await download.SaveAsAsync(exportedFilePath);
 
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
         await CloseSidebarAsync();
 
         // The import matches against the data that is there, so the delete has to be done first.
@@ -112,13 +112,13 @@ public class BackupTests : BaseTest
         // Export JSON and capture the downloaded file
         await OpenSidebarAsync("bi-database");
         IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-3]").ClickAsync());
+            Page.Locator("[data-data-step-8]").ClickAsync());
         string suggestedName = download.SuggestedFilename;
         string exportedFilePath = Path.Combine(Path.GetTempPath(), suggestedName);
         await download.SaveAsAsync(exportedFilePath);
 
         // Delete all data
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-7]").ClickAsync();
         await CloseSidebarAsync();
 
         await NavigateToAsync("[data-main-step-3]");

@@ -64,7 +64,7 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-3]").Click();
+        WaitForElement("[data-data-step-8]").Click();
 
         string proposed = ChooseInDialog(SaveFileNameBox, fileName => Path.Combine(_folder, fileName));
         Assert.That(proposed, Does.StartWith("OpenHabitTracker.").And.EndWith(".json"));
