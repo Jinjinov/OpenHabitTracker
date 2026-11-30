@@ -36,6 +36,8 @@ public class SettingsEntity : IUserScopedEntity
 
     public bool UncheckAllItemsOnHabitDone { get; set; } = false;
 
+    public CompletionTimePrompt CompletionTimePrompt { get; set; } = CompletionTimePrompt.Never;
+
     public bool ShowPriorityDropdown { get; set; } = true;
 
     public bool ShowItemList { get; set; } = true;

@@ -62,7 +62,7 @@ public class SettingsNotificationRowsTests
 
         IRenderedComponent<Blazor.Pages.Settings> settings = _ctx.Render<Blazor.Pages.Settings>();
 
-        for (int step = 29; step <= 34; step++)
+        for (int step = 30; step <= 35; step++)
             Assert.That(settings.Markup, Does.Contain($"data-settings-step-{step}"), $"step {step}");
     }
 
@@ -73,10 +73,10 @@ public class SettingsNotificationRowsTests
 
         IRenderedComponent<Blazor.Pages.Settings> settings = _ctx.Render<Blazor.Pages.Settings>();
 
-        for (int step = 29; step <= 34; step++)
+        for (int step = 30; step <= 35; step++)
             Assert.That(settings.Markup, Does.Not.Contain($"data-settings-step-{step}"), $"step {step}");
 
         // The rows above them are untouched.
-        Assert.That(settings.Markup, Does.Contain("data-settings-step-28"));
+        Assert.That(settings.Markup, Does.Contain("data-settings-step-29"));
     }
 }

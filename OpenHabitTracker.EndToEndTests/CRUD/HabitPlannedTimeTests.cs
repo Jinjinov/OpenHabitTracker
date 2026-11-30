@@ -249,7 +249,7 @@ public class HabitPlannedTimeTests : BaseTest
         // a body in one time format, and a reminder 15 minutes before the planned time
         await OpenSidebarAsync("bi-gear");
         await Page.Locator("[data-settings-step-21] select").SelectOptionAsync("HH:mm");
-        await Page.Locator("[data-settings-step-33] select").Nth(1).SelectOptionAsync("15");
+        await Page.Locator("[data-settings-step-34] select").Nth(1).SelectOptionAsync("15");
         await WaitForIndexedDbAsync("SettingsEntity", "settings => settings.some(s => (s.notificationLeadMinutes ?? s.NotificationLeadMinutes) === 15 && (s.timeFormat ?? s.TimeFormat) === 'HH:mm')");
         await CloseSidebarAsync();
 

@@ -145,6 +145,7 @@ public static class EntityToModel
         model.RememberMe = entity.RememberMe;
         model.ShowHelp = entity.ShowHelp;
         model.UncheckAllItemsOnHabitDone = entity.UncheckAllItemsOnHabitDone;
+        model.CompletionTimePrompt = entity.CompletionTimePrompt;
         model.ShowPriorityDropdown = entity.ShowPriorityDropdown;
         model.ShowItemList = entity.ShowItemList;
         model.ShowSmallCalendar = entity.ShowSmallCalendar;

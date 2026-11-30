@@ -184,6 +184,30 @@ public class ClientStateTests
     }
 
     [Test]
+    public async Task LoadSettings_WhenNoSettingsExist_StoresPastDaysAsTheCompletionTimePrompt()
+    {
+        await _sut.LoadSettings();
+
+        await _dataAccess.Received(1).AddSettings(Arg.Is<SettingsEntity>(x => x != null && x.CompletionTimePrompt == CompletionTimePrompt.PastDays));
+        Assert.That(_sut.Settings.CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.PastDays));
+    }
+
+    // A store from before the setting has never in its row, and keeps it.
+    [TestCase(CompletionTimePrompt.Never)]
+    [TestCase(CompletionTimePrompt.PastDays)]
+    [TestCase(CompletionTimePrompt.Always)]
+    public async Task LoadSettings_WhenSettingsExist_KeepsTheirCompletionTimePrompt(CompletionTimePrompt prompt)
+    {
+        _dataAccess.GetSettings().Returns(Task.FromResult<IReadOnlyList<SettingsEntity>>(
+            [new SettingsEntity { Id = 99, CompletionTimePrompt = prompt }]));
+
+        await _sut.LoadSettings();
+
+        Assert.That(_sut.Settings.CompletionTimePrompt, Is.EqualTo(prompt));
+        await _dataAccess.DidNotReceive().AddSettings(Arg.Any<SettingsEntity>());
+    }
+
+    [Test]
     public async Task LoadSettings_SecondCall_DoesNotReadTheStoreAgain()
     {
         await _sut.LoadSettings();

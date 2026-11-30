@@ -15,6 +15,7 @@ Settings:
   RememberMe: true
   ShowHelp: true
   UncheckAllItemsOnHabitDone: false
+  CompletionTimePrompt: PastDays
   ShowPriorityDropdown: true
   ShowItemList: true
   ShowSmallCalendar: true

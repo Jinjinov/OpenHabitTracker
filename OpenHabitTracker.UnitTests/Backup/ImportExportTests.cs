@@ -363,6 +363,54 @@ public class ImportExportTests
         Assert.That(added!.Select(x => (x.Title, x.RepeatCount, x.PlannedTime)), Is.EqualTo(new[] { ("Gym", 3, (TimeOnly?)null) }));
     }
 
+    private static IEnumerable<TestCaseData> CompletionTimePromptCases()
+    {
+        foreach (string file in new[] { "backup.json", "backup.yaml" })
+            foreach (CompletionTimePrompt prompt in Enum.GetValues<CompletionTimePrompt>())
+                yield return new TestCaseData(file, prompt).SetArgDisplayNames(file, prompt.ToString());
+    }
+
+    [TestCaseSource(nameof(CompletionTimePromptCases))]
+    public async Task ExportThenImport_KeepsTheCompletionTimePrompt(string filename, CompletionTimePrompt prompt)
+    {
+        await _sut.LoadSettings();
+        _sut.Settings.CompletionTimePrompt = prompt;
+
+        string exported = filename.EndsWith(".json")
+            ? await new JsonImportExport(_sut).GetDataExportFileString()
+            : await new YamlImportExport(_sut).GetDataExportFileString();
+
+        // Another value on the device, so only the file can bring this one back.
+        _sut.Settings.CompletionTimePrompt = (CompletionTimePrompt)(((int)prompt + 1) % 3);
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        EmptyTheData();
+
+        await Import(filename, exported);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(updated!.CompletionTimePrompt, Is.EqualTo(prompt));
+            Assert.That(_sut.Settings.CompletionTimePrompt, Is.EqualTo(prompt));
+        });
+    }
+
+    [TestCase("backup.json", """{ "Settings": { "Theme": "darkly" }, "Categories": [] }""")]
+    [TestCase("backup.yaml", "Settings:\n  Theme: darkly\nCategories: []\n")]
+    public async Task Import_SettingsFromBeforeTheCompletionTimePrompt_ReadNever(string filename, string content)
+    {
+        await _sut.LoadSettings();
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        await Import(filename, content);
+
+        Assert.That((updated!.Theme, updated.CompletionTimePrompt), Is.EqualTo(("darkly", CompletionTimePrompt.Never)));
+    }
+
     // TSV carries the count and the period, and neither the days nor the time.
     [Test]
     public async Task Tsv_ExportThenImport_KeepsTheCountWithoutTheDays()

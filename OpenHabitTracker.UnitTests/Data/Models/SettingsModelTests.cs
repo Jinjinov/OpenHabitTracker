@@ -1,4 +1,5 @@
 using OpenHabitTracker.Data;
+using OpenHabitTracker.Data.Entities;
 using OpenHabitTracker.Data.Models;
 
 namespace OpenHabitTracker.UnitTests.Data.Models;
@@ -19,6 +20,18 @@ public class SettingsModelTests
         {
             Assert.That(settings.NotificationLeadHour, Is.EqualTo(hour));
             Assert.That(settings.NotificationLeadMinute, Is.EqualTo(minute));
+        });
+    }
+
+    // Only a new store gets past days; a row, a backup or an IndexedDB record without the value reads never.
+    [Test]
+    public void CompletionTimePrompt_OfANewModelAndEntityAndOfZero_IsNever()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(new SettingsModel().CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.Never));
+            Assert.That(new SettingsEntity().CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.Never));
+            Assert.That(default(CompletionTimePrompt), Is.EqualTo(CompletionTimePrompt.Never));
         });
     }
 
@@ -43,6 +56,7 @@ public class SettingsModelTests
             Assert.That(settings.RememberMe, Is.True);
             Assert.That(settings.ShowHelp, Is.True);
             Assert.That(settings.UncheckAllItemsOnHabitDone, Is.False);
+            Assert.That(settings.CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.PastDays));
             Assert.That(settings.ShowPriorityDropdown, Is.True);
             Assert.That(settings.ShowItemList, Is.True);
             Assert.That(settings.ShowSmallCalendar, Is.True);

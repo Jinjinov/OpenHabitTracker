@@ -337,6 +337,41 @@ public abstract class DataAccessContractTests
     }
 
     [Test]
+    public async Task AddAndUpdateSettings_CompletionTimePrompt_StoresEveryValue()
+    {
+        SettingsEntity settings = new() { CompletionTimePrompt = CompletionTimePrompt.Always };
+        await Sut.AddSettings(settings);
+
+        Assert.That((await Sut.GetSettings(settings.Id))!.CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.Always));
+
+        foreach (CompletionTimePrompt prompt in new[] { CompletionTimePrompt.PastDays, CompletionTimePrompt.Never })
+        {
+            settings = (await Sut.GetSettings(settings.Id))!;
+            settings.CompletionTimePrompt = prompt;
+            await Sut.UpdateSettings(settings);
+
+            Assert.That((await Sut.GetSettings(settings.Id))!.CompletionTimePrompt, Is.EqualTo(prompt));
+        }
+    }
+
+    // A settings row of the version before the completion time prompt: migrating down drops the column,
+    // and migrating up again reads the row as never, with every other column as it was.
+    protected async Task AssertSettingsFromBeforeTheCompletionTimePromptReadNever(DbContext context, string previousMigration)
+    {
+        SettingsEntity settings = new() { Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9, NotificationTime = new TimeOnly(7, 30), HiddenCategoryIds = [3], CompletionTimePrompt = CompletionTimePrompt.Always };
+        await Sut.AddSettings(settings);
+
+        await context.GetService<IMigrator>().MigrateAsync(previousMigration);
+
+        await Sut.Initialize();
+
+        SettingsEntity stored = (await Sut.GetSettings(settings.Id))!;
+
+        Assert.That((stored.CompletionTimePrompt, stored.Theme, stored.ShowHelp, stored.MaxSmallCalendarDays, stored.NotificationTime, stored.HiddenCategoryIds.Single()),
+            Is.EqualTo((CompletionTimePrompt.Never, "darkly", false, 9, (TimeOnly?)new TimeOnly(7, 30), 3L)));
+    }
+
+    [Test]
     public async Task AddLists_AssignDistinctIdsInOrder()
     {
         List<HabitEntity> habits = [Habit("a"), Habit("b")];
@@ -730,6 +765,14 @@ public class LocalDataAccessContractTests : DataAccessContractTests
     }
 
     [Test]
+    public async Task Migrate_SettingsFromBeforeTheCompletionTimePrompt_ReadNeverAndKeepEveryOtherColumn()
+    {
+        using LocalDbContext context = new(_options);
+
+        await AssertSettingsFromBeforeTheCompletionTimePromptReadNever(context, "20261126185552_AddHabitPlannedTime");
+    }
+
+    [Test]
     public async Task Users_AddGetUpdateRemove()
     {
         UserEntity user = new() { UserName = "second", Email = "second@example.com" };
@@ -834,6 +877,14 @@ public class ServerDataAccessContractTests : DataAccessContractTests
             await WriteContentBeforeTheRepeatDaysAndMigrate(context, "20261126091659_AddRepeatDays", UserId);
 
         await AssertContentBeforeThePlannedTimeReadsWithoutIt();
+    }
+
+    [Test]
+    public async Task Migrate_SettingsFromBeforeTheCompletionTimePrompt_ReadNeverAndKeepEveryOtherColumn()
+    {
+        using ServerDbContext context = new(_options);
+
+        await AssertSettingsFromBeforeTheCompletionTimePromptReadNever(context, "20261126185603_AddHabitPlannedTime");
     }
 
     [Test]

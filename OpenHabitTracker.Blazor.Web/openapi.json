@@ -4056,6 +4056,13 @@
           "Any"
         ]
       },
+      "CompletionTimePrompt": {
+        "enum": [
+          "Never",
+          "PastDays",
+          "Always"
+        ]
+      },
       "CreateAccountRequest": {
         "required": [
           "username",
@@ -4800,6 +4807,9 @@
           },
           "uncheckAllItemsOnHabitDone": {
             "type": "boolean"
+          },
+          "completionTimePrompt": {
+            "$ref": "#/components/schemas/CompletionTimePrompt"
           },
           "showPriorityDropdown": {
             "type": "boolean"

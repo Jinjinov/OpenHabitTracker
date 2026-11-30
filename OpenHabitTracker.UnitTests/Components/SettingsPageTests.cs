@@ -205,6 +205,82 @@ public class SettingsPageTests
         });
     }
 
+    [TestCase(CompletionTimePrompt.Never)]
+    [TestCase(CompletionTimePrompt.PastDays)]
+    [TestCase(CompletionTimePrompt.Always)]
+    public async Task CompletionTimePrompt_Chosen_IsStoredShownAndRefreshesTheLists(CompletionTimePrompt prompt)
+    {
+        // Another value before, because the select raises nothing for the value it already holds.
+        await _app.Start(settings => settings.CompletionTimePrompt = (CompletionTimePrompt)(((int)prompt + 1) % 3));
+        await _app.ClientState.UpdateSettings();
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters
+            .Add(p => p.StateChanged, new Ref<bool>())
+            .Add(p => p.StateChangedChanged, (bool value) => _stateChanges.Add(value)));
+
+        cut.Find("select[aria-label='Ask for the completion time']").Change(prompt.ToString());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await Stored()).CompletionTimePrompt, Is.EqualTo(prompt));
+            Assert.That(cut.Find("select[aria-label='Ask for the completion time']").GetAttribute("value"), Is.EqualTo(prompt.ToString()));
+            Assert.That(_stateChanges, Is.EqualTo(new[] { true }));
+        });
+    }
+
+    [Test]
+    public async Task CompletionTimePrompt_NewStore_ShowsPastDays()
+    {
+        IRenderedComponent<Settings> cut = await Render();
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.Find("select[aria-label='Ask for the completion time']").GetAttribute("value"), Is.EqualTo(nameof(CompletionTimePrompt.PastDays)));
+            Assert.That(cut.FindAll("select[aria-label='Ask for the completion time'] option").Select(x => x.GetAttribute("value")),
+                Is.EqualTo(new[] { nameof(CompletionTimePrompt.Never), nameof(CompletionTimePrompt.PastDays), nameof(CompletionTimePrompt.Always) }));
+            Assert.That((await Stored()).CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.PastDays));
+        });
+    }
+
+    [Test]
+    public async Task CompletionTimePrompt_StoredNever_ShowsNever()
+    {
+        await _app.Start(settings => settings.CompletionTimePrompt = CompletionTimePrompt.Never);
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters.Add(p => p.StateChanged, new Ref<bool>()));
+
+        Assert.That(cut.Find("select[aria-label='Ask for the completion time']").GetAttribute("value"), Is.EqualTo(nameof(CompletionTimePrompt.Never)));
+    }
+
+    // The tour array is positional, so a row without its entry, or a number skipped or used twice, puts every later sentence on the wrong row.
+    [Test]
+    public async Task Steps_WithEveryRowShown_RunFromOneToTheLastWithOneTourEntryEach()
+    {
+        CanNotify(permissionGranted: true);
+        _app.Notifications.CanOpenSettings.Returns(true);
+        _app.Notifications.CanRequestExactTiming.Returns(true);
+
+        IRenderedComponent<Settings> cut = await Render();
+
+        const string prefix = "data-settings-step-";
+
+        List<int> steps = cut.FindAll("*")
+            .SelectMany(element => element.Attributes)
+            .Where(attribute => attribute.Name.StartsWith(prefix))
+            .Select(attribute => int.Parse(attribute.Name[prefix.Length..]))
+            .ToList();
+
+        OpenHabitTracker.Blazor.Components.TourStep[] tour = TourOf(cut);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(steps, Is.EqualTo(Enumerable.Range(1, 37)));
+            Assert.That(tour, Has.Length.EqualTo(37));
+            Assert.That(tour[24].Text, Is.EqualTo("Choose when marking a habit as done asks for the time it was done."));
+            Assert.That(cut.Find("[data-settings-step-25] select").GetAttribute("aria-label"), Is.EqualTo("Ask for the completion time"));
+        });
+    }
+
     [Test]
     public async Task Notifications_HostThatCannotNotify_ShowsNoNotificationRows()
     {
@@ -212,8 +288,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.FindAll("[data-settings-step-29]"), Is.Empty);
-            Assert.That(cut.FindAll("[data-settings-step-33]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-30]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-34]"), Is.Empty);
         });
     }
 
@@ -246,7 +322,7 @@ public class SettingsPageTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That((await Stored()).NotificationTime, Is.Null);
-            Assert.That(cut.Find("[data-settings-step-35] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
+            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
         });
     }
 
@@ -345,7 +421,7 @@ public class SettingsPageTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(cut.Find("[data-settings-step-31] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
+            Assert.That(cut.Find("[data-settings-step-32] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
             Assert.That((await Stored()).NotificationHabitThreshold, Is.EqualTo(100));
         });
 
@@ -374,12 +450,12 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-35] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
-            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
+            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
+            Assert.That(cut.Find("[data-settings-step-37] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
         });
 
-        cut.Find("[data-settings-step-35] button").Click();
         cut.Find("[data-settings-step-36] button").Click();
+        cut.Find("[data-settings-step-37] button").Click();
 
         await _app.Notifications.Received(1).OpenSettings();
         await _app.Notifications.Received(1).OpenExactTimingSettings();
@@ -401,8 +477,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-35] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
-            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Exact notification timing: On"));
+            Assert.That(cut.Find("[data-settings-step-36] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
+            Assert.That(cut.Find("[data-settings-step-37] small").TextContent, Is.EqualTo("Exact notification timing: On"));
         });
         await _app.JsInterop.Received(1).SetVisibleAction(Arg.Any<object>());
     }

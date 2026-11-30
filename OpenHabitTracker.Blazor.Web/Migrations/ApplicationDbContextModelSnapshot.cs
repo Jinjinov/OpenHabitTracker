@@ -371,6 +371,9 @@ namespace OpenHabitTracker.Blazor.Web.Migrations
                     b.Property<int>("CategoryFilterDisplay")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("CompletionTimePrompt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Culture")
                         .IsRequired()
                         .HasColumnType("TEXT");

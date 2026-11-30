@@ -126,6 +126,41 @@ public static class HabitStatistics
         };
     }
 
+    // The moment marking a day done records when no time is chosen: now on today, the habit's planned time
+    // on an earlier day, or midday without one. A day after today records nothing.
+    public static DateTime? GetCompletionTime(DateTime day, TimeOnly? plannedTime, DateTime now)
+    {
+        DateTime date = day.Date;
+
+        if (date > now.Date)
+            return null;
+
+        if (date == now.Date)
+            return now;
+
+        return date + (plannedTime?.ToTimeSpan() ?? TimeSpan.FromHours(12));
+    }
+
+    public static bool AsksForTime(CompletionTimePrompt prompt, DateTime day, DateTime now) => prompt switch
+    {
+        CompletionTimePrompt.Never => false,
+        CompletionTimePrompt.PastDays => day.Date < now.Date,
+        CompletionTimePrompt.Always => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(prompt))
+    };
+
+    // The time of day the user chose, on the day the dialog was opened for.
+    // Null when the field is empty or the time is later than now, which nothing may record.
+    public static DateTime? GetChosenTime(DateTime day, TimeOnly? time, DateTime now)
+    {
+        if (time is not TimeOnly chosen)
+            return null;
+
+        DateTime moment = day.Date + chosen.ToTimeSpan();
+
+        return moment <= now ? moment : null;
+    }
+
     // Five nested windows, each measured against its whole target rather than against the part that has elapsed.
     // Comparing against the elapsed part makes every row read 100 percent whenever the user is on pace,
     // which is five rows carrying one bit between them. Pace carries that bit instead.

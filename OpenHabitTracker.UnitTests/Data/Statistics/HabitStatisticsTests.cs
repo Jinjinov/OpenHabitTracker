@@ -837,4 +837,166 @@ public class HabitStatisticsTests
     {
         Assert.That(HabitStatistics.FromRepeatPeriod(period), Is.EqualTo(expected));
     }
+
+    // GetCompletionTime, AsksForTime and GetChosenTime
+
+    private static readonly DateTime _today = new(2026, 3, 4);
+
+    // The first and the last tick of the day, and a moment with seconds and ticks between them.
+    private static readonly DateTime[] _nows = [_today, _today.AddHours(15).AddMinutes(20).AddSeconds(31).AddTicks(1234567), _today.AddDays(1).AddTicks(-1)];
+
+    [Test]
+    public void GetCompletionTime_Today_IsNowToTheTick()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+            {
+                Assert.That(HabitStatistics.GetCompletionTime(_today, null, now), Is.EqualTo(now), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(_today.AddHours(8), null, now), Is.EqualTo(now), $"{now:O}, a day with a time of day");
+            }
+        });
+    }
+
+    [Test]
+    public void GetCompletionTime_EarlierDay_IsMidday()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+            {
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3, 8, 0, 0), null, now), Is.EqualTo(new DateTime(2026, 3, 3, 12, 0, 0)), $"{now:O}, a day with a time of day");
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2024, 2, 29), null, now), Is.EqualTo(new DateTime(2024, 2, 29, 12, 0, 0)), $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2019, 7, 1), null, now), Is.EqualTo(new DateTime(2019, 7, 1, 12, 0, 0)), $"{now:O}");
+            }
+        });
+    }
+
+    [Test]
+    public void GetCompletionTime_LaterDay_IsNull()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+            {
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 5), null, now), Is.Null, $"{now:O}");
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 5), new TimeOnly(0, 0), now), Is.Null, $"{now:O}, planned");
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2027, 1, 1), null, now), Is.Null, $"{now:O}");
+            }
+        });
+    }
+
+    [TestCase(18, 0)]
+    [TestCase(0, 0)]
+    [TestCase(23, 59)]
+    public void GetCompletionTime_EarlierDayWithAPlannedTime_IsThePlannedTime(int hour, int minute)
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+                Assert.That(HabitStatistics.GetCompletionTime(new DateTime(2026, 3, 3), new TimeOnly(hour, minute), now), Is.EqualTo(new DateTime(2026, 3, 3, hour, minute, 0)), $"{now:O}");
+        });
+    }
+
+    // A planned time later than now on today would be a completion in the future.
+    [TestCase(18, 0)]
+    [TestCase(0, 0)]
+    public void GetCompletionTime_TodayWithAPlannedTime_IsNow(int hour, int minute)
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+                Assert.That(HabitStatistics.GetCompletionTime(_today, new TimeOnly(hour, minute), now), Is.EqualTo(now), $"{now:O}");
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never, -1, false)]
+    [TestCase(CompletionTimePrompt.Never, 0, false)]
+    [TestCase(CompletionTimePrompt.Never, 1, false)]
+    [TestCase(CompletionTimePrompt.PastDays, -400, true)]
+    [TestCase(CompletionTimePrompt.PastDays, -1, true)]
+    [TestCase(CompletionTimePrompt.PastDays, 0, false)]
+    [TestCase(CompletionTimePrompt.PastDays, 1, false)]
+    [TestCase(CompletionTimePrompt.Always, -1, true)]
+    [TestCase(CompletionTimePrompt.Always, 0, true)]
+    [TestCase(CompletionTimePrompt.Always, 1, true)]
+    public void AsksForTime_ForEachValueAndDay_AsksOnlyWhereTheValueSays(CompletionTimePrompt prompt, int days, bool expected)
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (DateTime now in _nows)
+            {
+                Assert.That(HabitStatistics.AsksForTime(prompt, _today.AddDays(days), now), Is.EqualTo(expected), $"{now:O}");
+                Assert.That(HabitStatistics.AsksForTime(prompt, _today.AddDays(days).AddHours(23), now), Is.EqualTo(expected), $"{now:O}, a day with a time of day");
+            }
+        });
+    }
+
+    [Test]
+    public void AsksForTime_PastDays_TheLastDayOfAYearSeenFromTheFirstDayOfTheNext_Asks()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, new DateTime(2026, 12, 31), new DateTime(2027, 1, 1)), Is.True);
+            Assert.That(HabitStatistics.AsksForTime(CompletionTimePrompt.PastDays, new DateTime(2027, 1, 1), new DateTime(2027, 1, 1)), Is.False);
+        });
+    }
+
+    [Test]
+    public void AsksForTime_UndefinedValue_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => HabitStatistics.AsksForTime((CompletionTimePrompt)3, _today, _today));
+    }
+
+    [Test]
+    public void GetChosenTime_Empty_IsNull()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitStatistics.GetChosenTime(_today, null, _nows[1]), Is.Null);
+            Assert.That(HabitStatistics.GetChosenTime(new DateTime(2026, 3, 3), null, _nows[1]), Is.Null);
+        });
+    }
+
+    // Now is 15:20:31 and some ticks.
+    [TestCase(0, 0, 0, true)]
+    [TestCase(0, 15, 20, true)]
+    [TestCase(0, 15, 21, false)]
+    [TestCase(0, 23, 59, false)]
+    [TestCase(-1, 23, 59, true)]
+    [TestCase(-1, 0, 0, true)]
+    [TestCase(-400, 23, 59, true)]
+    [TestCase(1, 0, 0, false)]
+    public void GetChosenTime_OnADay_IsThatTimeUnlessItIsLaterThanNow(int days, int hour, int minute, bool recorded)
+    {
+        DateTime day = _today.AddDays(days);
+
+        Assert.That(HabitStatistics.GetChosenTime(day, new TimeOnly(hour, minute), _nows[1]), Is.EqualTo(recorded ? day.AddHours(hour).AddMinutes(minute) : (DateTime?)null));
+    }
+
+    [Test]
+    public void GetChosenTime_NowExactlyOnTheMinute_IsThatMinute()
+    {
+        DateTime now = _today.AddHours(9).AddMinutes(30);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(9, 30), now), Is.EqualTo(now));
+            Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(9, 31), now), Is.Null);
+        });
+    }
+
+    // A dialog opened on today at 23:58 and confirmed after midnight still records on the day it was opened for.
+    [Test]
+    public void GetChosenTime_DayThatWasTodayWhenTheDialogOpened_AfterMidnight_IsItsTime()
+    {
+        Assert.That(HabitStatistics.GetChosenTime(_today, new TimeOnly(23, 59), _today.AddDays(1).AddMinutes(3)), Is.EqualTo(_today.AddHours(23).AddMinutes(59)));
+    }
+
+    [Test]
+    public void GetChosenTime_DayWithATimeOfDay_UsesOnlyItsDate()
+    {
+        Assert.That(HabitStatistics.GetChosenTime(new DateTime(2026, 3, 3, 12, 0, 0), new TimeOnly(9, 15), _nows[1]), Is.EqualTo(new DateTime(2026, 3, 3, 9, 15, 0)));
+    }
 }

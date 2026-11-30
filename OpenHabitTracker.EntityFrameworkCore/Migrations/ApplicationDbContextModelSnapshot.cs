@@ -143,6 +143,9 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
                     b.Property<int>("CategoryFilterDisplay")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("CompletionTimePrompt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Culture")
                         .IsRequired()
                         .HasColumnType("TEXT");

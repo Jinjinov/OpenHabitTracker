@@ -36,6 +36,8 @@ public class SettingsModel
 
     public bool UncheckAllItemsOnHabitDone { get; set; } = false;
 
+    public CompletionTimePrompt CompletionTimePrompt { get; set; } = CompletionTimePrompt.Never;
+
     public bool ShowPriorityDropdown { get; set; } = true;
 
     public bool ShowItemList { get; set; } = true;
@@ -183,6 +185,7 @@ public class SettingsModel
             RememberMe = true,
             ShowHelp = true,
             UncheckAllItemsOnHabitDone = false,
+            CompletionTimePrompt = CompletionTimePrompt.PastDays,
             ShowPriorityDropdown = true,
             ShowItemList = true,
             ShowSmallCalendar = true,

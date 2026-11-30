@@ -16,6 +16,7 @@
     "RememberMe": true,
     "ShowHelp": true,
     "UncheckAllItemsOnHabitDone": false,
+    "CompletionTimePrompt": 1,
     "ShowPriorityDropdown": true,
     "ShowItemList": true,
     "ShowSmallCalendar": true,
