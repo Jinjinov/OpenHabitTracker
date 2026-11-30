@@ -73,10 +73,10 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         await module.InvokeVoidAsync("blurActiveElement");
     }
 
-    public async ValueTask TrapFocus(string id)
+    public async ValueTask TrapFocus(ElementReference element)
     {
         IJSObjectReference module = await _moduleTask.Value;
-        await module.InvokeVoidAsync("trapFocus", id);
+        await module.InvokeVoidAsync("trapFocus", element);
     }
 
     public async ValueTask SaveFocus()

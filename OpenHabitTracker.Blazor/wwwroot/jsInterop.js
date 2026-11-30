@@ -122,19 +122,18 @@ export function blurActiveElement() {
     return new Promise(resolve => setTimeout(resolve, 0)); // resolves after Blazor processes the queued event
 }
 
-let _savedFocusElement = null;
+// A stack, because a dialog can open over another one, and each gives the focus back to where it was.
+const _savedFocusElements = [];
 
 export function saveFocus() {
-    _savedFocusElement = document.activeElement;
+    _savedFocusElements.push(document.activeElement);
 }
 
 export function restoreFocus() {
-    _savedFocusElement?.focus();
-    _savedFocusElement = null;
+    _savedFocusElements.pop()?.focus();
 }
 
-export function trapFocus(id) {
-    const container = document.getElementById(id);
+export function trapFocus(container) {
     if (!container || container.focusTrapHandlerAdded) return;
     container.focusTrapHandlerAdded = true;
     container.addEventListener('keydown', function (event) {

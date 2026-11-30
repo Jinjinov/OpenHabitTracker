@@ -1,0 +1,264 @@
+@using System.Globalization
+@using OpenHabitTracker.App
+@using OpenHabitTracker.Data
+@using OpenHabitTracker.Data.Models
+@using OpenHabitTracker.Data.Statistics
+@using OpenHabitTracker.Services
+
+@inject IHabitService HabitService
+@inject ClientState ClientState
+@inject IStringLocalizer Loc
+@inject IJsInterop JsInterop
+
+@if (_request is Request request)
+{
+    bool timeValid = IsTimeValid(request, DateTime.Now);
+
+    <div class="modal-backdrop show" style="z-index: 1050;"></div>
+    <div class="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" style="z-index: 1055;" @onkeydown="HandleKeyDown" @onkeydown:stopPropagation @onclick:stopPropagation>
+        <div id="completion-modal" class="modal-dialog modal-sm" @ref="_dialogRef" @onclick:stopPropagation>
+            <div class="modal-content rounded-0">
+                <div class="modal-header">
+                    <h5 id="completion-modal-title" class="modal-title">@Title(request)</h5>
+                    @if (request.ShowCancel)
+                    {
+                        <button class="btn-close rounded-0" aria-label="@Loc["Cancel"]" @onclick="Cancel"></button>
+                    }
+                </div>
+                <div class="modal-body">
+                    @if (request.AskTime)
+                    {
+                        <div class="@($"input-group {(request.AskQuantity ? "mb-1" : "")}")">
+                            <label class="input-group-text bg-transparent col-4" for="completion-modal-time">@Loc["Done at"]</label>
+                            <InputDate id="completion-modal-time" @ref="_timeInput" class="@($"form-control {(timeValid ? "" : "is-invalid")}")" Type="InputDateType.Time" @bind-Value="_time" max="@request.Max" aria-invalid="@(timeValid ? "false" : "true")" @onkeydown="HandleInputKeyDown" />
+                        </div>
+                    }
+                    @if (request.AskQuantity && request.AskTime)
+                    {
+                        <div class="input-group">
+                            <label class="input-group-text bg-transparent col-4" for="completion-modal-quantity">@Loc["Quantity"]</label>
+                            <InputNumber id="completion-modal-quantity" @ref="_quantityInput" class="form-control" @bind-Value="_quantity" @onkeydown="HandleInputKeyDown" />
+                        </div>
+                    }
+                    else if (request.AskQuantity)
+                    {
+                        <InputNumber id="completion-modal-quantity" @ref="_quantityInput" class="form-control" aria-label="@Loc["Quantity"]" @bind-Value="_quantity" @onkeydown="HandleInputKeyDown" />
+                    }
+                </div>
+                <div class="modal-footer">
+                    @* Not the disabled attribute: it would take OK out of the tab order, and the focus trap would leave the time field from its hour. *@
+                    <button id="completion-modal-ok" class="@($"btn btn-primary {(timeValid ? "" : "disabled")}")" aria-disabled="@(timeValid ? "false" : "true")" @ref="_okButtonRef" @onclick="Confirm">@Loc["OK"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // Runs after a completion or a quantity is stored, with the habit it was stored on.
+    [Parameter]
+    public EventCallback<HabitModel> OnRecorded { get; set; }
+
+    enum Kind
+    {
+        Day,
+        MarkAsDone,
+        StoppedTimer
+    }
+
+    // What the dialog was opened for, held by id, because a refresh replaces the models and a list can give the caller another habit.
+    // Moment is what an unchanged time field records: the moment the dialog opened on today, or the time of an earlier day.
+    sealed record Request(Kind Kind, long HabitId, DataLocation DataLocation, DateTime Day, bool IsToday, DateTime Moment, TimeOnly InitialTime, bool AskTime, bool AskQuantity, bool ShowCancel, HabitModel? Habit, TimeModel? StoppedTime)
+    {
+        public string? Max => AskTime && IsToday ? InitialTime.ToString("HH:mm", CultureInfo.InvariantCulture) : null;
+    }
+
+    Request? _request;
+    TimeOnly? _time;
+    double _quantity;
+    bool _needsFocus;
+    bool _needsRestoreFocus;
+
+    ElementReference _dialogRef;
+    ElementReference _okButtonRef;
+    InputDate<TimeOnly?>? _timeInput;
+    InputNumber<double>? _quantityInput;
+
+    // The day cell of a calendar and the + under the month.
+    public async Task Record(HabitModel habit, DateTime day)
+    {
+        if (_request is not null)
+            return;
+
+        DateTime now = DateTime.Now;
+
+        if (HabitStatistics.GetCompletionTime(day, habit.PlannedTime, now) is not DateTime moment)
+            return;
+
+        bool askTime = HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, day, now);
+        bool askQuantity = habit.DisplayMetric == DisplayMetric.Quantity;
+
+        if (!askTime && !askQuantity)
+        {
+            await HabitService.AddTimeDone(habit, moment);
+
+            await OnRecorded.InvokeAsync(habit);
+
+            return;
+        }
+
+        await Open(new Request(Kind.Day, habit.Id, ClientState.DataLocation, day.Date, day.Date == now.Date, moment, new TimeOnly(moment.Hour, moment.Minute), askTime, askQuantity, true, null, null), habit);
+    }
+
+    // The Mark as done buttons, which record today. A running entry is completed by the timer's own end, without asking for a time.
+    public async Task MarkAsDone(HabitModel habit)
+    {
+        if (_request is not null)
+            return;
+
+        DateTime now = DateTime.Now;
+
+        bool running = habit.TimesDone?.Any(x => x.CompletedAt is null) == true;
+
+        bool askTime = !running && HabitStatistics.AsksForTime(ClientState.Settings.CompletionTimePrompt, now, now);
+        bool askQuantity = habit.DisplayMetric == DisplayMetric.Quantity;
+
+        if (!askTime && !askQuantity)
+        {
+            await HabitService.MarkAsDone(habit);
+
+            await OnRecorded.InvokeAsync(habit);
+
+            return;
+        }
+
+        await Open(new Request(Kind.MarkAsDone, habit.Id, ClientState.DataLocation, now.Date, true, now, new TimeOnly(now.Hour, now.Minute), askTime, askQuantity, true, null, null), habit);
+    }
+
+    // The entry the timer just completed is already stored, so its quantity cannot be cancelled.
+    // Called from the timer's loop as well, so it runs on the renderer's thread.
+    public Task AskQuantity(HabitModel habit, TimeModel stoppedTime) => InvokeAsync(async () =>
+    {
+        if (_request is not null)
+            return;
+
+        await Open(new Request(Kind.StoppedTimer, habit.Id, ClientState.DataLocation, stoppedTime.StartedAt.Date, false, stoppedTime.CompletedAt ?? stoppedTime.StartedAt, default, false, true, false, habit, stoppedTime), habit);
+    });
+
+    async Task Open(Request request, HabitModel habit)
+    {
+        _request = request;
+        _time = request.InitialTime;
+        _quantity = habit.TargetQuantity;
+        _needsFocus = true;
+
+        await JsInterop.SaveFocus();
+
+        StateHasChanged();
+    }
+
+    string Title(Request request)
+    {
+        if (!request.AskTime)
+            return Loc["Quantity"];
+
+        return request.IsToday ? Loc["Today"] : $"{request.Day:dddd}, {request.Day.ToShortDateString()}";
+    }
+
+    // An unchanged field records the moment the dialog opened, which is never later than now.
+    DateTime? ChosenMoment(Request request, DateTime now) => _time == request.InitialTime ? request.Moment : HabitStatistics.GetChosenTime(request.Day, _time, now);
+
+    bool IsTimeValid(Request request, DateTime now) => !request.AskTime || ChosenMoment(request, now) is not null;
+
+    async Task Confirm()
+    {
+        if (_request is not Request request)
+            return;
+
+        DateTime now = DateTime.Now;
+
+        // The press can arrive before the page has drawn the change that made the time invalid.
+        if (!IsTimeValid(request, now))
+            return;
+
+        DateTime? chosen = request.AskTime ? ChosenMoment(request, now) : null;
+        double? quantity = request.AskQuantity ? _quantity : null;
+
+        // Closed before the first await, so a second press during a slow save finds nothing to record.
+        Close();
+
+        if (request.DataLocation != ClientState.DataLocation)
+            return;
+
+        if (request.Kind == Kind.StoppedTimer)
+        {
+            request.StoppedTime!.Quantity = _quantity;
+
+            await HabitService.UpdateQuantity(request.Habit!, request.StoppedTime);
+
+            await OnRecorded.InvokeAsync(request.Habit);
+
+            return;
+        }
+
+        if (ClientState.Habits?.GetValueOrDefault(request.HabitId) is not HabitModel habit || habit.IsDeleted)
+            return;
+
+        if (chosen is DateTime moment)
+            await HabitService.AddTimeDone(habit, moment, quantity);
+        else if (request.Kind == Kind.MarkAsDone)
+            await HabitService.MarkAsDone(habit, quantity);
+        else if (HabitStatistics.GetCompletionTime(request.Day, habit.PlannedTime, now) is DateTime completion)
+            await HabitService.AddTimeDone(habit, completion, quantity);
+        else
+            return;
+
+        await OnRecorded.InvokeAsync(habit);
+    }
+
+    void Cancel()
+    {
+        if (_request?.ShowCancel == true)
+            Close();
+    }
+
+    void Close()
+    {
+        _request = null;
+        _needsRestoreFocus = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_needsFocus && _request is Request request)
+        {
+            _needsFocus = false;
+
+            await JsInterop.TrapFocus(_dialogRef);
+
+            ElementReference? field = request.AskTime ? _timeInput?.Element : _quantityInput?.Element;
+
+            if (field is ElementReference element)
+                await JsInterop.FocusElement(element);
+        }
+        else if (_needsRestoreFocus)
+        {
+            _needsRestoreFocus = false;
+
+            await JsInterop.RestoreFocus();
+        }
+    }
+
+    void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Cancel();
+    }
+
+    // Moving the focus first commits what was typed, then OK is pressed.
+    async Task HandleInputKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await JsInterop.FocusAndClick(_okButtonRef);
+    }
+}

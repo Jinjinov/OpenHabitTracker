@@ -21,7 +21,9 @@ public class CalendarComponentStoreTests
     private HabitModel _habit = null!;
     private int _changes;
 
-    private async Task StartWith(DisplayMetric displayMetric = DisplayMetric.Repetitions, DayOfWeek firstDayOfWeek = DayOfWeek.Monday, int maxSmallCalendarDays = 0)
+    // Never by default, which records without asking, as every day cell did before the setting existed.
+    private async Task StartWith(DisplayMetric displayMetric = DisplayMetric.Repetitions, DayOfWeek firstDayOfWeek = DayOfWeek.Monday, int maxSmallCalendarDays = 0,
+        CompletionTimePrompt completionTimePrompt = CompletionTimePrompt.Never, TimeOnly? plannedTime = null, TimeOnly? duration = null)
     {
         _app = new AppTestContext();
 
@@ -29,9 +31,10 @@ public class CalendarComponentStoreTests
         {
             settings.FirstDayOfWeek = firstDayOfWeek;
             settings.MaxSmallCalendarDays = maxSmallCalendarDays;
+            settings.CompletionTimePrompt = completionTimePrompt;
         });
 
-        await clientState.AddUserData([new CategoryModel { Title = "Health", Habits = [new HabitModel { Title = "Run", DisplayMetric = displayMetric, TargetQuantity = 5, RepeatCount = 1, RepeatInterval = 1, RepeatPeriod = Period.Day }] }]);
+        await clientState.AddUserData([new CategoryModel { Title = "Health", Habits = [new HabitModel { Title = "Run", DisplayMetric = displayMetric, TargetQuantity = 5, RepeatCount = 1, RepeatInterval = 1, RepeatPeriod = Period.Day, PlannedTime = plannedTime, Duration = duration }] }]);
 
         await _app.Get<IHabitService>().Initialize();
 
@@ -379,7 +382,7 @@ public class CalendarComponentStoreTests
         DateTime day = WeekStart(FirstOfMonth(-1), DayOfWeek.Monday).AddDays(10);
         await CellOf(cut, day).ClickAsync(new MouseEventArgs());
         await Click(cut, "Increase");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         cut.Find("input[aria-label='Quantity']").Change("7.5");
         cut.Find("input[aria-label='From']").Change("13:00");
@@ -452,10 +455,10 @@ public class CalendarComponentStoreTests
 
         await Cells(cut)[0].ClickAsync(new MouseEventArgs());
 
-        Assert.That(cut.Find("#quantity-modal-input").GetAttribute("value"), Is.EqualTo("5"));
+        Assert.That(cut.Find("#completion-modal-quantity").GetAttribute("value"), Is.EqualTo("5"));
 
-        cut.Find("#quantity-modal-input").Change("3");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        cut.Find("#completion-modal-quantity").Change("3");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         await Assert.MultipleAsync(async () =>
         {
@@ -770,5 +773,324 @@ public class CalendarComponentStoreTests
         await Press(cut, "PageDown");
 
         Assert.That(Cells(cut).Select(DayOf), Is.EqualTo(Enumerable.Range(0, days).Select(x => Day(first.AddDays(x)))));
+    }
+
+    // The completion time setting, through the strip and through the + of the month.
+
+    private static bool IsAsking(IRenderedComponent<CalendarComponent> cut) => cut.FindAll("#completion-modal-time").Count == 1;
+
+    private static Task Ok(IRenderedComponent<CalendarComponent> cut) => cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+    private async Task<List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)>> Stored() =>
+        (await StoredTimes()).Select(x => (x.StartedAt, x.CompletedAt, x.Quantity)).ToList();
+
+    // A day of the previous month, selected under the month grid.
+    private static async Task<DateTime> SelectAPastDay(IRenderedComponent<CalendarComponent> cut)
+    {
+        await Click(cut, "Previous month");
+
+        DateTime day = WeekStart(FirstOfMonth(-1), DayOfWeek.Monday).AddDays(10);
+        await CellOf(cut, day).ClickAsync(new MouseEventArgs());
+
+        return day;
+    }
+
+    [TestCase(CompletionTimePrompt.Never, false)]
+    [TestCase(CompletionTimePrompt.PastDays, true)]
+    [TestCase(CompletionTimePrompt.Always, true)]
+    public async Task Strip_ClickAPastDay_AsksWhereTheSettingSaysAndStoresTheChosenTime(CompletionTimePrompt prompt, bool asks)
+    {
+        await StartWith(completionTimePrompt: prompt);
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+        DateTime day = DateTime.Today.AddDays(-6);
+
+        await Cells(cut)[0].ClickAsync(new MouseEventArgs());
+
+        Assert.That(IsAsking(cut), Is.EqualTo(asks));
+
+        DateTime expected = day.AddHours(12);
+
+        if (asks)
+        {
+            Assert.That(_changes, Is.Zero);
+
+            cut.Find("#completion-modal-time").Change("09:15");
+            await Ok(cut);
+
+            expected = day.AddHours(9).AddMinutes(15);
+        }
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.EqualTo(new[] { (expected, (DateTime?)expected, 5.0) }));
+            Assert.That(_changes, Is.EqualTo(1));
+            Assert.That(Cells(cut)[0].GetAttribute("aria-label"), Is.EqualTo($"{Day(day)} — 1 times done"));
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never, false)]
+    [TestCase(CompletionTimePrompt.PastDays, false)]
+    [TestCase(CompletionTimePrompt.Always, true)]
+    public async Task Strip_ClickToday_AsksOnlyWhenAlwaysAndStoresNow(CompletionTimePrompt prompt, bool asks)
+    {
+        await StartWith(completionTimePrompt: prompt);
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+
+        DateTime before = DateTime.Now;
+        await Cells(cut)[6].ClickAsync(new MouseEventArgs());
+
+        Assert.That(IsAsking(cut), Is.EqualTo(asks));
+
+        if (asks)
+            await Ok(cut);
+
+        DateTime after = DateTime.Now;
+
+        List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].CompletedAt, Is.InRange(before, after));
+            Assert.That(_changes, Is.EqualTo(1));
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never, false)]
+    [TestCase(CompletionTimePrompt.PastDays, true)]
+    [TestCase(CompletionTimePrompt.Always, true)]
+    public async Task Month_IncreaseOnAPastDay_AsksWhereTheSettingSaysAndShowsTheNewRow(CompletionTimePrompt prompt, bool asks)
+    {
+        await StartWith(completionTimePrompt: prompt);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth(displayTimeList: true);
+        DateTime day = await SelectAPastDay(cut);
+
+        await Click(cut, "Increase");
+
+        Assert.That(IsAsking(cut), Is.EqualTo(asks));
+
+        DateTime expected = day.AddHours(12);
+
+        if (asks)
+        {
+            cut.Find("#completion-modal-time").Change("07:05");
+            await Ok(cut);
+
+            expected = day.AddHours(7).AddMinutes(5);
+        }
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.EqualTo(new[] { (expected, (DateTime?)expected, 5.0) }));
+            Assert.That(cut.Find("div.mt-1 span").TextContent, Is.EqualTo("1"));
+            Assert.That(cut.FindAll("input[aria-label='From']").Select(x => x.GetAttribute("value")), Is.EqualTo(new[] { expected.ToString("HH:mm:ss") }));
+            Assert.That(CellOf(cut, day).GetAttribute("aria-label"), Is.EqualTo($"{Day(day)} — 1 times done"));
+            Assert.That(_changes, Is.EqualTo(1));
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never, false)]
+    [TestCase(CompletionTimePrompt.PastDays, false)]
+    [TestCase(CompletionTimePrompt.Always, true)]
+    public async Task Month_IncreaseToday_AsksOnlyWhenAlwaysAndStoresNow(CompletionTimePrompt prompt, bool asks)
+    {
+        await StartWith(completionTimePrompt: prompt);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth();
+
+        await CellOf(cut, DateTime.Today).ClickAsync(new MouseEventArgs());
+
+        DateTime before = DateTime.Now;
+        await Click(cut, "Increase");
+
+        Assert.That(IsAsking(cut), Is.EqualTo(asks));
+
+        if (asks)
+            await Ok(cut);
+
+        DateTime after = DateTime.Now;
+
+        Assert.That((await Stored()).Single().CompletedAt, Is.InRange(before, after));
+    }
+
+    [TestCase(CompletionTimePrompt.Never)]
+    [TestCase(CompletionTimePrompt.PastDays)]
+    [TestCase(CompletionTimePrompt.Always)]
+    public async Task Month_IncreaseOnAFutureDay_NeitherAsksNorStores(CompletionTimePrompt prompt)
+    {
+        await StartWith(DisplayMetric.Quantity, completionTimePrompt: prompt);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth();
+
+        await Click(cut, "Next month");
+        await Cells(cut)[20].ClickAsync(new MouseEventArgs());
+        await Click(cut, "Increase");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+            Assert.That(await Stored(), Is.Empty);
+            Assert.That(_changes, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task Strip_QuantityHabitOnPastDays_AsksForBothOnAPastDayAndForTheQuantityAloneToday()
+    {
+        await StartWith(DisplayMetric.Quantity, completionTimePrompt: CompletionTimePrompt.PastDays);
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+
+        await Cells(cut)[0].ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("#completion-modal-time"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("#completion-modal-quantity"), Has.Count.EqualTo(1));
+        });
+
+        await cut.Find("button[aria-label='Cancel']").ClickAsync(new MouseEventArgs());
+        await Cells(cut)[6].ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("#completion-modal-time"), Is.Empty);
+            Assert.That(cut.FindAll("#completion-modal-quantity"), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Strip_NeverWithAPlannedTime_StoresAPastDayAtThePlannedTimeAndTodayAtNow()
+    {
+        await StartWith(plannedTime: new TimeOnly(18, 0));
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+        DateTime day = DateTime.Today.AddDays(-6);
+
+        await Cells(cut)[0].ClickAsync(new MouseEventArgs());
+
+        DateTime before = DateTime.Now;
+        await Cells(cut)[6].ClickAsync(new MouseEventArgs());
+        DateTime after = DateTime.Now;
+
+        List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+            Assert.That(stored[0], Is.EqualTo((day.AddHours(18), (DateTime?)day.AddHours(18), 5.0)));
+            Assert.That(stored[1].CompletedAt, Is.InRange(before, after));
+            Assert.That(stored, Has.Count.EqualTo(2));
+        });
+    }
+
+    // The start is the duration before the completion, and never before the start of its day.
+    [Test]
+    public async Task Strip_NeverWithAPlannedTimeShorterThanTheDuration_StartsAtMidnight()
+    {
+        await StartWith(DisplayMetric.Time, plannedTime: new TimeOnly(0, 10), duration: new TimeOnly(0, 30));
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+        DateTime day = DateTime.Today.AddDays(-6);
+
+        await Cells(cut)[0].ClickAsync(new MouseEventArgs());
+
+        Assert.That(await Stored(), Is.EqualTo(new[] { (day, (DateTime?)day.AddMinutes(10), 5.0) }));
+    }
+
+    [Test]
+    public async Task Month_ChosenTimes_MoveTheLastTimeDoneOnlyForward()
+    {
+        await StartWith(completionTimePrompt: CompletionTimePrompt.Always);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth();
+        DateTime day = await SelectAPastDay(cut);
+
+        async Task<DateTime?> AddAt(string time)
+        {
+            await Click(cut, "Increase");
+            cut.Find("#completion-modal-time").Change(time);
+            await Ok(cut);
+
+            return (await _app.Store.GetHabit(_habit.Id))!.LastTimeDoneAt;
+        }
+
+        DateTime? first = await AddAt("10:00");
+        DateTime? earlier = await AddAt("08:00");
+        DateTime? later = await AddAt("11:00");
+
+        Assert.That(new[] { first, earlier, later }, Is.EqualTo(new DateTime?[] { day.AddHours(10), day.AddHours(10), day.AddHours(11) }));
+    }
+
+    // The rows of a list can give this calendar another habit while the dialog is open.
+    [Test]
+    public async Task Strip_HabitChangedWhileTheDialogIsOpen_StoresOnTheHabitItWasOpenedFor()
+    {
+        await StartWith(completionTimePrompt: CompletionTimePrompt.Always);
+
+        await _app.ClientState.AddUserData([new CategoryModel { Title = "Home", Habits = [new HabitModel { Title = "Read", RepeatCount = 1, RepeatInterval = 1, RepeatPeriod = Period.Day }] }]);
+        HabitModel other = _app.ClientState.Habits!.Values.Single(x => x.Title == "Read");
+
+        IRenderedComponent<CalendarComponent> cut = RenderStrip();
+
+        await Cells(cut)[0].ClickAsync(new MouseEventArgs());
+
+        cut.Render(parameters => parameters.Add(p => p.Habit, other));
+
+        await Ok(cut);
+
+        DateTime expected = DateTime.Today.AddDays(-6).AddHours(12);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.EqualTo(new[] { (expected, (DateTime?)expected, 5.0) }));
+            Assert.That(await _app.Store.GetTimes(other.Id), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Month_CancelledDialog_LeavesTheCellAndTheCountAsTheyWere()
+    {
+        await StartWith(completionTimePrompt: CompletionTimePrompt.Always);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth();
+        DateTime day = await SelectAPastDay(cut);
+
+        await Click(cut, "Increase");
+        await cut.Find("button[aria-label='Cancel']").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Stored(), Is.Empty);
+            Assert.That(cut.Find("div.mt-1 span").TextContent, Is.EqualTo("0"));
+            Assert.That(CellOf(cut, day).GetAttribute("aria-label"), Is.EqualTo($"{Day(day)} — 0 times done"));
+            Assert.That(_changes, Is.Zero);
+        });
+    }
+
+    // The list keeps the order the completions were added in, and - takes back the last one added.
+    [Test]
+    public async Task Month_ATimeChosenOutOfOrder_IsListedLastAndDecreaseRemovesIt()
+    {
+        await StartWith(completionTimePrompt: CompletionTimePrompt.Always);
+
+        IRenderedComponent<CalendarComponent> cut = RenderMonth(displayTimeList: true);
+        DateTime day = await SelectAPastDay(cut);
+
+        foreach (string time in new[] { "22:00", "09:15" })
+        {
+            await Click(cut, "Increase");
+            cut.Find("#completion-modal-time").Change(time);
+            await Ok(cut);
+        }
+
+        Assert.That(cut.FindAll("input[aria-label='From']").Select(x => x.GetAttribute("value")), Is.EqualTo(new[] { "22:00:00", "09:15:00" }));
+
+        await Click(cut, "Decrease");
+
+        Assert.That(await Stored(), Is.EqualTo(new[] { (day.AddHours(22), (DateTime?)day.AddHours(22), 5.0) }));
     }
 }

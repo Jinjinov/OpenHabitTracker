@@ -59,12 +59,12 @@ public class BackButtonTests : AndroidTest
     public void OpenModal_Back_LeavesTheModalOpen()
     {
         StartFresh();
-        OpenQuantityModal();
+        OpenCompletionModal();
 
         PressBack();
         SwitchToWebView();
 
-        Assert.That(WaitUntil(() => !IsShown("#quantity-modal"), TimeSpan.FromSeconds(5)), Is.False, "Back closed the modal");
+        Assert.That(WaitUntil(() => !IsShown("#completion-modal"), TimeSpan.FromSeconds(5)), Is.False, "Back closed the modal");
     }
 
     // The app starts on the notes page; tapping its nav link there would add a history entry of its own.
@@ -77,7 +77,7 @@ public class BackButtonTests : AndroidTest
     }
 
     // A Quantity habit's small calendar asks for the quantity in a modal.
-    private void OpenQuantityModal()
+    private void OpenCompletionModal()
     {
         OpenPage(HabitsPage);
         AddItem("Quantity habit");
@@ -88,7 +88,7 @@ public class BackButtonTests : AndroidTest
         WaitForElement("[data-habits-step-11]").Click();
 
         WaitForElement("[data-habits-step-6] button[role='gridcell'].border-primary-subtle").Click();
-        WaitForElement("#quantity-modal");
+        WaitForElement("#completion-modal");
     }
 
     // Leaves the native context active: Back can leave the app, and the WebView with it.

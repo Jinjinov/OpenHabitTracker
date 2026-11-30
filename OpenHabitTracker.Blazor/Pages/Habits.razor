@@ -279,7 +279,7 @@
     </div>
 }
 
-<QuantityModalComponent IsVisible="_showQuantityModal" ShowCancel="true" InitialQuantity="_pendingQuantityHabit?.TargetQuantity ?? 1" OnOK="OnModalConfirm" OnCancel="CancelQuantityModal" />
+<CompletionModalComponent @ref="_completion" OnRecorded="OnHabitChanged" />
 
 @code {
     TourStep[] tourSteps;
@@ -372,8 +372,7 @@
     bool _prevShowHabitComponent;
     long _lastSelectedId;
     bool _pageStateChanged;
-    bool _showQuantityModal;
-    HabitModel? _pendingQuantityHabit;
+    CompletionModalComponent _completion = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -520,34 +519,7 @@
 
     async Task OnMarkAsDone(HabitModel habit)
     {
-        if (habit.DisplayMetric == DisplayMetric.Quantity)
-        {
-            _pendingQuantityHabit = habit;
-            _showQuantityModal = true;
-        }
-        else
-        {
-            await HabitService.MarkAsDone(habit);
-            _pageStateChanged = !_pageStateChanged;
-        }
-    }
-
-    async Task OnModalConfirm(double quantity)
-    {
-        if (_pendingQuantityHabit is not null)
-        {
-            await HabitService.MarkAsDone(_pendingQuantityHabit, quantity);
-            _pendingQuantityHabit = null;
-            _pageStateChanged = !_pageStateChanged;
-        }
-
-        _showQuantityModal = false;
-    }
-
-    void CancelQuantityModal()
-    {
-        _pendingQuantityHabit = null;
-        _showQuantityModal = false;
+        await _completion.MarkAsDone(habit);
     }
 
     IEnumerable<(CategoryModel? Category, IEnumerable<HabitModel> Habits)> GetHabitGroups()

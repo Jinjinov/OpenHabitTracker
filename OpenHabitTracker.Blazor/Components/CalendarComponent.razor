@@ -116,7 +116,7 @@
     }
 }
 
-<QuantityModalComponent IsVisible="_showQuantityModal" ShowCancel="true" InitialQuantity="Habit!.TargetQuantity" OnOK="ConfirmQuantity" OnCancel="CancelQuantity" />
+<CompletionModalComponent @ref="_completion" OnRecorded="OnRecorded" />
 
 @code {
     [EditorRequired]
@@ -230,8 +230,7 @@
     DateTime? selectedDateTime;
     List<TimeModel>? selectedTimeList;
 
-    bool _showQuantityModal = false;
-    DateTime _pendingQuantityDateTime;
+    CompletionModalComponent _completion = null!;
 
     async Task RemoveFromSelectedDay()
     {
@@ -240,20 +239,16 @@
 
     async Task AddToSelectedDay()
     {
-        if (Habit!.DisplayMetric == DisplayMetric.Quantity)
-        {
-            if (selectedDateTime!.Value > DateTime.Now)
-                return;
-            _pendingQuantityDateTime = selectedDateTime!.Value;
-            _showQuantityModal = true;
-        }
-        else
-        {
-            await AddTimeDone(selectedDateTime!.Value);
+        await _completion.Record(Habit!, selectedDateTime!.Value);
+    }
 
-            if (selectedTimeList is null)
-                Habit!.TimesDoneByDay!.TryGetValue(selectedDateTime!.Value, out selectedTimeList);
-        }
+    // A day without completions had no list, and the time list shows the new one.
+    async Task OnRecorded(HabitModel habit)
+    {
+        if (selectedTimeList is null && selectedDateTime.HasValue)
+            Habit!.TimesDoneByDay!.TryGetValue(selectedDateTime.Value, out selectedTimeList);
+
+        await HabitChanged.InvokeAsync(habit);
     }
 
     async Task HandleGridKeyDown(KeyboardEventArgs e)
@@ -406,33 +401,8 @@
         }
         else
         {
-            if (Habit!.DisplayMetric == DisplayMetric.Quantity)
-            {
-                if (dateTime > DateTime.Now)
-                    return;
-                _pendingQuantityDateTime = dateTime;
-                _showQuantityModal = true;
-            }
-            else
-            {
-                await AddTimeDone(dateTime);
-            }
+            await _completion.Record(Habit!, dateTime);
         }
-    }
-
-    async Task AddTimeDone(DateTime dateTime)
-    {
-        if (dateTime > DateTime.Now)
-            return;
-
-        if (dateTime.Date == DateTime.Today)
-            dateTime = DateTime.Now;
-        else if (dateTime.TimeOfDay == TimeSpan.Zero)
-            dateTime = dateTime.AddHours(12);
-
-        await HabitService.AddTimeDone(Habit!, dateTime);
-
-        await HabitChanged.InvokeAsync(Habit);
     }
 
     async Task RemoveTimeDone(List<TimeModel>? timeList)
@@ -450,28 +420,6 @@
         await HabitService.RemoveTimeDone(Habit!, time);
 
         await HabitChanged.InvokeAsync(Habit);
-    }
-
-    async Task ConfirmQuantity(double quantity)
-    {
-        _showQuantityModal = false;
-
-        DateTime dateTime = _pendingQuantityDateTime;
-        if (dateTime.Date == DateTime.Today)
-            dateTime = DateTime.Now;
-        else if (dateTime.TimeOfDay == TimeSpan.Zero)
-            dateTime = dateTime.AddHours(12);
-
-        await HabitService.AddTimeDone(Habit!, dateTime, quantity);
-        await HabitChanged.InvokeAsync(Habit);
-
-        if (selectedTimeList is null && selectedDateTime.HasValue)
-            Habit!.TimesDoneByDay!.TryGetValue(selectedDateTime.Value, out selectedTimeList);
-    }
-
-    void CancelQuantity()
-    {
-        _showQuantityModal = false;
     }
 
     async Task UpdateQuantity(TimeModel time, double quantity)

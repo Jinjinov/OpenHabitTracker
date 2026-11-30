@@ -14,7 +14,7 @@ public interface IJsInterop
     ValueTask FocusElementById(string id);
     ValueTask FocusAndClick(ElementReference element);
     ValueTask BlurActiveElement();
-    ValueTask TrapFocus(string id);
+    ValueTask TrapFocus(ElementReference element);
     ValueTask SaveFocus();
     ValueTask RestoreFocus();
     ValueTask SetElementProperty(ElementReference element, string property, object value);

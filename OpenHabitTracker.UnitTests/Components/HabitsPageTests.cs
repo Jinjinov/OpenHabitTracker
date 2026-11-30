@@ -131,15 +131,15 @@ public class HabitsPageTests
 
         await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
 
-        Assert.That(cut.Find("#quantity-modal-input").GetAttribute("value"), Is.EqualTo("2"));
+        Assert.That(cut.Find("#completion-modal-quantity").GetAttribute("value"), Is.EqualTo("2"));
 
-        cut.Find("#quantity-modal-input").Change("1.5");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        cut.Find("#completion-modal-quantity").Change("1.5");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         await Assert.MultipleAsync(async () =>
         {
             Assert.That((await _app.Store.GetTimes(waterId)).Single().Quantity, Is.EqualTo(1.5));
-            Assert.That(cut.FindAll("#quantity-modal"), Is.Empty);
+            Assert.That(cut.FindAll("#completion-modal"), Is.Empty);
         });
     }
 
@@ -159,7 +159,125 @@ public class HabitsPageTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(await _app.Store.GetTimes(waterId), Is.Empty);
-            Assert.That(cut.FindAll("#quantity-modal"), Is.Empty);
+            Assert.That(cut.FindAll("#completion-modal"), Is.Empty);
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never)]
+    [TestCase(CompletionTimePrompt.PastDays)]
+    public async Task MarkAsDone_NeverOrPastDays_StoresNowWithoutAsking(CompletionTimePrompt prompt)
+    {
+        await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = prompt; }, Daily("Run", 2));
+        long runId = IdOf("Run");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        DateTime before = DateTime.Now;
+        await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
+        DateTime after = DateTime.Now;
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+            Assert.That((await _app.Store.GetTimes(runId)).Single().CompletedAt, Is.InRange(before, after));
+        });
+    }
+
+    [Test]
+    public async Task MarkAsDone_Always_AsksAndStoresTheChosenTimeOfToday()
+    {
+        await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = CompletionTimePrompt.Always; }, Daily("Run", 2));
+        long runId = IdOf("Run");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
+
+        Assert.That(cut.Find("#completion-modal-title").TextContent, Is.EqualTo("Today"));
+
+        cut.Find("#completion-modal-time").Change("00:00");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await _app.Store.GetTimes(runId)).Select(x => (x.StartedAt, x.CompletedAt)), Is.EqualTo(new[] { (DateTime.Today, (DateTime?)DateTime.Today) }));
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task MarkAsDone_AlwaysCancelled_StoresNothing()
+    {
+        await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = CompletionTimePrompt.Always; }, Daily("Run", 2));
+        long runId = IdOf("Run");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
+        await cut.Find("button[aria-label='Cancel']").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await _app.Store.GetTimes(runId), Is.Empty);
+            Assert.That(Text(Badge(cut, "Run")), Is.EqualTo("2 d (200%)"));
+        });
+    }
+
+    // A timer started in the detail and left running ends at now, with the timer's own start.
+    [TestCase(DisplayMetric.Repetitions)]
+    [TestCase(DisplayMetric.Quantity)]
+    public async Task MarkAsDone_AlwaysWithARunningEntry_CompletesItWithoutAskingForATime(DisplayMetric metric)
+    {
+        HabitModel run = Daily("Run", 2);
+        run.DisplayMetric = metric;
+        await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = CompletionTimePrompt.Always; }, run);
+        long runId = IdOf("Run");
+
+        await _app.Get<IHabitService>().Start(_app.ClientState.Habits![runId]);
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
+
+        Assert.That(cut.FindAll("#completion-modal-time"), Is.Empty);
+
+        if (metric == DisplayMetric.Quantity)
+        {
+            cut.Find("#completion-modal-quantity").Change("3");
+            await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+        }
+
+        IReadOnlyList<TimeEntity> stored = await _app.Store.GetTimes(runId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored, Has.Count.EqualTo(1));
+            Assert.That(stored[0].CompletedAt, Is.Not.Null);
+            Assert.That(stored[0].Quantity, Is.EqualTo(metric == DisplayMetric.Quantity ? 3.0 : 1.0));
+        });
+    }
+
+    // The sort puts the done habit last, so the row the button was in now holds another habit.
+    [Test]
+    public async Task MarkAsDone_TheRowMovesAfterOk_TheCompletionIsStoredOnItsHabitAlone()
+    {
+        await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = CompletionTimePrompt.Always; }, Daily("Overdue", 2), Daily("Fresh", 0.5));
+        long overdueId = IdOf("Overdue");
+        long freshId = IdOf("Fresh");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        Assert.That(Titles(cut), Is.EqualTo(new[] { "Overdue", "Fresh" }));
+
+        await cut.FindAll("[data-habits-step-4]")[0].ClickAsync(new MouseEventArgs());
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Fresh", "Overdue" }));
+            Assert.That(await _app.Store.GetTimes(overdueId), Has.Count.EqualTo(1));
+            Assert.That(await _app.Store.GetTimes(freshId), Is.Empty);
+            Assert.That(Text(Badge(cut, "Overdue")), Is.EqualTo("0 m (0%)"));
         });
     }
 

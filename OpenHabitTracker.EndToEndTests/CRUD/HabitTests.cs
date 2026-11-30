@@ -570,9 +570,14 @@ public class HabitTests : BaseTest
     }
 
     // Two clicks that overlap each other's save must both be recorded, and no error may reach the page.
+    // A new install asks for the time of a past day, so the clicks record without asking only with never.
     [Test]
     public async Task SmallCalendar_DoubleClickOnADay_RecordsTwoCompletions()
     {
+        await OpenSidebarAsync("bi-gear");
+        await Page.Locator("[data-settings-step-25] select").SelectOptionAsync("Never");
+        await CloseSidebarAsync();
+
         await AddItemAsync("Double Click Habit");
 
         ILocator cells = Page.Locator("[data-habits-step-6]").First.Locator("button[role='gridcell']");

@@ -319,10 +319,10 @@ public class HabitComponentStoreTests
 
         await Click(cut, "Mark as done");
 
-        Assert.That(cut.Find("#quantity-modal-input").GetAttribute("value"), Is.EqualTo("5"));
+        Assert.That(cut.Find("#completion-modal-quantity").GetAttribute("value"), Is.EqualTo("5"));
 
-        cut.Find("#quantity-modal-input").Change("8");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        cut.Find("#completion-modal-quantity").Change("8");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         await Assert.MultipleAsync(async () =>
         {
@@ -345,6 +345,92 @@ public class HabitComponentStoreTests
         {
             Assert.That(await StoredTimes(), Is.Empty);
             Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task MarkAsDone_Always_AsksAndStoresTheChosenTimeAndRepaintsTheList()
+    {
+        await StartWith(settings => settings.CompletionTimePrompt = CompletionTimePrompt.Always);
+
+        int changes = 0;
+        IRenderedComponent<HabitComponent> cut = _app.Ctx.Render<HabitComponent>(parameters => parameters
+            .Add(p => p.Habit, _habit)
+            .Add(p => p.HabitChanged, (HabitModel? _) => changes++));
+
+        await Click(cut, "Mark as done");
+
+        Assert.That(cut.Find("#completion-modal-title").TextContent, Is.EqualTo("Today"));
+
+        cut.Find("#completion-modal-time").Change("00:00");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await StoredTimes()).Select(x => (x.StartedAt, x.CompletedAt)), Is.EqualTo(new[] { (DateTime.Today, (DateTime?)DateTime.Today) }));
+            Assert.That((await Stored()).LastTimeDoneAt, Is.EqualTo(DateTime.Today));
+            Assert.That(changes, Is.EqualTo(1));
+        });
+    }
+
+    [TestCase(CompletionTimePrompt.Never)]
+    [TestCase(CompletionTimePrompt.PastDays)]
+    public async Task MarkAsDone_NeverOrPastDays_StoresNowWithoutAsking(CompletionTimePrompt prompt)
+    {
+        await StartWith(settings => settings.CompletionTimePrompt = prompt);
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        DateTime before = DateTime.Now;
+        await Click(cut, "Mark as done");
+        DateTime after = DateTime.Now;
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+            Assert.That((await StoredTimes()).Single().CompletedAt, Is.InRange(before, after));
+        });
+    }
+
+    // The timer recorded its own start and end, so no time is asked for, and the quantity cannot be cancelled.
+    [TestCase("Stop")]
+    [TestCase("Mark as done")]
+    public async Task Timer_StoppedWithAlways_AsksForTheQuantityAloneWithoutCancel(string button)
+    {
+        await StartWith(settings => settings.CompletionTimePrompt = CompletionTimePrompt.Always, x => x.DisplayMetric = DisplayMetric.Quantity);
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        await Click(cut, button);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("#completion-modal-time"), Is.Empty);
+            Assert.That(cut.FindAll("[role='dialog'] button[aria-label='Cancel']"), Is.Empty);
+            Assert.That(cut.Find("#completion-modal-title").TextContent, Is.EqualTo("Quantity"));
+        });
+
+        cut.Find("#completion-modal-quantity").Change("6");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+        Assert.That((await StoredTimes()).Select(x => (x.CompletedAt is not null, x.Quantity)), Is.EqualTo(new[] { (true, 6.0) }));
+    }
+
+    [Test]
+    public async Task Timer_StoppedWithAlways_RepetitionsHabitAsksNothing()
+    {
+        await StartWith(settings => settings.CompletionTimePrompt = CompletionTimePrompt.Always);
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        await Click(cut, "Stop");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
+            Assert.That((await StoredTimes()).Count(x => x.CompletedAt is not null), Is.EqualTo(1));
         });
     }
 
@@ -525,8 +611,8 @@ public class HabitComponentStoreTests
 
         Assert.That(cut.FindAll("[role='dialog'] button[aria-label='Cancel']"), Is.Empty);
 
-        cut.Find("#quantity-modal-input").Change("4");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        cut.Find("#completion-modal-quantity").Change("4");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         Assert.That((await StoredTimes()).Select(x => (x.CompletedAt is not null, x.Quantity)), Is.EqualTo(new[] { (true, 4.0) }));
     }

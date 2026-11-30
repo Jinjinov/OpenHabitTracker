@@ -120,8 +120,8 @@ public class HabitComponentTests
 
         await cut.WaitForElement("button[aria-label='Stop']").ClickAsync(new MouseEventArgs());
 
-        cut.WaitForElement("#quantity-modal-input").Change("7");
-        await cut.Find("#quantity-modal-ok").ClickAsync(new MouseEventArgs());
+        cut.WaitForElement("#completion-modal-quantity").Change("7");
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
 
         await _habitService.Received(1).UpdateQuantity(_habit, running);
         Assert.That(running.Quantity, Is.EqualTo(7));

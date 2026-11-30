@@ -236,7 +236,7 @@
     }
 </div>
 
-<QuantityModalComponent IsVisible="_showQuantityModal" ShowCancel="!_isTimerStopModal" InitialQuantity="Habit.TargetQuantity" OnOK="OnModalConfirm" OnCancel="CancelQuantityModal" />
+<CompletionModalComponent @ref="_completion" OnRecorded="OnHabitChanged" />
 <div class="input-group">
     <button class="btn btn-primary flex-grow-1" @onclick="async () => await CloseSelected.InvokeAsync()" data-habits-step-11>@Loc["Close"]</button>
 </div>
@@ -274,10 +274,8 @@
     TimeSpan _elapsedTime;
     TimeSpan _previouslyElapsedTime;
     bool _isPaused;
-    bool _showQuantityModal;
-    bool _isTimerStopModal;
-    TimeModel? _stoppedTime;
     int _repeatInputsVersion;
+    CompletionModalComponent _completion = null!;
 
     async Task OnHabitChanged()
     {
@@ -371,16 +369,13 @@
         await HabitService.MarkAsDone(Habit);
 
         // MarkAsDone completes the running entry, or appends a new completion when there is none
-        _stoppedTime = running ?? Habit.TimesDone!.Last();
+        TimeModel stoppedTime = running ?? Habit.TimesDone!.Last();
 
         _timer.Dispose();
         _timer = null;
 
         if (Habit.DisplayMetric == DisplayMetric.Quantity)
-        {
-            _isTimerStopModal = true;
-            _showQuantityModal = true;
-        }
+            await _completion.AskQuantity(Habit, stoppedTime);
     }
 
     public void Dispose()
@@ -496,15 +491,7 @@
             return;
         }
 
-        if (Habit.DisplayMetric == DisplayMetric.Quantity)
-        {
-            _isTimerStopModal = false;
-            _showQuantityModal = true;
-        }
-        else
-        {
-            await HabitService.MarkAsDone(Habit);
-        }
+        await _completion.MarkAsDone(Habit);
     }
 
     async Task SaveDisplayMetric(HabitModel habit, DisplayMetric displayMetric)
@@ -519,29 +506,6 @@
         habit.TargetQuantity = targetQuantity;
 
         await HabitService.UpdateHabit();
-    }
-
-    async Task OnModalConfirm(double quantity)
-    {
-        if (_isTimerStopModal)
-        {
-            if (_stoppedTime is not null)
-            {
-                _stoppedTime.Quantity = quantity;
-                await HabitService.UpdateQuantity(Habit, _stoppedTime);
-            }
-        }
-        else
-        {
-            await HabitService.MarkAsDone(Habit, quantity);
-        }
-
-        _showQuantityModal = false;
-    }
-
-    void CancelQuantityModal()
-    {
-        _showQuantityModal = false;
     }
 
     string StreakUnit(int count) => Loc[HabitStatistics.GetStreakUnitKey(Habit.RepeatPeriod, count)];
