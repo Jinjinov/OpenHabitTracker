@@ -207,6 +207,7 @@ Categories:
     RepeatMonthDays: 0
     RepeatMonthWeeks: None
     RepeatMonths: None
+    PlannedTime:
     TimesDone:
     - StartedAt: 2026-02-23T09:35:34.7765948
       CompletedAt: 2026-02-23T09:35:34.7765948
@@ -257,6 +258,7 @@ Categories:
     RepeatMonthDays: 0
     RepeatMonthWeeks: None
     RepeatMonths: None
+    PlannedTime: 07:00:00
     TimesDone:
     - StartedAt: 2026-02-22T09:35:34.7765948
       CompletedAt: 2026-02-22T09:35:34.7765948
@@ -316,6 +318,7 @@ Categories:
     RepeatMonthDays: 0
     RepeatMonthWeeks: None
     RepeatMonths: None
+    PlannedTime: 18:00:00
     TimesDone:
     - StartedAt: 2026-02-23T09:35:34.7765948
       CompletedAt: 2026-02-23T09:35:34.7765948

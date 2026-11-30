@@ -264,6 +264,23 @@ public class UserDataMergeTests
         Assert.That(merge.Found, Is.EqualTo(new ImportCounts(Categories: 5, Notes: 6, Tasks: 3, Habits: 3, Items: merge.Found.Items, Completions: merge.Found.Completions)));
     }
 
+    // The example backups give two habits a time of day and leave the third without one.
+    [TestCase("example.json")]
+    [TestCase("example.yaml")]
+    public async Task ReadBackup_Example_BringsEachHabitsTime(string file)
+    {
+        UserImportExportData data = await ReadBackup(file);
+
+        Dictionary<string, TimeOnly?> times = data.Categories.SelectMany(category => category.Habits ?? []).ToDictionary(habit => habit.Title, habit => habit.PlannedTime);
+
+        Assert.That(times, Is.EqualTo(new Dictionary<string, TimeOnly?>
+        {
+            ["Daily Code Review"] = null,
+            ["Morning Meditation"] = new TimeOnly(7, 0),
+            ["Daily Exercise Routine"] = new TimeOnly(18, 0)
+        }));
+    }
+
     private static async Task<UserImportExportData> ReadBackup(string file)
     {
         IDataAccess dataAccess = Substitute.For<IDataAccess>();

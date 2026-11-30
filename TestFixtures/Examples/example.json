@@ -162,6 +162,7 @@
           "RepeatMonthDays": 0,
           "RepeatMonthWeeks": 0,
           "RepeatMonths": 0,
+          "PlannedTime": null,
           "TimesDone": [
             {
               "StartedAt": "2026-02-23T09:35:34.7765948",
@@ -236,6 +237,7 @@
           "RepeatMonthDays": 0,
           "RepeatMonthWeeks": 0,
           "RepeatMonths": 0,
+          "PlannedTime": "07:00:00",
           "TimesDone": [
             {
               "StartedAt": "2026-02-22T09:35:34.7765948",
@@ -318,6 +320,7 @@
           "RepeatMonthDays": 0,
           "RepeatMonthWeeks": 0,
           "RepeatMonths": 0,
+          "PlannedTime": "18:00:00",
           "TimesDone": [
             {
               "StartedAt": "2026-02-23T09:35:34.7765948",
