@@ -101,6 +101,92 @@ public class NativeInputTests : AndroidTest
         Assert.That(SelectedText("[data-notes-step-9] select"), Is.EqualTo("Picked category"), "The note did not keep the category");
     }
 
+    // A new install asks for the time of a past day; the time picked in Android's clock dialog, opened from the dialog's field,
+    // is the time the completion is stored at, which the detail's time list shows.
+    // On a phone the habit row's small calendar has room for today alone, so the past day is one of the detail's month.
+    [Test]
+    public void CompletionTime_PickedInTheSystemClockDialogForAPastDay_IsStored()
+    {
+        OpenNewHabit("Past habit");
+
+        RunScript("document.querySelector(\"#habit-component [data-habits-step-13] button[aria-label='Previous month']\").click();");
+        IncreaseOn(WaitForElement("#habit-component [data-habits-step-13] [role='row']:nth-child(3) button[role='gridcell']"));
+
+        PickTime(WaitForElement("#completion-modal-time"), hour: "9", minute: "30", pm: false);
+
+        Assert.That(ConfirmAndReadTheTimeList("09:30"), Is.EqualTo(new[] { "09:30" }));
+    }
+
+    // On today the field has a max of the minute the dialog opened; the clock dialog still opens, and an earlier time picked in it is stored.
+    [Test]
+    public void CompletionTime_PickedInTheSystemClockDialogForTodayUnderAMax_IsStored()
+    {
+        OpenNewHabit("Today habit");
+
+        OpenSidebar("bi-gear");
+        SetChangedValue(WaitForElement("[data-settings-step-25] select"), "Always");
+        WaitForElement("#closeSidebar").Click();
+
+        IncreaseOn(WaitForElement("#habit-component [data-habits-step-13] button[role='gridcell'].border-primary-subtle"));
+
+        IWebElement time = WaitForElement("#completion-modal-time");
+        Assert.That(time.GetDomAttribute("max"), Is.Not.Null.And.Not.Empty, "The field of today has no max");
+
+        // 12:00 AM is midnight, which is never later than now
+        PickTime(time, hour: "12", minute: "0", pm: false);
+
+        Assert.That(ConfirmAndReadTheTimeList("00:00"), Is.EqualTo(new[] { "00:00" }));
+    }
+
+    // Adds a habit and opens its detail, whose month opens on today's.
+    private void OpenNewHabit(string title)
+    {
+        ClearApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenPage(HabitsPage);
+        AddItem(title);
+
+        Row(HabitRows, title)!.Click();
+        WaitForElement("#habit-component [data-habits-step-13] button[role='gridcell']");
+    }
+
+    // Selects the day in the detail's month and presses the + under it, which asks for the time.
+    private void IncreaseOn(IWebElement day)
+    {
+        RunScript("arguments[0].click();", day);
+        WaitForElement("#habit-component button[aria-label='Increase']").Click();
+    }
+
+    // Taps the field natively, which opens Android's clock dialog, and picks the time on its dial.
+    // The dial's numbers are found by their digits, which do not change with the system language. Leaves the native context active.
+    private void PickTime(IWebElement field, string hour, string minute, bool pm)
+    {
+        TapNatively(field);
+
+        WaitForNativeElement(By.Id("android:id/timePicker"));
+        DialNumber(hour).Click();
+        DialNumber(minute).Click();
+        Driver.FindElement(By.Id(pm ? "android:id/pm_label" : "android:id/am_label")).Click();
+        Driver.FindElement(By.Id("android:id/button1")).Click();
+    }
+
+    // Checks the field took the picked time, presses OK, and returns the start of each completion the day's time list shows.
+    private string[] ConfirmAndReadTheTimeList(string picked)
+    {
+        SwitchToWebView();
+        Assert.That(WaitUntil(() => WaitForElement("#completion-modal-time").GetDomProperty("value") == picked, DefaultTimeout), Is.True,
+            $"The field shows {WaitForElement("#completion-modal-time").GetDomProperty("value")}");
+
+        WaitForElement("#completion-modal-ok").Click();
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector("[role='dialog']")).Count == 0, DefaultTimeout), Is.True, "The dialog stayed open");
+
+        WaitForElement("#habit-component input[aria-label='From']");
+
+        return [.. Driver.FindElements(By.CssSelector("#habit-component input[aria-label='From']")).Select(input => input.GetDomProperty("value") ?? "")];
+    }
+
     private string? SelectedText(string select)
     {
         return RunScript("const s = document.querySelector(arguments[0]); return s.options[s.selectedIndex].text;", select) as string;

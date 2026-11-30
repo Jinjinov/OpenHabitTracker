@@ -67,6 +67,34 @@ public class BackButtonTests : AndroidTest
         Assert.That(WaitUntil(() => !IsShown("#completion-modal"), TimeSpan.FromSeconds(5)), Is.False, "Back closed the modal");
     }
 
+    // With the setting on always, today's cell in the habit row asks for the time. The time field opens no soft keyboard
+    // for Back to close first, so Back walks the history: to the habit's detail, which takes the row's place, and the dialog with it.
+    // Nothing is stored.
+    [Test]
+    public void OpenCompletionTimeDialog_Back_GoesBackToTheDetailAndStoresNothing()
+    {
+        StartFresh();
+
+        OpenSidebar("bi-gear");
+        SetChangedValue(WaitForElement("[data-settings-step-25] select"), "Always");
+        WaitForElement("#closeSidebar").Click();
+
+        // The same history as the quantity dialog's test: the detail opened and closed before the dialog opens.
+        OpenPage(HabitsPage);
+        AddItem("Today habit");
+        Row(HabitRows, "Today habit")!.Click();
+        WaitForElement("[data-habits-step-11]").Click();
+
+        WaitForElement("[data-habits-step-6] button[role='gridcell'].border-primary-subtle").Click();
+        WaitForElement("#completion-modal-time");
+
+        PressBack();
+        SwitchToWebView();
+
+        Assert.That(WaitUntil(() => Path().StartsWith("/habits/") && IsShown("#habit-component") && !IsShown("#completion-modal"), DefaultTimeout), Is.True, $"Back went to {Path()}");
+        Assert.That(WaitForElement("#habit-component [data-habits-step-13] button[role='gridcell'].border-primary-subtle").GetDomAttribute("aria-label"), Does.EndWith(" 0 times done"));
+    }
+
     // The app starts on the notes page; tapping its nav link there would add a history entry of its own.
     private void StartFresh()
     {
