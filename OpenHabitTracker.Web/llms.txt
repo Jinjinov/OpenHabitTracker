@@ -42,6 +42,7 @@ Tasks have a planned date and time, a duration, a checklist and a timer.
 Habits have a repeat rule, a display metric of repetitions, time or quantity, a checklist, a timer,
 a calendar and full completion history.
 Categories group all three and carry a completion rule of all or any.
+Templates of ready-made habits and tasks with checklists can be picked from and added.
 
 Notifications are a daily summary at a time you choose, naming the tasks that are due and the
 habits past a percentage of their interval you set, plus a reminder a set time before the planned time
