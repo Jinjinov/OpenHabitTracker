@@ -69,7 +69,8 @@ public class NotificationTests : MacCatalystTest
     }
 
     // A save changes only the requests that change, so a reminder in Notification Center is not taken out of it.
-    // The other habit is added first and done from today's cell of its own row, the first one below its title.
+    // The other habit is added first and done from today's cell of its own row, the first one from its title down:
+    // beside the title in a wide window, below it in a narrow one.
     [Test]
     public void HabitReminder_InNotificationCenterWhenAnotherHabitIsDone_StaysThere()
     {
@@ -95,28 +96,53 @@ public class NotificationTests : MacCatalystTest
         Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = NotificationCenter });
         Assert.That(WaitUntil(() => Driver.FindElements(banner).Count > 0, TimeSpan.FromMinutes(4)), Is.True, "The reminder never arrived");
 
-        Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
+        Assert.That(InNotificationCenter(title), Is.True, "The reminder is not in Notification Center");
 
+        // A day cell is a group in the accessibility tree, or a button.
         string today = $"{DateTime.Today.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"))} \u2014";
         WaitForNativeElement(Labelled(ButtonType, Another));
         System.Drawing.Rectangle anotherTitle = Driver.FindElement(Labelled(ButtonType, Another)).Rect;
-        AppiumElement todayCell = Driver.FindElements(MobileBy.IosNSPredicate($"elementType == {ButtonType} AND label BEGINSWITH '{today}'"))
-            .Where(cell => cell.Rect.Top > anotherTitle.Bottom)
+        AppiumElement todayCell = Driver.FindElements(MobileBy.IosNSPredicate($"elementType IN {{3, {ButtonType}}} AND label BEGINSWITH '{today}'"))
+            .Where(cell => cell.Rect.Top >= anotherTitle.Top)
             .OrderBy(cell => cell.Rect.Top)
             .First();
 
         // Both rows' cells carry the same label before; the done one's label changes.
         string before = todayCell.GetAttribute("label");
-        int undone = Driver.FindElements(Labelled(ButtonType, before)).Count;
+        By undoneCells = MobileBy.IosNSPredicate($"elementType IN {{3, {ButtonType}}} AND label == '{before}'");
+        int undone = Driver.FindElements(undoneCells).Count;
         todayCell.Click();
 
-        Assert.That(WaitUntil(() => Driver.FindElements(Labelled(ButtonType, before)).Count < undone, DefaultTimeout), Is.True, "The other habit was not done");
+        Assert.That(WaitUntil(() => Driver.FindElements(undoneCells).Count < undone, DefaultTimeout), Is.True, "The other habit was not done");
+
+        Assert.That(WaitUntil(() => !InNotificationCenter(title), TimeSpan.FromSeconds(10)), Is.False, "A completion of another habit took the reminder out of Notification Center");
+
+        Assert.That(AppCrash(), Is.Null, "The app crashed");
+    }
+
+    // Opens the Notification Center list with a click on the menu bar clock, looks for the notification in it, closes it,
+    // and brings the app back to the front.
+    // Activating Notification Center alone shows only the banners still on screen, which macOS takes away after a few seconds.
+    // The clock is Control Center's; each notification in the list is a group labelled with the app's name, its title and its body.
+    private bool InNotificationCenter(string title)
+    {
+        By clock = MobileBy.AccessibilityId("com.apple.menuextra.clock");
+        By widgets = MobileBy.AccessibilityId("widget-editor-button");
+
+        Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = "com.apple.controlcenter" });
+        WaitForNativeElement(clock).Click();
 
         Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = NotificationCenter });
-        Assert.That(WaitUntil(() => Driver.FindElements(banner).Count == 0, TimeSpan.FromSeconds(10)), Is.False, "A completion of another habit took the reminder out of Notification Center");
+        Assert.That(WaitUntil(() => Driver.FindElements(widgets).Count > 0, DefaultTimeout), Is.True, "Notification Center did not open");
+
+        bool found = WaitUntil(() => Driver.FindElements(MobileBy.IosNSPredicate($"elementType == 3 AND label CONTAINS '{title}'")).Count > 0, TimeSpan.FromSeconds(3));
+
+        Driver.ExecuteScript("macos: keys", new Dictionary<string, object> { ["keys"] = new[] { "XCUIKeyboardKeyEscape" } });
+        Assert.That(WaitUntil(() => Driver.FindElements(widgets).Count == 0, DefaultTimeout), Is.True, "Notification Center did not close");
 
         Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
-        Assert.That(AppCrash(), Is.Null, "The app crashed");
+
+        return found;
     }
 
     // Remind 1 minute before the planned time; turning reminders on asks for the permission the first time.

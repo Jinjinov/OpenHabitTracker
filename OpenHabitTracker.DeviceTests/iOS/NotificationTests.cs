@@ -1,4 +1,6 @@
+using OpenQA.Selenium.Interactions;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace OpenHabitTracker.DeviceTests.iOS;
 
@@ -167,6 +169,81 @@ public class NotificationTests : IosTest
         Assert.That(ScheduledSinceLaunch(), Is.EqualTo(32), "The relaunch scheduled the first habit's requests again");
     }
 
+    // A save changes only the requests that change, so a reminder in Notification Center is not taken out of it.
+    [Test]
+    public void HabitReminder_InNotificationCenterWhenAnotherHabitIsDone_StaysThere()
+    {
+        string title = $"In Notification Center {DateTime.Now:HHmmss}";
+        const string Another = "Another habit";
+
+        StartWithRemindersOneMinuteBefore();
+
+        DateTime plannedAt = MinutesAhead(2);
+        Assume.That(plannedAt.Date, Is.EqualTo(DateTime.Today), "The planned time crosses midnight");
+
+        OpenPage(HabitsPage);
+        AddItem(Another);
+        AddHabitPlannedAt(title, plannedAt);
+
+        Driver.Context = NativeContext;
+        Assert.That(WaitUntil(() => DeliveredSinceLaunch() > 0, TimeSpan.FromMinutes(4)), Is.True, "The reminder never arrived");
+        Assert.That(InNotificationCenter(title), Is.True, "The reminder is not in Notification Center");
+
+        SwitchToWebView();
+        MeasureDayClick(Another);
+
+        Driver.Context = NativeContext;
+        Assert.That(WaitUntil(() => !InNotificationCenter(title), TimeSpan.FromSeconds(10)), Is.False, "A completion of another habit took the reminder out of Notification Center");
+    }
+
+    // Native context, with the app in the foreground: opens Notification Center with a swipe down from the top left,
+    // looks for the notification's list cell, and swipes it closed again, back to the app.
+    // Notification Center is SpringBoard's, while the session's tree stays the app's, whose habit row carries the title too,
+    // so the search goes to SpringBoard for as long as Notification Center is open.
+    // XCUITest's own drag does not open it from the screen's top edge; a touch swipe does.
+    private bool InNotificationCenter(string title)
+    {
+        System.Drawing.Size screen = Driver.Manage().Window.Size;
+        By open = MobileBy.AccessibilityId("lockscreen-date-view");
+
+        Driver.SetSetting("defaultActiveApplication", "com.apple.springboard");
+
+        try
+        {
+            // A banner on screen takes the swipe instead, and pulling it down opens the notification, so the swipe waits it out.
+            Assert.That(WaitUntil(() => Driver.FindElements(MobileBy.IosNSPredicate($"label CONTAINS '{title}'")).Count == 0, DefaultTimeout), Is.True, "The banner stayed on screen");
+
+            Swipe(screen.Width / 4, 5, screen.Width / 4, screen.Height * 2 / 3);
+
+            Assert.That(WaitUntil(() => Driver.FindElements(open).Count > 0, DefaultTimeout), Is.True, "Notification Center did not open");
+
+            bool found = WaitUntil(() => Driver.FindElements(MobileBy.IosNSPredicate($"name == 'ListCell' AND label CONTAINS '{title}'")).Count > 0, TimeSpan.FromSeconds(3));
+
+            Swipe(screen.Width / 2, screen.Height - 5, screen.Width / 2, screen.Height / 3);
+
+            Assert.That(WaitUntil(() => Driver.FindElements(open).Count == 0, DefaultTimeout), Is.True, "Notification Center did not close");
+
+            return found;
+        }
+        finally
+        {
+            Driver.SetSetting("defaultActiveApplication", "auto");
+        }
+    }
+
+    private void Swipe(int fromX, int fromY, int toX, int toY)
+    {
+        PointerInputDevice finger = new(PointerKind.Touch);
+        ActionSequence swipe = new(finger);
+
+        swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, fromX, fromY, TimeSpan.Zero));
+        swipe.AddAction(finger.CreatePointerDown(MouseButton.Left));
+        swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, toX, toY, TimeSpan.FromMilliseconds(400)));
+        swipe.AddAction(finger.CreatePointerUp(MouseButton.Left));
+
+        Driver.PerformActions([swipe]);
+    }
+
     // Remind 1 minute before the planned time; turning reminders on asks for the permission.
     private void StartWithRemindersOneMinuteBefore()
     {
@@ -217,11 +294,26 @@ public class NotificationTests : IosTest
 
     // Requests added for the app since its last launch, from the simulator's notification log:
     // the app has no way to list them from outside, and the log names each one as it is added.
+    // Each add logs every pending request again, with the moment it was requested, so a request is counted once,
+    // by its id and that moment, and only when it was requested after the launch.
     private int ScheduledSinceLaunch()
     {
         string log = Simctl("spawn", Udid, "log", "show", "--style", "compact", "--start", LaunchedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             "--predicate", $"subsystem == \"com.apple.UserNotifications\" AND eventMessage CONTAINS \"[{BundleId}]\" AND eventMessage CONTAINS \"has a trigger date\"");
 
-        return log.Split('\n').Count(line => line.Contains("has a trigger date"));
+        return Regex.Matches(log, @"Notification (\S+) requested at (\S+ \S+) ")
+            .Where(match => DateTime.ParseExact(match.Groups[2].Value, "yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) >= LaunchedAt)
+            .Select(match => (match.Groups[1].Value, match.Groups[2].Value))
+            .Distinct()
+            .Count();
+    }
+
+    // Notifications of the app delivered since its last launch, from the simulator's notification log.
+    private int DeliveredSinceLaunch()
+    {
+        string log = Simctl("spawn", Udid, "log", "show", "--style", "compact", "--start", LaunchedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            "--predicate", $"subsystem == \"com.apple.UserNotifications\" AND eventMessage CONTAINS \"[{BundleId}]\" AND eventMessage CONTAINS \"Deliver local notification\"");
+
+        return log.Split('\n').Count(line => line.Contains("Deliver local notification"));
     }
 }
