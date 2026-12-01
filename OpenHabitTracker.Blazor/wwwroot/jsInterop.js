@@ -33,6 +33,11 @@ export function focusElement(element) {
     element.focus();
 }
 
+// A finger is the primary pointer.
+export function isTouchScreen() {
+    return window.matchMedia("(pointer: coarse)").matches;
+}
+
 export function setElementProperty(element, property, value) {
     element[property] = value;
 }
@@ -145,7 +150,8 @@ export function trapFocus(container) {
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         if (event.shiftKey) {
-            if (document.activeElement === first) {
+            // The container itself holds the focus when a dialog gives it no field.
+            if (document.activeElement === first || document.activeElement === container) {
                 event.preventDefault();
                 last.focus();
             }

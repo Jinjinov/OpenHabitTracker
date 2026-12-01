@@ -608,6 +608,33 @@ public class CompletionModalComponentTests
         await _app.JsInterop.DidNotReceive().RestoreFocus();
     }
 
+    // On a touch screen a focused date or time field opens its picker by itself, so no date or time field gets the focus.
+    [TestCase(CompletionTimePrompt.Always, Period.Day, DisplayMetric.Repetitions, "dialog")]
+    [TestCase(CompletionTimePrompt.Always, Period.Week, DisplayMetric.Repetitions, "dialog")]
+    [TestCase(CompletionTimePrompt.Always, Period.Month, DisplayMetric.Time, "dialog")]
+    [TestCase(CompletionTimePrompt.Always, Period.Day, DisplayMetric.Quantity, "quantity")]
+    [TestCase(CompletionTimePrompt.Always, Period.Year, DisplayMetric.Quantity, "quantity")]
+    [TestCase(CompletionTimePrompt.Never, Period.Day, DisplayMetric.Quantity, "quantity")]
+    public async Task Open_OnATouchScreen_FocusesTheQuantityFieldOrTheDialog(CompletionTimePrompt prompt, Period unit, DisplayMetric metric, string focused)
+    {
+        await StartWith(prompt, metric);
+        _app.JsInterop.IsTouchScreen().Returns(true);
+
+        IRenderedComponent<CompletionModalComponent> cut = Render();
+
+        await Record(cut, _habit, unit, unit == Period.Day ? _pastDay : new DateTime(2025, 1, 6));
+
+        ElementReference dialog = (ElementReference)_app.JsInterop.ReceivedCalls().Single(call => call.GetMethodInfo().Name == nameof(OpenHabitTracker.Blazor.IJsInterop.TrapFocus)).GetArguments()[0]!;
+        string expected = focused == "dialog" ? dialog.Id : cut.FindComponent<Microsoft.AspNetCore.Components.Forms.InputNumber<double>>().Instance.Element!.Value.Id;
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(cut.Find("#completion-modal").GetAttribute("tabindex"), Is.EqualTo("-1"));
+            await _app.JsInterop.Received(1).FocusElement(Arg.Is<ElementReference>(x => x.Id == expected));
+            await _app.JsInterop.Received(1).FocusElement(Arg.Any<ElementReference>());
+        });
+    }
+
     [TestCase("OK")]
     [TestCase("Cancel")]
     [TestCase("Escape")]

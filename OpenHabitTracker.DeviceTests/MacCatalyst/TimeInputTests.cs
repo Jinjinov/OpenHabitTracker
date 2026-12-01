@@ -121,7 +121,11 @@ public class TimeInputTests : MacCatalystTest
         WaitForNativeElement(Labelled(LinkType, "Habits"), StartupTimeout);
 
         OpenMenuEntry("Settings");
-        ScrollIntoWindow("Settings, region", Labelled(StaticTextType, "Large calendar in repeat periods")).Click();
+        // The checkbox is a switch labelled with its label's text, and a click on the switch does not toggle it;
+        // the label's text, a static text carrying the words as its value, toggles it through the label's for.
+        By largeInPeriods = Labelled(SwitchType, "Large calendar in repeat periods");
+        ScrollIntoWindow("Settings, region", MobileBy.IosNSPredicate($"elementType == {StaticTextType} AND value == 'Large calendar in repeat periods'")).Click();
+        Assert.That(WaitUntil(() => Driver.FindElement(largeInPeriods).GetAttribute("value") == "1", DefaultTimeout), Is.True, "The large calendar did not switch to repeat periods");
         CloseSidebar("Settings, region");
 
         WaitForNativeElement(Labelled(LinkType, "Habits")).Click();
@@ -131,7 +135,8 @@ public class TimeInputTests : MacCatalystTest
         WaitForNativeElement(Labelled(ButtonType, "Weekly habit")).Click();
 
         WaitForNativeElement(Labelled(PopUpButtonType, "Repeat period")).Click();
-        WaitForNativeElement(MobileBy.IosNSPredicate($"elementType == {MenuItemType} AND identifier == 'Week'")).Click();
+        // A menu item's identifier is its option's value.
+        WaitForNativeElement(MobileBy.IosNSPredicate($"elementType == {MenuItemType} AND identifier == 'week'")).Click();
 
         WaitForNativeElement(Labelled(ButtonType, "Previous year")).Click();
 

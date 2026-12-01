@@ -17,7 +17,7 @@
 
     <div class="modal-backdrop show" style="z-index: 1050;"></div>
     <div class="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" style="z-index: 1055;" @onkeydown="HandleKeyDown" @onkeydown:stopPropagation @onclick:stopPropagation>
-        <div id="completion-modal" class="modal-dialog modal-sm" @ref="_dialogRef" @onclick:stopPropagation>
+        <div id="completion-modal" class="modal-dialog modal-sm" tabindex="-1" @ref="_dialogRef" @onclick:stopPropagation>
             <div class="modal-content rounded-0">
                 <div class="modal-header">
                     <h5 id="completion-modal-title" class="modal-title">@Title(request)</h5>
@@ -278,7 +278,12 @@
 
             await JsInterop.TrapFocus(_dialogRef);
 
-            ElementReference? field = request.AskTime && request.Unit != Period.Day ? _dateInput?.Element : request.AskTime ? _timeInput?.Element : _quantityInput?.Element;
+            // On a touch screen and on the Mac a focused date or time field opens its picker over the dialog, and on the Mac
+            // a click then closes it, so the focus goes to the quantity field, whose keyboard is needed anyway, or to the
+            // dialog itself, and a picker opens only for a tap or a click.
+            ElementReference? field = request.AskTime && !OperatingSystem.IsMacCatalyst() && !await JsInterop.IsTouchScreen()
+                ? request.Unit != Period.Day ? _dateInput?.Element : _timeInput?.Element
+                : request.AskQuantity ? _quantityInput?.Element : _dialogRef;
 
             if (field is ElementReference element)
                 await JsInterop.FocusElement(element);

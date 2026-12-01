@@ -14,6 +14,7 @@ public interface IJsInterop
     ValueTask FocusElementById(string id);
     ValueTask FocusAndClick(ElementReference element);
     ValueTask BlurActiveElement();
+    ValueTask<bool> IsTouchScreen();
     ValueTask TrapFocus(ElementReference element);
     ValueTask SaveFocus();
     ValueTask RestoreFocus();

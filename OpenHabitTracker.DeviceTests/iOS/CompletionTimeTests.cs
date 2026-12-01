@@ -1,13 +1,14 @@
 namespace OpenHabitTracker.DeviceTests.iOS;
 
-// The time a habit was done, asked for in the app's dialog and picked in the wheels WKWebView opens for its time field.
+// The time a habit was done, asked for in the app's dialog and picked in the wheels WKWebView opens for its time field,
+// and the day of a week, picked in the calendar it opens for a date field.
 [TestFixture]
 public class CompletionTimeTests : IosTest
 {
     protected override IosBuild Build => IosBuild.Debug;
 
-    // A new install asks for the time of a past day. The dialog moves the focus to its time field from script,
-    // which must not open the wheels by itself; a tap does, and the time picked in them is the time stored.
+    // A new install asks for the time of a past day. On a touch screen the dialog keeps the focus on itself,
+    // because a focused time field opens the wheels by itself; a tap opens them, and the time picked in them is the time stored.
     [Test]
     public void PastDay_WheelsOpenOnlyForATap_AndThePickedTimeIsStored()
     {
@@ -25,7 +26,7 @@ public class CompletionTimeTests : IosTest
         WaitForElement("#habit-component button[aria-label='Increase']").Click();
 
         WaitForElement("#completion-modal-time");
-        Assert.That(WaitUntil(() => RunScript("return document.activeElement?.id;") as string == "completion-modal-time", DefaultTimeout), Is.True, "The time field did not get the focus");
+        Assert.That(WaitUntil(() => RunScript("return document.activeElement?.id;") as string == "completion-modal", DefaultTimeout), Is.True, "The dialog did not get the focus");
 
         // A bounded wait, because what is checked is that nothing appears.
         Driver.Context = NativeContext;
@@ -37,12 +38,13 @@ public class CompletionTimeTests : IosTest
         Assert.That(WaitUntil(() => Wheels().Count >= 2, DefaultTimeout), Is.True, "A tap on the time field opened no wheels");
 
         IReadOnlyList<IWebElement> wheels = Wheels();
-        wheels[0].SendKeys("9");
+        // The 24 hour wheel's rows are zero padded, and a value that is not a row leaves the wheel where it is.
+        wheels[0].SendKeys(wheels.Count > 2 ? "9" : "09");
         wheels[1].SendKeys("30");
         if (wheels.Count > 2)
             wheels[2].SendKeys("AM");
 
-        Driver.FindElement(MobileBy.IosNSPredicate("type == 'XCUIElementTypeButton' AND name == 'Done'")).Click();
+        ConfirmPicker();
 
         SwitchToWebView();
         Assert.That(WaitUntil(() => WaitForElement("#completion-modal-time").GetDomProperty("value") == "09:30", DefaultTimeout), Is.True,
@@ -54,7 +56,7 @@ public class CompletionTimeTests : IosTest
         Assert.That(WaitForElement("#habit-component input[aria-label='From']").GetDomProperty("value"), Is.EqualTo("09:30"));
     }
 
-    // A past week asks for its date too; the day picked in the wheels of the dialog's date field is the day stored,
+    // A past week asks for its date too; the day picked in the calendar of the dialog's date field is the day stored,
     // which the time list shows, also after the detail is opened again.
     [Test]
     public void PastWeek_ThePickedDateIsStored()
@@ -77,7 +79,7 @@ public class CompletionTimeTests : IosTest
         Assert.That(ReopenAndReadTheWeeksDate(monday), Is.EqualTo($"{picked:yyyy-MM-dd}"));
     }
 
-    // The date of a week's completion in the time list opens the same wheels, and the day picked there is stored.
+    // The date of a week's completion in the time list opens the same calendar, and the day picked there is stored.
     [Test]
     public void PastWeek_TheDatePickedInTheTimeListIsStored()
     {
@@ -140,19 +142,22 @@ public class CompletionTimeTests : IosTest
         return $"#habit-component [data-habits-step-13] button[role='gridcell'][aria-label^='W{System.Globalization.ISOWeek.GetWeekOfYear(monday)}, {monday.ToString("dddd, MMMM d", english)} - ']";
     }
 
-    // Taps the field, which opens WebKit's date wheels, month, day and year in an English install, and picks the day. Leaves the native context active.
+    // Taps the field, which opens WebKit's calendar on the month of the field's value, and picks the day there.
+    // A day is a button labelled with its weekday, its day and its month, in the order of the simulator's region. Leaves the native context active.
     private void PickDay(IWebElement field, DateTime day)
     {
         TapNatively(field);
 
-        Assert.That(WaitUntil(() => Wheels().Count >= 3, DefaultTimeout), Is.True, "A tap on the date field opened no wheels");
+        string month = day.ToString("MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        WaitForNativeElement(MobileBy.IosNSPredicate($"type == 'XCUIElementTypeButton' AND (label ENDSWITH ', {day.Day} {month}' OR label ENDSWITH ', {month} {day.Day}')")).Click();
 
-        IReadOnlyList<IWebElement> wheels = Wheels();
-        wheels[0].SendKeys(day.ToString("MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-US")));
-        wheels[1].SendKeys(day.Day.ToString());
-        wheels[2].SendKeys(day.Year.ToString());
+        ConfirmPicker();
+    }
 
-        Driver.FindElement(MobileBy.IosNSPredicate("type == 'XCUIElementTypeButton' AND name == 'Done'")).Click();
+    // WebKit's pickers open in a popover, which sets the value with its check mark, a button named "selected".
+    private void ConfirmPicker()
+    {
+        WaitForNativeElement(MobileBy.IosNSPredicate("type == 'XCUIElementTypeButton' AND name == 'selected'")).Click();
     }
 
     // Closes and reopens the habit's detail, selects the week again, and returns the date the time list shows for it.
