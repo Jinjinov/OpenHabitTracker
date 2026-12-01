@@ -1,11 +1,11 @@
 # 1.2.7 - Dec 12, 2026
 
-- Added scheduled days for habits: weekdays, days of the month, weekdays of the month and months of the year
+- Added habits on chosen weekdays, days of the month and months of the year
 - Added a time of day for habits, with a reminder before it
 - Added asking for the time a habit was done when it is marked done
+- Added calendars in weeks, months and years for weekly, monthly and yearly habits
 - Added templates of ready-made habits and tasks to choose from
 - Improved import from Google Keep, Loop, HabitNow, Habitica and Habitify
-- Improved notifications to be faster and more reliable on every platform
 
 # 1.2.6 - Nov 11, 2026
 
