@@ -30,7 +30,7 @@ public abstract class DataAccessContractTests
     // The stamp the store writes on every change, which other devices poll.
     protected abstract Task<DateTime> ReadLastChangeAt();
 
-    // A habit, a note and a task written by the version before the repeat days, then the store opened by this one.
+    // A habit, a note and a task written by the version before the repeat days and the planned time, then the store opened by this one.
     // The rows are written as SQL, because the model of that version no longer exists.
     protected async Task WriteContentBeforeTheRepeatDaysAndMigrate(DbContext context, string previousMigration, long userId)
     {
@@ -56,7 +56,8 @@ public abstract class DataAccessContractTests
         await Sut.Initialize();
     }
 
-    protected async Task AssertContentBeforeTheRepeatDaysReadsWithoutDays()
+    // The habit has neither repeat days nor a planned time, and takes both.
+    protected async Task AssertContentBeforeTheRepeatDaysAndThePlannedTimeReadsWithoutThem()
     {
         DateTime created = new(2026, 2, 3, 4, 5, 6);
         DateTime updated = new(2026, 2, 4, 4, 5, 6);
@@ -68,6 +69,7 @@ public abstract class DataAccessContractTests
         Assert.Multiple(() =>
         {
             Assert.That((habit.RepeatWeekdays, habit.RepeatMonthDays, habit.RepeatMonthWeeks, habit.RepeatMonths), Is.EqualTo((Weekdays.None, 0, MonthWeeks.None, Months.None)));
+            Assert.That(habit.PlannedTime, Is.Null);
             Assert.That((habit.Title, habit.Color, habit.Priority, habit.IsDeleted, habit.CreatedAt, habit.UpdatedAt),
                 Is.EqualTo(("Run", "bg-info", Priority.High, false, created, updated)));
             Assert.That((habit.DisplayMetric, habit.Duration, habit.LastTimeDoneAt, habit.RepeatCount, habit.RepeatInterval, habit.RepeatPeriod, habit.StartAt, habit.TargetQuantity),
@@ -81,27 +83,13 @@ public abstract class DataAccessContractTests
         });
 
         habit.RepeatWeekdays = Weekdays.Tuesday;
-        await Sut.UpdateHabit(habit);
-
-        HabitEntity saved = (await Sut.GetHabit(101))!;
-
-        Assert.That((saved.RepeatWeekdays, saved.RepeatMonthDays, saved.RepeatCount, saved.TargetQuantity), Is.EqualTo((Weekdays.Tuesday, 0, 3, 2.75)));
-    }
-
-    // The same rows written by the version before the planned time: the habit has none, and takes one.
-    protected async Task AssertContentBeforeThePlannedTimeReadsWithoutIt()
-    {
-        Assert.That((await Sut.GetHabit(101))!.PlannedTime, Is.Null);
-
-        await AssertContentBeforeTheRepeatDaysReadsWithoutDays();
-
-        HabitEntity habit = (await Sut.GetHabit(101))!;
         habit.PlannedTime = new TimeOnly(18, 0);
         await Sut.UpdateHabit(habit);
 
         HabitEntity saved = (await Sut.GetHabit(101))!;
 
-        Assert.That((saved.PlannedTime, saved.RepeatWeekdays, saved.Duration), Is.EqualTo(((TimeOnly?)new TimeOnly(18, 0), Weekdays.Tuesday, (TimeOnly?)new TimeOnly(0, 45))));
+        Assert.That((saved.RepeatWeekdays, saved.RepeatMonthDays, saved.PlannedTime, saved.RepeatCount, saved.TargetQuantity, saved.Duration),
+            Is.EqualTo((Weekdays.Tuesday, 0, (TimeOnly?)new TimeOnly(18, 0), 3, 2.75, (TimeOnly?)new TimeOnly(0, 45))));
     }
 
     [SetUp]
@@ -374,14 +362,14 @@ public abstract class DataAccessContractTests
         Assert.That((updated.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, true)));
     }
 
-    // A settings row of the version before the calendars in repeat periods: migrating down drops the columns,
-    // and migrating up again reads both as off, with every other column as it was.
-    protected async Task AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(DbContext context, string previousMigration)
+    // A settings row of the version before the completion time prompt and the calendars in repeat periods: migrating down drops the columns,
+    // and migrating up again reads the prompt as never and both calendars as off, with every other column as it was.
+    protected async Task AssertSettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriodsReadNeverAndOff(DbContext context, string previousMigration)
     {
         SettingsEntity settings = new()
         {
-            Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9, ShowLargeCalendar = false, CompletionTimePrompt = CompletionTimePrompt.Always,
-            HiddenCategoryIds = [3], ShowSmallCalendarInRepeatPeriod = true, ShowLargeCalendarInRepeatPeriod = true
+            Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9, ShowLargeCalendar = false, NotificationTime = new TimeOnly(7, 30), HiddenCategoryIds = [3],
+            CompletionTimePrompt = CompletionTimePrompt.Always, ShowSmallCalendarInRepeatPeriod = true, ShowLargeCalendarInRepeatPeriod = true
         };
         await Sut.AddSettings(settings);
 
@@ -391,25 +379,13 @@ public abstract class DataAccessContractTests
 
         SettingsEntity stored = (await Sut.GetSettings(settings.Id))!;
 
-        Assert.That((stored.ShowSmallCalendarInRepeatPeriod, stored.ShowLargeCalendarInRepeatPeriod, stored.Theme, stored.ShowHelp, stored.MaxSmallCalendarDays, stored.ShowLargeCalendar, stored.CompletionTimePrompt, stored.HiddenCategoryIds.Single()),
-            Is.EqualTo((false, false, "darkly", false, 9, false, CompletionTimePrompt.Always, 3L)));
-    }
-
-    // A settings row of the version before the completion time prompt: migrating down drops the column,
-    // and migrating up again reads the row as never, with every other column as it was.
-    protected async Task AssertSettingsFromBeforeTheCompletionTimePromptReadNever(DbContext context, string previousMigration)
-    {
-        SettingsEntity settings = new() { Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9, NotificationTime = new TimeOnly(7, 30), HiddenCategoryIds = [3], CompletionTimePrompt = CompletionTimePrompt.Always };
-        await Sut.AddSettings(settings);
-
-        await context.GetService<IMigrator>().MigrateAsync(previousMigration);
-
-        await Sut.Initialize();
-
-        SettingsEntity stored = (await Sut.GetSettings(settings.Id))!;
-
-        Assert.That((stored.CompletionTimePrompt, stored.Theme, stored.ShowHelp, stored.MaxSmallCalendarDays, stored.NotificationTime, stored.HiddenCategoryIds.Single()),
-            Is.EqualTo((CompletionTimePrompt.Never, "darkly", false, 9, (TimeOnly?)new TimeOnly(7, 30), 3L)));
+        Assert.Multiple(() =>
+        {
+            Assert.That((stored.CompletionTimePrompt, stored.ShowSmallCalendarInRepeatPeriod, stored.ShowLargeCalendarInRepeatPeriod),
+                Is.EqualTo((CompletionTimePrompt.Never, false, false)));
+            Assert.That((stored.Theme, stored.ShowHelp, stored.MaxSmallCalendarDays, stored.ShowLargeCalendar, stored.NotificationTime, stored.HiddenCategoryIds.Single()),
+                Is.EqualTo(("darkly", false, 9, false, (TimeOnly?)new TimeOnly(7, 30), 3L)));
+        });
     }
 
     [Test]
@@ -788,37 +764,20 @@ public class LocalDataAccessContractTests : DataAccessContractTests
     }
 
     [Test]
-    public async Task Migrate_ContentFromBeforeTheRepeatDays_ReadsWithoutDaysAndKeepsEveryOtherColumn()
+    public async Task Migrate_ContentFromBeforeTheRepeatDaysAndThePlannedTime_ReadsWithoutThemAndKeepsEveryOtherColumn()
     {
         using (LocalDbContext context = new(_options))
             await WriteContentBeforeTheRepeatDaysAndMigrate(context, "20261113133830_AddDateTimeFormatUserOwnershipAndDecimalQuantity", 0);
 
-        await AssertContentBeforeTheRepeatDaysReadsWithoutDays();
+        await AssertContentBeforeTheRepeatDaysAndThePlannedTimeReadsWithoutThem();
     }
 
     [Test]
-    public async Task Migrate_ContentFromBeforeThePlannedTime_ReadsWithoutItAndKeepsEveryOtherColumn()
-    {
-        using (LocalDbContext context = new(_options))
-            await WriteContentBeforeTheRepeatDaysAndMigrate(context, "20261126091642_AddRepeatDays", 0);
-
-        await AssertContentBeforeThePlannedTimeReadsWithoutIt();
-    }
-
-    [Test]
-    public async Task Migrate_SettingsFromBeforeTheCompletionTimePrompt_ReadNeverAndKeepEveryOtherColumn()
+    public async Task Migrate_SettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriods_ReadNeverAndOffAndKeepEveryOtherColumn()
     {
         using LocalDbContext context = new(_options);
 
-        await AssertSettingsFromBeforeTheCompletionTimePromptReadNever(context, "20261126185552_AddHabitPlannedTime");
-    }
-
-    [Test]
-    public async Task Migrate_SettingsFromBeforeTheCalendarsInRepeatPeriods_ReadOffAndKeepEveryOtherColumn()
-    {
-        using LocalDbContext context = new(_options);
-
-        await AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(context, "20261130131006_AddCompletionTimePrompt");
+        await AssertSettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriodsReadNeverAndOff(context, "20261113133830_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
     }
 
     [Test]
@@ -911,37 +870,20 @@ public class ServerDataAccessContractTests : DataAccessContractTests
     }
 
     [Test]
-    public async Task Migrate_ContentFromBeforeTheRepeatDays_ReadsWithoutDaysAndKeepsEveryOtherColumn()
+    public async Task Migrate_ContentFromBeforeTheRepeatDaysAndThePlannedTime_ReadsWithoutThemAndKeepsEveryOtherColumn()
     {
         using (ServerDbContext context = new(_options))
             await WriteContentBeforeTheRepeatDaysAndMigrate(context, "20261113133842_AddDateTimeFormatUserOwnershipAndDecimalQuantity", UserId);
 
-        await AssertContentBeforeTheRepeatDaysReadsWithoutDays();
+        await AssertContentBeforeTheRepeatDaysAndThePlannedTimeReadsWithoutThem();
     }
 
     [Test]
-    public async Task Migrate_ContentFromBeforeThePlannedTime_ReadsWithoutItAndKeepsEveryOtherColumn()
-    {
-        using (ServerDbContext context = new(_options))
-            await WriteContentBeforeTheRepeatDaysAndMigrate(context, "20261126091659_AddRepeatDays", UserId);
-
-        await AssertContentBeforeThePlannedTimeReadsWithoutIt();
-    }
-
-    [Test]
-    public async Task Migrate_SettingsFromBeforeTheCompletionTimePrompt_ReadNeverAndKeepEveryOtherColumn()
+    public async Task Migrate_SettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriods_ReadNeverAndOffAndKeepEveryOtherColumn()
     {
         using ServerDbContext context = new(_options);
 
-        await AssertSettingsFromBeforeTheCompletionTimePromptReadNever(context, "20261126185603_AddHabitPlannedTime");
-    }
-
-    [Test]
-    public async Task Migrate_SettingsFromBeforeTheCalendarsInRepeatPeriods_ReadOffAndKeepEveryOtherColumn()
-    {
-        using ServerDbContext context = new(_options);
-
-        await AssertSettingsFromBeforeTheCalendarsInRepeatPeriodsReadOff(context, "20261130131020_AddCompletionTimePrompt");
+        await AssertSettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriodsReadNeverAndOff(context, "20261113133842_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
     }
 
     [Test]
