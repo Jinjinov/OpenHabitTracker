@@ -458,7 +458,8 @@ public class HabitTests : BaseTest
         await Page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasText = "Large Cal Quantity Habit" }).ClickAsync();
         await Page.Locator("select[aria-label='Display']").SelectOptionAsync("Quantity");
 
-        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d");
+        // The space after the date keeps the 1st from matching the 10th to the 19th.
+        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d") + " ";
         ILocator todayCell = Page.Locator($"#habit-component button[role='gridcell'][aria-label^='{todayPrefix}']");
         await todayCell.ClickAsync();
 
@@ -481,7 +482,8 @@ public class HabitTests : BaseTest
         await Page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasText = "Time List Quantity Habit" }).ClickAsync();
         await Page.Locator("select[aria-label='Display']").SelectOptionAsync("Quantity");
 
-        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d");
+        // The space after the date keeps the 1st from matching the 10th to the 19th.
+        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d") + " ";
         ILocator todayCell = Page.Locator($"#habit-component button[role='gridcell'][aria-label^='{todayPrefix}']");
         await todayCell.ClickAsync();
 
@@ -507,7 +509,8 @@ public class HabitTests : BaseTest
 
         await Page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasText = "Time List End Habit" }).ClickAsync();
 
-        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d");
+        // The space after the date keeps the 1st from matching the 10th to the 19th.
+        string todayPrefix = DateTime.Today.ToString("dddd, MMMM d") + " ";
         await Page.Locator($"#habit-component button[role='gridcell'][aria-label^='{todayPrefix}']").ClickAsync();
 
         await Page.Locator("button[aria-label='Increase']").ClickAsync();
