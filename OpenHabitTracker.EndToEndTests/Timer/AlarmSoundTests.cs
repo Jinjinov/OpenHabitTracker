@@ -10,7 +10,7 @@ public class AlarmSoundTests : BaseTest
     private const string SoundUrl = "/_content/OpenHabitTracker.Blazor/alarm.wav";
 
     // Keeps the element the module plays and records every play and pause with its muted state.
-    private const string RecordingMedia = """
+    internal const string RecordingMedia = """
         (() => {
             window.__media = [];
             const play = HTMLMediaElement.prototype.play;

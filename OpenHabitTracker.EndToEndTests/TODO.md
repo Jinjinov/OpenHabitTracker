@@ -188,6 +188,15 @@ with or without an explicit origin makes no difference. Headed, the same grant r
 a cleared context resolves `denied` without hanging on a prompt, so both answers are testable there.
 `BaseTest.Headless` is virtual for this: `NotificationSettingsTests` overrides it to false.
 
+#### Page.Clock keeps running in real time after InstallAsync
+
+An installed clock only starts from the given time; it then moves with the wall clock, so an assertion on an exact
+second drifts by however long the test took to get there.
+For exact seconds, call PauseAtAsync once the app has loaded, a moment after Date.now() in the page,
+and move time only with RunForAsync, as Timer/TimerAlarmTests does.
+RunForAsync fires every timer that falls due on the way, each at its own time;
+FastForwardAsync fires each due timer once, at the end time, so two events in the jump see the same moment.
+
 #### #blazor-error-ui — FIXED
 
 When Blazor crashes hard (unrecoverable error), it makes #blazor-error-ui visible.

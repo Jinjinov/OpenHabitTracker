@@ -9,7 +9,7 @@ namespace OpenHabitTracker.EndToEndTests.Timer;
 public class WakeLockTests : BaseTest
 {
     // Counts the locks requested, released and held, and hides or shows the page, which releases a held lock as a browser does.
-    private const string RecordingWakeLock = """
+    internal const string RecordingWakeLock = """
         (() => {
             const state = { requests: 0, releases: 0, held: 0, refuse: false, locks: [] };
             window.__wakeLock = state;
