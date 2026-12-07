@@ -33,4 +33,7 @@ public interface IJsInterop
     ValueTask SetVisibleAction(object dotnetRef);
     ValueTask ShowNotification(string title, string body, string route, object dotnetRef);
     ValueTask SetWakeLock(bool wanted);
+    ValueTask SetAlarm(bool ringing);
+    ValueTask HoldFocus(ElementReference element);
+    ValueTask ReleaseFocus(string fallbackSelector);
 }

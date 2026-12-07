@@ -838,7 +838,7 @@ public class HabitComponentStoreTests
         StartTimer(cut);
         _app.Clock.Advance(TimeSpan.FromMinutes(1));
 
-        cut.WaitForAssertion(() => Assert.That(screenState.IsRinging, Is.True));
+        cut.WaitForAssertion(() => Assert.That(_app.AlarmSound.IsRinging, Is.True));
 
         (bool, bool) ringing = Screen;
         int completions = (await StoredTimes()).Count(x => x.CompletedAt is not null);
@@ -850,7 +850,7 @@ public class HabitComponentStoreTests
             Assert.That(ringing, Is.EqualTo((true, false)));
             Assert.That(screenState.ShowsDimOverlay, Is.False);
             Assert.That(completions, Is.EqualTo(1));
-            Assert.That(screenState.IsRinging, Is.False);
+            Assert.That((screenState.IsRinging, _app.AlarmSound.IsRinging), Is.EqualTo((false, false)));
             Assert.That(Screen, Is.EqualTo((false, false)));
         });
     }

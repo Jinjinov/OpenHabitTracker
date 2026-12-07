@@ -1,0 +1,84 @@
+@using OpenHabitTracker.App
+
+@implements IDisposable
+
+@inject ScreenState ScreenState
+@inject IJsInterop JsInterop
+@inject IStringLocalizer Loc
+
+@* Above the dialogs, so the quantity dialog that opens at the end waits under the alarm.
+   A tap or a key stops here and does nothing else, so it never reaches what is under the overlay. *@
+@if (ScreenState.IsRinging)
+{
+    <div id="alarm-overlay" class="bg-body d-flex align-items-center justify-content-center" style="position: fixed; inset: 0; z-index: 2000;" role="alertdialog" aria-modal="true" aria-label="@Loc["Time is up"]" tabindex="-1" @ref="_overlay" @onclick="Dismiss" @onclick:stopPropagation @onkeydown="Dismiss" @onkeydown:preventDefault @onkeydown:stopPropagation>
+        <div class="display-1 text-center">@Loc["Time is up"]</div>
+    </div>
+}
+else if (ScreenState.ShowsDimOverlay)
+{
+    <div id="dim-overlay" class="d-flex align-items-center justify-content-center" style="position: fixed; inset: 0; z-index: 2000; background-color: #000;" role="dialog" aria-modal="true" aria-label="@Loc["Timer running"]" tabindex="-1" @ref="_overlay" @onclick="Input" @onclick:stopPropagation @onkeydown="Input" @onkeydown:preventDefault @onkeydown:stopPropagation>
+        @if (ScreenState.ShowsRemainingTime && ScreenState.Remaining is TimeSpan remaining)
+        {
+            @* Dark grey, so the time lights few pixels. *@
+            <div class="display-1" style="color: #444;">@remaining.ToString(@"hh\:mm\:ss")</div>
+        }
+    </div>
+}
+
+<div class="visually-hidden" aria-live="assertive" aria-atomic="true">@(ScreenState.IsRinging ? Loc["Time is up"] : "")</div>
+
+@code {
+    // The detail of the timed habit or task, which takes the next Escape, for when the element that had the focus is gone.
+    const string FocusFallback = "#habit-component, #task-component";
+
+    enum Overlay
+    {
+        None,
+        Dim,
+        Alarm
+    }
+
+    Overlay _shown = Overlay.None;
+
+    ElementReference _overlay;
+
+    protected override void OnInitialized()
+    {
+        ScreenState.Changed += OnScreenStateChanged;
+    }
+
+    void OnScreenStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        Overlay shown = ScreenState.IsRinging ? Overlay.Alarm : ScreenState.ShowsDimOverlay ? Overlay.Dim : Overlay.None;
+
+        if (shown == _shown)
+            return;
+
+        _shown = shown;
+
+        if (shown == Overlay.None)
+            await JsInterop.ReleaseFocus(FocusFallback);
+        else
+            await JsInterop.HoldFocus(_overlay);
+    }
+
+    Task Input()
+    {
+        return ScreenState.Input();
+    }
+
+    Task Dismiss()
+    {
+        return ScreenState.Dismiss();
+    }
+
+    public void Dispose()
+    {
+        ScreenState.Changed -= OnScreenStateChanged;
+    }
+}

@@ -177,6 +177,24 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         await module.InvokeVoidAsync("setWakeLock", wanted);
     }
 
+    public async ValueTask SetAlarm(bool ringing)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("setAlarm", ringing);
+    }
+
+    public async ValueTask HoldFocus(ElementReference element)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("holdFocus", element);
+    }
+
+    public async ValueTask ReleaseFocus(string fallbackSelector)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("releaseFocus", fallbackSelector);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_moduleTask.IsValueCreated)

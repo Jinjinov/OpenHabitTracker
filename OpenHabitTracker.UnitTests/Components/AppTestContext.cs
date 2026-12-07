@@ -42,6 +42,8 @@ internal sealed class AppTestContext : IDisposable
 
     public FakeScreen Screen { get; } = new();
 
+    public FakeAlarmSound AlarmSound { get; } = new();
+
     private sealed class SharedConnectionFactory(DbContextOptions<LocalDbContext> options) : IDbContextFactory<LocalDbContext>
     {
         public LocalDbContext CreateDbContext() => new(options);
@@ -65,6 +67,7 @@ internal sealed class AppTestContext : IDisposable
         Clock.SetLocalTimeZone(TimeZoneInfo.Local);
         Ctx.Services.AddSingleton<TimeProvider>(Clock);
         Ctx.Services.AddSingleton<IScreen>(Screen);
+        Ctx.Services.AddSingleton<IAlarmSound>(AlarmSound);
         Ctx.Services.AddSingleton(Substitute.For<IAppReview>());
         Ctx.Services.AddSingleton(JsInterop);
         Ctx.Services.AddSingleton(GTourService);

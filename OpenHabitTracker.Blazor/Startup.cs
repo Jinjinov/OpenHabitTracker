@@ -1,6 +1,7 @@
 using GTour;
 using Microsoft.Extensions.DependencyInjection;
 using OpenHabitTracker.App;
+using OpenHabitTracker.Services;
 
 namespace OpenHabitTracker.Blazor;
 
@@ -9,6 +10,7 @@ public static class Startup
     public static IServiceCollection AddBlazor(this IServiceCollection services)
     {
         services.AddScoped<IJsInterop, JsInterop>();
+        services.AddScoped<IAlarmSound, AlarmSound>();
         services.AddScoped<IRuntimeClientData, RuntimeClientData>();
 
         services.UseGTour();

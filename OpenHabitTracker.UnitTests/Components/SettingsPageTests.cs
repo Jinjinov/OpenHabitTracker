@@ -65,7 +65,8 @@ public class SettingsPageTests
         ["ShowCreatedUpdated"] = x => x.ShowCreatedUpdated,
         ["InsertTabsInNoteContent"] = x => x.InsertTabsInNoteContent,
         ["DisplayNoteContentAsMarkdown"] = x => x.DisplayNoteContentAsMarkdown,
-        ["UncheckAllItemsOnHabitDone"] = x => x.UncheckAllItemsOnHabitDone
+        ["UncheckAllItemsOnHabitDone"] = x => x.UncheckAllItemsOnHabitDone,
+        ["TimerAlarm"] = x => x.TimerAlarm
     };
 
     private static IEnumerable<string> Toggles() => _toggles.Keys;
@@ -230,6 +231,87 @@ public class SettingsPageTests
         });
     }
 
+    // The ring duration shows while the alarm is off, because no setting hides another.
+    [Test]
+    public async Task TimerSettings_NewStore_ShowTheirDefaultsAndChoices()
+    {
+        IRenderedComponent<Settings> cut = await Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("#TimerAlarm").HasAttribute("checked"), Is.False);
+            Assert.That(cut.Find("select[aria-label='Dim the screen while the timer runs']").GetAttribute("value"), Is.EqualTo(nameof(TimerDim.Off)));
+            Assert.That(cut.FindAll("select[aria-label='Dim the screen while the timer runs'] option").Select(x => (x.GetAttribute("value"), x.TextContent)),
+                Is.EqualTo(new[] { (nameof(TimerDim.Off), "Off"), (nameof(TimerDim.Black), "Black"), (nameof(TimerDim.BlackWithRemainingTime), "Black with the remaining time") }));
+            Assert.That(cut.Find("select[aria-label='Ring for']").GetAttribute("value"), Is.EqualTo("0"));
+            Assert.That(cut.FindAll("select[aria-label='Ring for'] option").Select(x => (x.GetAttribute("value"), x.TextContent)),
+                Is.EqualTo(new[] { ("0", "Until dismissed"), ("1", "1 s"), ("5", "5 s"), ("10", "10 s"), ("15", "15 s"), ("30", "30 s"), ("60", "60 s"), ("120", "120 s"), ("300", "300 s") }));
+        });
+    }
+
+    // After Ask for the completion time and before the filter displays, with the help steps that follow them moved on by three.
+    [Test]
+    public async Task TimerSettings_StandAfterTheCompletionTimeInTheirOwnHelpSteps()
+    {
+        IRenderedComponent<Settings> cut = await Render();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("[data-settings-step-27] select[aria-label='Ask for the completion time']"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("[data-settings-step-28] #TimerAlarm"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("[data-settings-step-29] select[aria-label='Dim the screen while the timer runs']"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("[data-settings-step-30] select[aria-label='Ring for']"), Has.Count.EqualTo(1));
+            Assert.That(cut.FindAll("[data-settings-step-31] select[aria-label='Display category filter as']"), Has.Count.EqualTo(1));
+        });
+    }
+
+    [TestCase(TimerDim.Off)]
+    [TestCase(TimerDim.Black)]
+    [TestCase(TimerDim.BlackWithRemainingTime)]
+    public async Task TimerDim_Chosen_IsStoredShownAndRefreshesTheLists(TimerDim dim)
+    {
+        // Another value before, because the select raises nothing for the value it already holds.
+        await _app.Start(settings => settings.TimerDim = (TimerDim)(((int)dim + 1) % 3));
+        await _app.ClientState.UpdateSettings();
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters
+            .Add(p => p.StateChanged, new Ref<bool>())
+            .Add(p => p.StateChangedChanged, (bool value) => _stateChanges.Add(value)));
+
+        cut.Find("select[aria-label='Dim the screen while the timer runs']").Change(dim.ToString());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await Stored()).TimerDim, Is.EqualTo(dim));
+            Assert.That(_app.ClientState.Settings.TimerDim, Is.EqualTo(dim));
+            Assert.That(cut.Find("select[aria-label='Dim the screen while the timer runs']").GetAttribute("value"), Is.EqualTo(dim.ToString()));
+            Assert.That(_stateChanges, Is.EqualTo(new[] { true }));
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(300)]
+    public async Task TimerRingSeconds_Chosen_IsStoredShownAndRefreshesTheLists(int seconds)
+    {
+        await _app.Start(settings => settings.TimerRingSeconds = seconds == 5 ? 10 : 5);
+        await _app.ClientState.UpdateSettings();
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters
+            .Add(p => p.StateChanged, new Ref<bool>())
+            .Add(p => p.StateChangedChanged, (bool value) => _stateChanges.Add(value)));
+
+        cut.Find("select[aria-label='Ring for']").Change(seconds.ToString());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await Stored()).TimerRingSeconds, Is.EqualTo(seconds));
+            Assert.That(_app.ClientState.Settings.TimerRingSeconds, Is.EqualTo(seconds));
+            Assert.That(cut.Find("select[aria-label='Ring for']").GetAttribute("value"), Is.EqualTo(seconds.ToString()));
+            Assert.That(_stateChanges, Is.EqualTo(new[] { true }));
+        });
+    }
+
     [Test]
     public async Task CompletionTimePrompt_NewStore_ShowsPastDays()
     {
@@ -276,14 +358,37 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(steps, Is.EqualTo(Enumerable.Range(1, 39)));
-            Assert.That(tour, Has.Length.EqualTo(39));
+            Assert.That(steps, Is.EqualTo(Enumerable.Range(1, 42)));
+            Assert.That(tour, Has.Length.EqualTo(42));
             Assert.That(tour[11].Text, Is.EqualTo("Show the small calendar in weeks, months or years for habits that repeat weekly, monthly or yearly."));
             Assert.That(cut.Find("[data-settings-step-12] input").Id, Is.EqualTo("ShowSmallCalendarInRepeatPeriod"));
             Assert.That(tour[13].Text, Is.EqualTo("Show the large calendar in weeks, months or years for habits that repeat weekly, monthly or yearly."));
             Assert.That(cut.Find("[data-settings-step-14] input").Id, Is.EqualTo("ShowLargeCalendarInRepeatPeriod"));
             Assert.That(tour[26].Text, Is.EqualTo("Choose when marking a habit as done asks for the time it was done."));
             Assert.That(cut.Find("[data-settings-step-27] select").GetAttribute("aria-label"), Is.EqualTo("Ask for the completion time"));
+            Assert.That(tour[27].Text, Does.StartWith("Ring when the timer of a habit or a task reaches its duration."));
+            Assert.That(cut.Find("[data-settings-step-28] input").Id, Is.EqualTo("TimerAlarm"));
+            Assert.That(tour[28].Text, Does.StartWith("Cover the screen with black while the timer of a habit or a task runs"));
+            Assert.That(cut.Find("[data-settings-step-29] select").GetAttribute("aria-label"), Is.EqualTo("Dim the screen while the timer runs"));
+            Assert.That(tour[29].Text, Is.EqualTo("Choose how long the alarm rings, or let it ring until a tap or a key stops it."));
+            Assert.That(cut.Find("[data-settings-step-30] select").GetAttribute("aria-label"), Is.EqualTo("Ring for"));
+            Assert.That(tour[30].Text, Is.EqualTo("Choose how to display the category filter."));
+            Assert.That(cut.Find("[data-settings-step-31] select").GetAttribute("aria-label"), Is.EqualTo("Display category filter as"));
+        });
+    }
+
+    // A timer without a duration has no end and is never dimmed, and the help says so.
+    [Test]
+    public async Task TimerHelp_SaysATimerWithoutADurationNeitherRingsNorDims()
+    {
+        IRenderedComponent<Settings> cut = await Render();
+
+        OpenHabitTracker.Blazor.Components.TourStep[] tour = TourOf(cut);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tour[27].Text, Does.EndWith("A timer without a duration has no end to ring at."));
+            Assert.That(tour[28].Text, Does.EndWith("A timer without a duration is never dimmed."));
         });
     }
 
@@ -314,8 +419,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.FindAll("[data-settings-step-32]"), Is.Empty);
-            Assert.That(cut.FindAll("[data-settings-step-36]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-35]"), Is.Empty);
+            Assert.That(cut.FindAll("[data-settings-step-39]"), Is.Empty);
         });
     }
 
@@ -348,7 +453,7 @@ public class SettingsPageTests
         await Assert.MultipleAsync(async () =>
         {
             Assert.That((await Stored()).NotificationTime, Is.Null);
-            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
+            Assert.That(cut.Find("[data-settings-step-41] small").TextContent, Is.EqualTo("Notification permission: Blocked"));
         });
     }
 
@@ -447,7 +552,7 @@ public class SettingsPageTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(cut.Find("[data-settings-step-34] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
+            Assert.That(cut.Find("[data-settings-step-37] small").TextContent, Is.EqualTo("Notify about habits over 150%"));
             Assert.That((await Stored()).NotificationHabitThreshold, Is.EqualTo(100));
         });
 
@@ -476,12 +581,12 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
-            Assert.That(cut.Find("[data-settings-step-39] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
+            Assert.That(cut.Find("[data-settings-step-41] small").TextContent, Is.EqualTo("Notification permission: Not asked"));
+            Assert.That(cut.Find("[data-settings-step-42] small").TextContent, Is.EqualTo("Exact notification timing: Off"));
         });
 
-        cut.Find("[data-settings-step-38] button").Click();
-        cut.Find("[data-settings-step-39] button").Click();
+        cut.Find("[data-settings-step-41] button").Click();
+        cut.Find("[data-settings-step-42] button").Click();
 
         await _app.Notifications.Received(1).OpenSettings();
         await _app.Notifications.Received(1).OpenExactTimingSettings();
@@ -503,8 +608,8 @@ public class SettingsPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(cut.Find("[data-settings-step-38] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
-            Assert.That(cut.Find("[data-settings-step-39] small").TextContent, Is.EqualTo("Exact notification timing: On"));
+            Assert.That(cut.Find("[data-settings-step-41] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
+            Assert.That(cut.Find("[data-settings-step-42] small").TextContent, Is.EqualTo("Exact notification timing: On"));
         });
         await _app.JsInterop.Received(1).SetVisibleAction(Arg.Any<object>());
     }

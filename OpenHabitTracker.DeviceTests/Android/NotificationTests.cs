@@ -26,7 +26,7 @@ public class NotificationTests : AndroidTest
         Assert.That(channels, Does.Contain("mId='reminders'"), "The reminders channel is missing");
 
         SwitchToWebView();
-        Assert.That(WaitForElement("[data-settings-step-32] input[type='time']").GetDomProperty("value"), Is.EqualTo("08:00"));
+        Assert.That(WaitForElement("[data-settings-step-35] input[type='time']").GetDomProperty("value"), Is.EqualTo("08:00"));
     }
 
     // Refused, the setting goes back to off rather than staying on while nothing fires.
@@ -39,7 +39,7 @@ public class NotificationTests : AndroidTest
         WaitForNativeElement(By.Id("com.android.permissioncontroller:id/permission_deny_button")).Click();
 
         SwitchToWebView();
-        Assert.That(WaitUntil(() => WaitForElement("[data-settings-step-32] input[type='time']").GetDomProperty("value") == "", DefaultTimeout), Is.True, "The time stayed on");
+        Assert.That(WaitUntil(() => WaitForElement("[data-settings-step-35] input[type='time']").GetDomProperty("value") == "", DefaultTimeout), Is.True, "The time stayed on");
 
         Driver.Context = NativeContext;
         Assert.That(PendingAlarms(), Is.Empty, "Something is scheduled without the permission");
@@ -54,7 +54,7 @@ public class NotificationTests : AndroidTest
         WaitForNativeElement(By.Id("com.android.permissioncontroller:id/permission_allow_button")).Click();
 
         SwitchToWebView();
-        WaitForElement("[data-settings-step-38] button").Click();
+        WaitForElement("[data-settings-step-41] button").Click();
 
         Driver.Context = NativeContext;
         Assert.That(WaitUntil(() => Driver.CurrentPackage == "com.android.settings", DefaultTimeout), Is.True, $"The foreground app is {Driver.CurrentPackage}");
@@ -83,7 +83,7 @@ public class NotificationTests : AndroidTest
         Assert.That(PendingAlarms().All(alarm => !alarm.Exact), Is.True, "Alarms are exact before the permission");
 
         SwitchToWebView();
-        WaitForElement("[data-settings-step-39] button").Click();
+        WaitForElement("[data-settings-step-42] button").Click();
 
         // The system page has no resource ids and its labels are in the system language; its switch is the one checkable element.
         Driver.Context = NativeContext;
@@ -415,7 +415,7 @@ public class NotificationTests : AndroidTest
     {
         OpenSidebar("bi-gear");
         WaitForElement("label[for='NotificationLead']").Click();
-        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-36] select"))[1], minutes);
+        SetChangedValue(Driver.FindElements(By.CssSelector("[data-settings-step-39] select"))[1], minutes);
         WaitForElement("#closeSidebar").Click();
     }
 
@@ -471,7 +471,7 @@ public class NotificationTests : AndroidTest
         summaryAt = new DateTime(summaryAt.Year, summaryAt.Month, summaryAt.Day, summaryAt.Hour, summaryAt.Minute, 0);
 
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-32] input[type='time']"), summaryAt.ToString("HH:mm", CultureInfo.InvariantCulture));
+        SetChangedValue(WaitForElement("[data-settings-step-35] input[type='time']"), summaryAt.ToString("HH:mm", CultureInfo.InvariantCulture));
         WaitForElement("#closeSidebar").Click();
 
         Driver.Context = NativeContext;
@@ -540,7 +540,7 @@ public class NotificationTests : AndroidTest
     private void SetDailySummaryTime(string time)
     {
         OpenSidebar("bi-gear");
-        SetChangedValue(WaitForElement("[data-settings-step-32] input[type='time']"), time);
+        SetChangedValue(WaitForElement("[data-settings-step-35] input[type='time']"), time);
 
         Driver.Context = NativeContext;
     }

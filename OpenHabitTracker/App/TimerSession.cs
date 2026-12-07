@@ -284,19 +284,25 @@ public sealed class TimerSession : IDisposable
         Changed?.Invoke();
     }
 
-    // A tap or a key removes the dim overlay, and the overlay comes back after DimAfter without another one.
+    // A tap or a key anywhere in the app removes the dim overlay, and the overlay comes back after DimAfter without another one.
+    // Every key reaches this, so only one that removes the overlay is a change.
     public void Input()
     {
+        bool undimmed;
+
         lock (_gate)
         {
             if (_state != TimerState.Running)
                 return;
 
+            undimmed = _dimmed;
+
             _dimmed = false;
             _lastInputAt = Now;
         }
 
-        Changed?.Invoke();
+        if (undimmed)
+            Changed?.Invoke();
     }
 
     private void Dim(DateTime now)

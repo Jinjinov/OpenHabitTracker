@@ -11,6 +11,6 @@ public partial class MainPage : ContentPage
         blazorWebView.BlazorWebViewInitialized += (_, e) => OnBlazorWebViewInitialized(e);
     }
 
-    // Implemented by the platforms that need the WebView itself: Android hands the navigation bar inset to the page.
+    // Implemented by the platforms that need the WebView itself: Android hands the navigation bar inset to the page and lets it play audio without a tap.
     partial void OnBlazorWebViewInitialized(BlazorWebViewInitializedEventArgs e);
 }

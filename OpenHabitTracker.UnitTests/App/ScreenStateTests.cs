@@ -17,6 +17,8 @@ public class ScreenStateTests
 
     private FakeScreen _screen = null!;
 
+    private FakeAlarmSound _sound = null!;
+
     private ScreenState _sut = null!;
 
     private readonly List<TimerSession> _sessions = [];
@@ -30,7 +32,8 @@ public class ScreenStateTests
         _settings = new SettingsModel { TimerAlarm = true, TimerDim = TimerDim.BlackWithRemainingTime, TimerRingSeconds = 0 };
 
         _screen = new FakeScreen();
-        _sut = new ScreenState(_screen);
+        _sound = new FakeAlarmSound();
+        _sut = new ScreenState(_screen, _sound);
     }
 
     [TearDown]
@@ -55,7 +58,13 @@ public class ScreenStateTests
         return session;
     }
 
-    private (bool Awake, bool Dimmed, bool Overlay, bool Ringing) Screen() => (_screen.IsAwake, _screen.IsDimmed, _sut.ShowsDimOverlay, _sut.IsRinging);
+    // What the user would see and hear: the host's wake lock and brightness, the overlay, and the sound, which follows the ringing.
+    private (bool Awake, bool Dimmed, bool Overlay, bool Ringing) Screen()
+    {
+        Assert.That(_sound.IsRinging, Is.EqualTo(_sut.IsRinging), "the sound follows the ringing");
+
+        return (_screen.IsAwake, _screen.IsDimmed, _sut.ShowsDimOverlay, _sound.IsRinging);
+    }
 
     private static readonly (bool, bool, bool, bool) _released = (false, false, false, false);
 
@@ -204,6 +213,19 @@ public class ScreenStateTests
     }
 
     [Test]
+    public async Task Disposed_WhileRinging_StopsTheSound()
+    {
+        await Add(TimeSpan.FromSeconds(10));
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        bool ringingBefore = _sound.IsRinging;
+
+        _sut.Dispose();
+
+        Assert.That((ringingBefore, _sound.IsRinging, _screen.IsAwake), Is.EqualTo((true, false, false)));
+    }
+
+    [Test]
     public async Task WithoutADuration_NothingIsAwakeDimmedOrShown()
     {
         await Add(null);
@@ -244,15 +266,28 @@ public class ScreenStateTests
     public async Task Ticks_CallTheHostOnlyWhenWhatIsWantedChanges()
     {
         IScreen screen = Substitute.For<IScreen>();
+        IAlarmSound sound = Substitute.For<IAlarmSound>();
         _sut.Dispose();
-        _sut = new ScreenState(screen);
+        _sut = new ScreenState(screen, sound);
 
         await Add(TimeSpan.FromMinutes(5));
         _clock.Advance(TimeSpan.FromSeconds(30));
 
         await screen.Received(1).KeepAwake(true);
         await screen.Received(1).SetDimmed(true);
-        Assert.That(screen.ReceivedCalls().Count(), Is.EqualTo(2));
+        Assert.That((screen.ReceivedCalls().Count(), sound.ReceivedCalls().Count()), Is.EqualTo((2, 0)));
+    }
+
+    // Every key in the app reaches Input, so without a timer it changes and renders nothing.
+    [Test]
+    public async Task Input_WithoutASession_RaisesNoChange()
+    {
+        int changes = 0;
+        _sut.Changed += () => changes++;
+
+        await _sut.Input();
+
+        Assert.That(changes, Is.Zero);
     }
 
     [Test]

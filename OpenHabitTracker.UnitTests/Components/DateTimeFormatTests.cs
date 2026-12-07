@@ -63,6 +63,7 @@ public class DateTimeFormatTests
         _ctx.Services.AddSingleton(loc);
         _ctx.Services.AddSingleton(TimeProvider.System);
         _ctx.Services.AddSingleton<IScreen>(new FakeScreen());
+        _ctx.Services.AddSingleton<IAlarmSound>(new FakeAlarmSound());
         _ctx.Services.AddScoped<ScreenState>();
     }
 

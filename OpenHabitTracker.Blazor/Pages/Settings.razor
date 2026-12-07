@@ -235,6 +235,32 @@
         </div>
 
         <div class="list-group-item" data-settings-step-28>
+            <InputCheckbox id="TimerAlarm" class="form-check-input me-1" Value="_settings.TimerAlarm" ValueExpression="() => _settings.TimerAlarm" ValueChanged="SaveTimerAlarm" />
+            <label for="TimerAlarm" class="form-check-label stretched-link d-inline">@Loc["Ring when the timer ends"]</label>
+        </div>
+
+        <div class="list-group-item" data-settings-step-29>
+            <small>@Loc["Dim the screen while the timer runs"]:</small>
+            <InputSelect class="form-select" aria-label="@Loc["Dim the screen while the timer runs"]" Value="_settings.TimerDim" ValueExpression="() => _settings.TimerDim" TValue="TimerDim" ValueChanged="SaveTimerDim">
+                <option value="@TimerDim.Off">@Loc["Off"]</option>
+                <option value="@TimerDim.Black">@Loc["Black"]</option>
+                <option value="@TimerDim.BlackWithRemainingTime">@Loc["Black with the remaining time"]</option>
+            </InputSelect>
+        </div>
+
+        @* Visible while the alarm is off, because no setting hides another. *@
+        <div class="list-group-item" data-settings-step-30>
+            <small>@Loc["Ring for"]:</small>
+            <InputSelect class="form-select" aria-label="@Loc["Ring for"]" Value="_settings.TimerRingSeconds" ValueExpression="() => _settings.TimerRingSeconds" TValue="int" ValueChanged="SaveTimerRingSeconds">
+                <option value="0">@Loc["Until dismissed"]</option>
+                @foreach (int seconds in _ringSeconds)
+                {
+                    <option value="@seconds">@Loc["{0} s", seconds]</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="list-group-item" data-settings-step-31>
             <small>@Loc["Display category filter as"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Display category filter as"]" Value="_settings.CategoryFilterDisplay" ValueExpression="() => _settings.CategoryFilterDisplay" TValue="FilterDisplay" ValueChanged="SaveCategoryFilterDisplay">
                 <option value="@FilterDisplay.CheckBoxes">@Loc["Check boxes"]</option>
@@ -243,7 +269,7 @@
             </InputSelect>
         </div>
 
-        <div class="list-group-item" data-settings-step-29>
+        <div class="list-group-item" data-settings-step-32>
             <small>@Loc["Display priority filter as"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Display priority filter as"]" Value="_settings.PriorityFilterDisplay" ValueExpression="() => _settings.PriorityFilterDisplay" TValue="FilterDisplay" ValueChanged="SavePriorityFilterDisplay">
                 <option value="@FilterDisplay.CheckBoxes">@Loc["Check boxes"]</option>
@@ -252,7 +278,7 @@
             </InputSelect>
         </div>
 
-        <div class="list-group-item" data-settings-step-30>
+        <div class="list-group-item" data-settings-step-33>
             <small>@Loc["Horizontal space"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Horizontal space"]" Value="_settings.HorizontalMargin" ValueExpression="() => _settings.HorizontalMargin" TValue="int" ValueChanged="SaveHorizontalMargin">
                 @for (int i = 0; i <= 5; i++)
@@ -262,7 +288,7 @@
             </InputSelect>
         </div>
 
-        <div class="list-group-item" data-settings-step-31>
+        <div class="list-group-item" data-settings-step-34>
             <small>@Loc["Vertical space"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Vertical space"]" Value="_settings.VerticalMargin" ValueExpression="() => _settings.VerticalMargin" TValue="int" ValueChanged="SaveVerticalMargin">
                 @for (int i = 0; i <= 5; i++)
@@ -276,13 +302,13 @@
         {
             <div class="list-group-item">
                 <small>@Loc["Daily summary at"]:</small>
-                <div class="input-group" data-settings-step-32>
+                <div class="input-group" data-settings-step-35>
                     <InputDate class="form-control" Type="InputDateType.Time" aria-label="@Loc["Daily summary at"]" Value="_settings.NotificationTime" ValueExpression="() => _settings.NotificationTime" TValue="TimeOnly?" ValueChanged="SaveNotificationTime" />
                     <button class="btn btn-outline-primary" aria-label="@Loc["Clear daily summary time"]" @onclick="() => SaveNotificationTime(null)"><i class="bi bi-x-square"></i></button>
                 </div>
 
                 <small class="d-block mt-2">@Loc["Daily summary covers"]:</small>
-                <div data-settings-step-33>
+                <div data-settings-step-36>
                     <InputSelect class="form-select" aria-label="@Loc["Daily summary covers"]" Value="_settings.NotificationContent" ValueExpression="() => _settings.NotificationContent" TValue="DigestContent" ValueChanged="SaveNotificationContent">
                         <option value="@DigestContent.Both">@Loc["Tasks and habits"]</option>
                         <option value="@DigestContent.Tasks">@Loc["Tasks"]</option>
@@ -290,19 +316,19 @@
                     </InputSelect>
                 </div>
 
-                <div class="mt-2" data-settings-step-34>
+                <div class="mt-2" data-settings-step-37>
                     <small>@Loc["Notify about habits over"] @_settings.NotificationHabitThreshold%</small>
                     @* input only moves the label; the save and the schedule rebuild wait for the release *@
                     <input type="range" min="0" max="200" class="form-range d-block" aria-label="@Loc["Notify about habits over"]" value="@_settings.NotificationHabitThreshold" @oninput="(ChangeEventArgs args) => _settings.NotificationHabitThreshold = Convert.ToInt32(args.Value)" @onchange="(ChangeEventArgs args) => SaveNotificationHabitThreshold(Convert.ToInt32(args.Value))" />
                 </div>
 
-                <div class="position-relative mt-2" data-settings-step-35>
+                <div class="position-relative mt-2" data-settings-step-38>
                     <InputCheckbox id="NotificationIncludeOverdueTasks" class="form-check-input me-1" Value="_settings.NotificationIncludeOverdueTasks" ValueExpression="() => _settings.NotificationIncludeOverdueTasks" ValueChanged="SaveNotificationIncludeOverdueTasks" />
                     <label for="NotificationIncludeOverdueTasks" class="form-check-label stretched-link d-inline">@Loc["Include overdue tasks"]</label>
                 </div>
             </div>
 
-            <div class="list-group-item" data-settings-step-36>
+            <div class="list-group-item" data-settings-step-39>
                 <div class="position-relative">
                     <InputCheckbox id="NotificationLead" class="form-check-input me-1" Value="_settings.NotificationLeadMinutes is not null" ValueExpression="() => _notificationLeadOn" ValueChanged="SaveNotificationLeadOn" />
                     <label for="NotificationLead" class="form-check-label stretched-link d-inline">@Loc["Remind before the planned time"]</label>
@@ -329,7 +355,7 @@
                 </div>
             </div>
 
-            <div class="list-group-item" data-settings-step-37>
+            <div class="list-group-item" data-settings-step-40>
                 <small>@Loc["Notify only from priority"]:</small>
                 <InputSelect class="form-select" aria-label="@Loc["Notify only from priority"]" Value="_settings.NotificationMinimumPriority" ValueExpression="() => _settings.NotificationMinimumPriority" TValue="Priority" ValueChanged="SaveNotificationMinimumPriority">
                     <option value="@Priority.None">@Loc["Any priority"]</option>
@@ -345,7 +371,7 @@
 
             @if (_notificationPermission != NotificationPermission.Unknown)
             {
-                <div class="list-group-item" data-settings-step-38>
+                <div class="list-group-item" data-settings-step-41>
                     <small>@Loc["Notification permission"]: @Loc[PermissionName(_notificationPermission)]</small>
                     @if (Notifications.CanOpenSettings)
                     {
@@ -356,7 +382,7 @@
 
             @if (Notifications.CanRequestExactTiming)
             {
-                <div class="list-group-item" data-settings-step-39>
+                <div class="list-group-item" data-settings-step-42>
                     <small>@Loc["Exact notification timing"]: @Loc[_exactTimingAllowed ? "On" : "Off"]</small>
                     <button class="btn btn-outline-primary w-100 mt-2" @onclick="() => Notifications.OpenExactTimingSettings()"><i class="bi bi-alarm" aria-hidden="true"></i> @Loc["Open alarms & reminders"]</button>
                 </div>
@@ -459,6 +485,9 @@
             new() { Text = "You can use Markdown to format the content in Notes." },
             new() { Text = "Resetting the habit when it is completed will uncheck all items." },
             new() { Text = "Choose when marking a habit as done asks for the time it was done." },
+            new() { Text = "Ring when the timer of a habit or a task reaches its duration. While such a timer runs, the screen stays on. A timer without a duration has no end to ring at." },
+            new() { Text = "Cover the screen with black while the timer of a habit or a task runs, with or without the remaining time, to save power. A tap or a key shows the app, and the black comes back after 10 seconds without one. While such a timer runs, the screen stays on. A timer without a duration is never dimmed." },
+            new() { Text = "Choose how long the alarm rings, or let it ring until a tap or a key stops it." },
             new() { Text = "Choose how to display the category filter." },
             new() { Text = "Choose how to display the priority filter." },
             new() { Text = "Choose the horizontal space between items in the list." },
@@ -720,6 +749,30 @@
     async Task SaveCompletionTimePrompt(CompletionTimePrompt completionTimePrompt)
     {
         _settings.CompletionTimePrompt = completionTimePrompt;
+
+        await UpdateAndRefresh();
+    }
+
+    // Every ring duration ends on a whole pattern of the 1.25 s sound: 1 s in the silence after its beeps, the others on whole loops.
+    readonly int[] _ringSeconds = [1, 5, 10, 15, 30, 60, 120, 300];
+
+    async Task SaveTimerAlarm(bool alarm)
+    {
+        _settings.TimerAlarm = alarm;
+
+        await UpdateAndRefresh();
+    }
+
+    async Task SaveTimerDim(TimerDim dim)
+    {
+        _settings.TimerDim = dim;
+
+        await UpdateAndRefresh();
+    }
+
+    async Task SaveTimerRingSeconds(int seconds)
+    {
+        _settings.TimerRingSeconds = seconds;
 
         await UpdateAndRefresh();
     }

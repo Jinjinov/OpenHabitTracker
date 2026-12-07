@@ -65,6 +65,7 @@ public class HabitComponentTests
         _clock.SetLocalTimeZone(TimeZoneInfo.Local);
         _ctx.Services.AddSingleton<TimeProvider>(_clock);
         _ctx.Services.AddSingleton<IScreen>(new FakeScreen());
+        _ctx.Services.AddSingleton<IAlarmSound>(new FakeAlarmSound());
         _ctx.Services.AddScoped<ScreenState>();
 
         _habit = new HabitModel { Title = "Morning Run", TimesDone = [] };

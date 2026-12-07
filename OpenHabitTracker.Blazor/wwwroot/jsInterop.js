@@ -302,6 +302,119 @@ document.addEventListener("visibilitychange", () => {
         requestWakeLock();
 });
 
+// Browsers and WebViews refuse to start audio that no tap or key started, and the end of a timer is neither,
+// so the first tap or key anywhere plays the element once, muted, which lets the alarm play it later.
+const alarm = new Audio();
+alarm.loop = true;
+
+let alarmRinging = false;
+let alarmLoading = null;
+const unlockEvents = ["click", "keydown", "touchend"];
+
+// Loaded whole into memory, so the element makes no requests of its own, which the browser cancels and retries while it buffers.
+// Loaded at the first tap or key rather than with the page, so a page that is only looked at loads nothing.
+// A failed load is tried again at the next tap or key.
+function loadAlarm() {
+    alarmLoading ??= fetch(new URL("alarm.wav", import.meta.url))
+        .then(response => response.ok ? response.blob() : Promise.reject(new Error(response.statusText)))
+        .then(blob => {
+            alarm.src = URL.createObjectURL(blob);
+        })
+        .catch(() => {
+            alarmLoading = null;
+        });
+
+    return alarmLoading;
+}
+
+function unlockAlarm() {
+    if (alarmRinging)
+        return;
+
+    // A browser that counts the tap for a while lets the play after the load through; one that does not unlocks at the next tap or key.
+    if (!alarm.src) {
+        loadAlarm().then(() => {
+            if (alarm.src)
+                unlockAlarm();
+        });
+
+        return;
+    }
+
+    alarm.muted = true;
+
+    alarm.play().then(() => {
+        unlockEvents.forEach(type => document.removeEventListener(type, unlockAlarm, true));
+
+        if (!alarmRinging) {
+            alarm.pause();
+            alarm.currentTime = 0;
+        }
+    }).catch(() => {
+        // Not a gesture this browser counts, so the next tap or key tries again.
+    }).finally(() => {
+        alarm.muted = false;
+    });
+}
+
+unlockEvents.forEach(type => document.addEventListener(type, unlockAlarm, true));
+
+export function setAlarm(ringing) {
+    alarmRinging = ringing;
+
+    if (ringing) {
+        loadAlarm().then(() => {
+            if (!alarmRinging)
+                return;
+
+            alarm.muted = false;
+            alarm.currentTime = 0;
+            alarm.play().catch(() => {
+                // No tap or key since the app opened, so the alarm shows without its sound.
+            });
+        });
+    } else {
+        alarm.pause();
+        alarm.currentTime = 0;
+    }
+}
+
+// A timer overlay holds the focus while it shows, so its keys never reach the page under it.
+// Whatever takes the focus meanwhile, like the quantity dialog opening under the alarm, gets it when the overlay goes;
+// otherwise the element that had it before, or the fallback when that one is gone.
+let focusOverlay = null;
+let focusAfterOverlay = null;
+
+export function holdFocus(element) {
+    if (!focusOverlay)
+        focusAfterOverlay = document.activeElement;
+
+    focusOverlay = element;
+    element.focus();
+}
+
+export function releaseFocus(fallbackSelector) {
+    focusOverlay = null;
+
+    const target = focusAfterOverlay?.isConnected && focusAfterOverlay !== document.body ? focusAfterOverlay : document.querySelector(fallbackSelector);
+    focusAfterOverlay = null;
+
+    target?.focus();
+}
+
+document.addEventListener("focusin", event => {
+    if (!focusOverlay || focusOverlay.contains(event.target))
+        return;
+
+    if (!focusOverlay.isConnected) {
+        focusOverlay = null;
+        return;
+    }
+
+    focusAfterOverlay = event.target;
+    focusOverlay.focus();
+}, true);
+
 // "default", "granted" or "denied", or "" where the browser has no Notification API at all.
 export function getNotificationPermission() {
     if (!("Notification" in window))

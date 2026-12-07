@@ -540,6 +540,23 @@ public class TimerSessionTests
         Assert.That((nineAfterTheSecondInput, session.WantsDim), Is.EqualTo((false, true)));
     }
 
+    // Every key in the app reaches Input, so only the one that removes the overlay is a change to render.
+    [Test]
+    public void Input_WhenTheOverlayIsAlreadyGone_RaisesNoChange()
+    {
+        _duration = TimeSpan.FromMinutes(5);
+        Configure(alarm: false, TimerDim.Black);
+        TimerSession session = Start();
+        int changes = 0;
+        session.Changed += () => changes++;
+
+        session.Input();
+        session.Input();
+        session.Input();
+
+        Assert.That(changes, Is.EqualTo(1));
+    }
+
     [Test]
     public void Dimming_WhilePausedAndAfterTheEnd_NeverComesBack()
     {

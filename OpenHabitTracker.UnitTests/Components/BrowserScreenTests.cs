@@ -1,4 +1,6 @@
+using Microsoft.JSInterop;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using OpenHabitTracker.Blazor;
 
 namespace OpenHabitTracker.UnitTests.Components;
@@ -26,6 +28,23 @@ public class BrowserScreenTests
 
         await _jsInterop.Received(1).SetWakeLock(keepAwake);
         await _jsInterop.DidNotReceive().SetWakeLock(!keepAwake);
+    }
+
+    // On Blazor Server the release on closing can come after the circuit is gone.
+    [Test]
+    public void KeepAwake_AfterTheCircuitIsGone_RaisesNothing()
+    {
+        _jsInterop.SetWakeLock(Arg.Any<bool>()).Throws(new JSDisconnectedException("gone"));
+
+        Assert.DoesNotThrowAsync(() => _sut.KeepAwake(false));
+    }
+
+    [Test]
+    public void KeepAwake_AnotherFailure_IsRaised()
+    {
+        _jsInterop.SetWakeLock(Arg.Any<bool>()).Throws(new JSException("broken"));
+
+        Assert.ThrowsAsync<JSException>(() => _sut.KeepAwake(true));
     }
 
     // A web page has no brightness API, so the dim overlay alone dims the screen.
