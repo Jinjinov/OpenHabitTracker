@@ -174,14 +174,12 @@ public class HabitsPageTests
 
         IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
 
-        DateTime before = DateTime.Now;
         await cut.Find("[data-habits-step-4]").ClickAsync(new MouseEventArgs());
-        DateTime after = DateTime.Now;
 
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
-            Assert.That((await _app.Store.GetTimes(runId)).Single().CompletedAt, Is.InRange(before, after));
+            Assert.That((await _app.Store.GetTimes(runId)).Single().CompletedAt, Is.EqualTo(_app.Clock.GetLocalNow().DateTime));
         });
     }
 
@@ -498,6 +496,33 @@ public class HabitsPageTests
             Assert.That(cut.FindAll("#habit-component"), Is.Empty);
             Assert.That(Titles(cut), Is.EqualTo(new[] { "Run", "Read" }));
             Assert.That(_app.Get<NavigationManager>().Uri, Is.EqualTo(startUri));
+        });
+    }
+
+    // Deleting closes the detail, and closing it releases the screen.
+    [Test]
+    public async Task Delete_WhileTheTimerRuns_ReleasesTheScreen()
+    {
+        await Seed(settings => { settings.TimerDim = TimerDim.Black; settings.TimerAlarm = true; }, Daily("Run", 2));
+        long runId = IdOf("Run");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters.Add(p => p.IsEmbedded, true));
+
+        await cut.Find($"#habit-item-{runId}").ClickAsync(new MouseEventArgs());
+        cut.Find("select[aria-label='Duration minutes']").Change("30");
+
+        _ = cut.Find("[data-habits-step-21] button[aria-label='Start']").ClickAsync(new MouseEventArgs());
+        cut.WaitForElement("[data-habits-step-21] button[aria-label='Stop']");
+
+        (bool, bool) started = (_app.Screen.IsAwake, _app.Screen.IsDimmed);
+
+        await cut.Find("[data-habits-step-10]").ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(started, Is.EqualTo((true, true)));
+            Assert.That(cut.FindAll("#habit-component"), Is.Empty);
+            Assert.That((_app.Screen.IsAwake, _app.Screen.IsDimmed), Is.EqualTo((false, false)));
         });
     }
 

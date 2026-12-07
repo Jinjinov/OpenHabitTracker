@@ -163,6 +163,32 @@ public class NotesAndTasksLayoutTests
         });
     }
 
+    // Deleting closes the detail, and closing it releases the screen.
+    [Test]
+    public async Task Tasks_DeleteWhileTheTimerRuns_ReleasesTheScreen()
+    {
+        await Seed(settings => { settings.TimerDim = TimerDim.Black; settings.TimerAlarm = true; });
+
+        IRenderedComponent<Tasks> cut = _app.Ctx.Render<Tasks>(parameters => parameters.Add(p => p.IsEmbedded, true));
+
+        await cut.Find($"#task-item-{TaskId("Doctor")}").ClickAsync(new MouseEventArgs());
+        cut.Find("select[aria-label='Duration minutes']").Change("30");
+
+        _ = cut.Find("[data-tasks-step-14] button[aria-label='Start']").ClickAsync(new MouseEventArgs());
+        cut.WaitForElement("[data-tasks-step-14] button[aria-label='Stop']");
+
+        (bool, bool) started = (_app.Screen.IsAwake, _app.Screen.IsDimmed);
+
+        await cut.Find("[data-tasks-step-9]").ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(started, Is.EqualTo((true, true)));
+            Assert.That(cut.FindAll("#task-component"), Is.Empty);
+            Assert.That((_app.Screen.IsAwake, _app.Screen.IsDimmed), Is.EqualTo((false, false)));
+        });
+    }
+
     [Test]
     public async Task Notes_GroupHeaderClick_FoldsStoresAndReports()
     {

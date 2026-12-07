@@ -146,6 +146,9 @@ public static class ModelToEntity
         entity.ShowHelp = model.ShowHelp;
         entity.UncheckAllItemsOnHabitDone = model.UncheckAllItemsOnHabitDone;
         entity.CompletionTimePrompt = model.CompletionTimePrompt;
+        entity.TimerAlarm = model.TimerAlarm;
+        entity.TimerDim = model.TimerDim;
+        entity.TimerRingSeconds = model.TimerRingSeconds;
         entity.ShowPriorityDropdown = model.ShowPriorityDropdown;
         entity.ShowItemList = model.ShowItemList;
         entity.ShowSmallCalendar = model.ShowSmallCalendar;
@@ -210,6 +213,7 @@ public static class ModelToEntity
 
         entity.StartedAt = model.StartedAt;
         entity.CompletedAt = model.CompletedAt;
+        entity.PausedAt = model.PausedAt;
         entity.PlannedAt = model.PlannedAt;
         entity.Duration = model.Duration;
     }
@@ -227,6 +231,7 @@ public static class ModelToEntity
         entity.HabitId = model.HabitId;
         entity.StartedAt = model.StartedAt;
         entity.CompletedAt = model.CompletedAt;
+        entity.PausedAt = model.PausedAt;
         entity.Quantity = model.Quantity;
     }
 }

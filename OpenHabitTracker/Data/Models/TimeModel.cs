@@ -10,5 +10,7 @@ public class TimeModel
 
     public DateTime? CompletedAt { get; set; }
 
+    public DateTime? PausedAt { get; set; }
+
     public double Quantity { get; set; } = 1;
 }

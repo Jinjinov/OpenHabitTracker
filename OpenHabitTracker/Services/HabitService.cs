@@ -6,12 +6,13 @@ using OpenHabitTracker.Query;
 
 namespace OpenHabitTracker.Services;
 
-public class HabitService(ClientState clientState, ISearchFilterService searchFilterService, IAppReview appReview, INotificationScheduler notificationScheduler) : IHabitService
+public class HabitService(ClientState clientState, ISearchFilterService searchFilterService, IAppReview appReview, INotificationScheduler notificationScheduler, TimeProvider timeProvider) : IHabitService
 {
     private readonly ClientState _clientState = clientState;
     private readonly ISearchFilterService _searchFilterService = searchFilterService;
     private readonly IAppReview _appReview = appReview;
     private readonly INotificationScheduler _notificationScheduler = notificationScheduler;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public IReadOnlyCollection<HabitModel>? Habits => _clientState.Habits?.Values;
 
@@ -101,7 +102,7 @@ public class HabitService(ClientState clientState, ISearchFilterService searchFi
         if (_clientState.Habits is null || NewHabit is null)
             return;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
 
         NewHabit.CreatedAt = now;
         NewHabit.UpdatedAt = now;
@@ -151,7 +152,7 @@ public class HabitService(ClientState clientState, ISearchFilterService searchFi
         if (Habits is null)
             return;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
 
         habit.TimesDone ??= [];
 
@@ -201,17 +202,64 @@ public class HabitService(ClientState clientState, ISearchFilterService searchFi
         }
     }
 
+    // A second pause keeps the first pause's moment.
+    public async Task Pause(HabitModel habit, DateTime pausedAt)
+    {
+        if (Habits is null)
+            return;
+
+        if (habit.TimesDone?.LastOrDefault(x => x.CompletedAt is null) is not TimeModel time || time.PausedAt is not null)
+            return;
+
+        time.PausedAt = pausedAt;
+
+        if (await _clientState.DataAccess.GetTime(time.Id) is TimeEntity timeEntity)
+        {
+            timeEntity.PausedAt = pausedAt;
+            await _clientState.DataAccess.UpdateTime(timeEntity);
+        }
+    }
+
+    public async Task Resume(HabitModel habit, DateTime resumedAt)
+    {
+        if (Habits is null)
+            return;
+
+        if (habit.TimesDone?.LastOrDefault(x => x.CompletedAt is null) is not TimeModel time || time.PausedAt is not DateTime pausedAt)
+            return;
+
+        time.StartedAt = TimerPause.ResumedStart(time.StartedAt, pausedAt, resumedAt);
+        time.PausedAt = null;
+
+        // a start moved across midnight belongs to another day
+        habit.RefreshTimesDoneByDay();
+
+        if (await _clientState.DataAccess.GetTime(time.Id) is TimeEntity timeEntity)
+        {
+            timeEntity.StartedAt = time.StartedAt;
+            timeEntity.PausedAt = null;
+            await _clientState.DataAccess.UpdateTime(timeEntity);
+        }
+    }
+
     public async Task MarkAsDone(HabitModel habit, double? quantity = null)
     {
         if (Habits is null)
             return;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
 
         habit.TimesDone ??= [];
 
         if (habit.TimesDone.LastOrDefault(x => x.CompletedAt is null) is TimeModel time)
         {
+            // Completing a paused timer resumes it first, so the time spent ends where the pause began.
+            if (time.PausedAt is DateTime pausedAt)
+            {
+                time.StartedAt = TimerPause.ResumedStart(time.StartedAt, pausedAt, now);
+                time.PausedAt = null;
+            }
+
             time.CompletedAt = now;
             time.Quantity = quantity ?? habit.TargetQuantity;
 
@@ -220,6 +268,8 @@ public class HabitService(ClientState clientState, ISearchFilterService searchFi
 
             if (await _clientState.DataAccess.GetTime(time.Id) is TimeEntity timeEntity)
             {
+                timeEntity.StartedAt = time.StartedAt;
+                timeEntity.PausedAt = null;
                 timeEntity.CompletedAt = now;
                 timeEntity.Quantity = time.Quantity;
                 await _clientState.DataAccess.UpdateTime(timeEntity);

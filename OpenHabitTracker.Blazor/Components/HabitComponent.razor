@@ -12,6 +12,8 @@
 @inject ClientState ClientState
 @inject IStringLocalizer Loc
 @inject IGTourService GTourService
+@inject TimeProvider TimeProvider
+@inject ScreenState ScreenState
 
 <div id="habit-component" class="@Habit.Color" role="region" aria-label="@Loc["Edit habit"]" tabindex="-1" @onkeydown="HandleKeyDown">
     <div class="input-group flex-nowrap" data-habits-step-8>
@@ -37,7 +39,7 @@
     {
         <div class="input-group-text bg-transparent p-0 border-0 rounded-0" data-habits-step-13>
             <div class="mx-auto">
-                <CalendarComponent Habit="Habit" HabitChanged="OnHabitChanged" DisplayMonth DisplayTimeList="_timer is null" />
+                <CalendarComponent Habit="Habit" HabitChanged="OnHabitChanged" DisplayMonth DisplayTimeList="!TimerShown" />
             </div>
         </div>
     }
@@ -113,18 +115,18 @@
     }
 
     <div class="input-group flex-nowrap" data-habits-step-21>
-        @if (_timer is null)
+        @if (_session is not TimerSession session || session.State == TimerState.Ended)
         {
             <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
             <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
         }
         else
         {
-            <span class="input-group-text bg-transparent flex-grow-1">@_elapsedTime.ToString(@"hh\:mm\:ss")</span>
+            <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
             <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
-            if (_isPaused)
+            if (session.State == TimerState.Paused)
             {
-                <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeAndSaveTimer"><i class="bi bi-play"></i></button>
+                <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
             }
             else
             {
@@ -269,13 +271,12 @@
     [CascadingParameter(Name = "ContentDeleted")]
     public EventCallback ContentDeleted { get; set; }
 
-    PeriodicTimer? _timer;
-    DateTime _taskStartedTime;
-    TimeSpan _elapsedTime;
-    TimeSpan _previouslyElapsedTime;
-    bool _isPaused;
+    TimerSession? _session;
+    Task _sessionSave = Task.CompletedTask;
     int _repeatInputsVersion;
     CompletionModalComponent _completion = null!;
+
+    bool TimerShown => _session is { State: not TimerState.Ended };
 
     async Task OnHabitChanged()
     {
@@ -284,103 +285,138 @@
 
     protected override void OnParametersSet()
     {
+        // In the wide layout the detail is handed the next selected habit, and the timer of the previous one keeps running in the data.
+        if (_session is not null && _session.Id != Habit.Id)
+            CloseSession();
+
         // A timer keeps running in the data after the detail is closed, so the detail shows it again when it opens.
-        if (_timer is null && Habit.TimesDone?.LastOrDefault(x => x.CompletedAt is null) is TimeModel running)
-            _ = RunTimer(running.StartedAt);
+        if (_session is null && RunningTime(Habit) is TimeModel running)
+            OpenSession(running, startedNow: false);
     }
+
+    static TimeModel? RunningTime(HabitModel habit) => habit.TimesDone?.LastOrDefault(x => x.CompletedAt is null);
 
     async Task StartTimer()
     {
-        if (Habit is null)
-            return;
-
         await HabitService.Start(Habit);
 
-        await RunTimer(DateTime.Now);
+        if (RunningTime(Habit) is TimeModel running)
+            OpenSession(running, startedNow: true);
     }
 
-    async Task RunTimer(DateTime startedAt)
+    // The session saves nothing, so the detail saves on its events, always to the habit the session times.
+    void OpenSession(TimeModel running, bool startedNow)
     {
-        TimeSpan? duration = Habit.Duration?.ToTimeSpan();
+        CloseSession();
 
-        _taskStartedTime = startedAt;
-        _elapsedTime = DateTime.Now - startedAt;
-        _previouslyElapsedTime = TimeSpan.Zero;
-        _isPaused = false;
+        HabitModel habit = Habit;
 
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        Func<TimeSpan?> duration = () => habit.Duration?.ToTimeSpan();
+        Func<bool> isRunningInData = () => RunningTime(habit) is not null;
 
-        while (_timer is not null && await _timer.WaitForNextTickAsync())
+        TimerSession session = startedNow
+            ? TimerSession.Started(ContentType.Habit, habit.Id, running.StartedAt, duration, () => ClientState.Settings, isRunningInData, TimeProvider)
+            : TimerSession.Restored(ContentType.Habit, habit.Id, running.StartedAt, running.PausedAt, duration, () => ClientState.Settings, isRunningInData, TimeProvider);
+
+        session.Paused += pausedAt => Save(() => HabitService.Pause(habit, pausedAt));
+        session.Resumed += resumedAt => Save(() => HabitService.Resume(habit, resumedAt));
+        session.Restarted += startedAt => Save(() => Restart(habit, startedAt));
+        session.Completed += () => _ = InvokeAsync(() => Save(() => Complete(habit)));
+        session.Changed += () => _ = InvokeAsync(async () =>
         {
-            if (!_isPaused)
+            await ScreenState.Update();
+            StateHasChanged();
+        });
+
+        _session = session;
+
+        _ = ScreenState.Add(session);
+    }
+
+    // Closing the detail, deleting the habit and handing the detail another habit all release the screen here.
+    void CloseSession()
+    {
+        if (_session is null)
+            return;
+
+        _session.Dispose();
+        _ = ScreenState.Remove(_session);
+
+        _session = null;
+    }
+
+    // Runs on the renderer, one save after the other, and a failure reaches the error boundary.
+    void Save(Func<Task> save)
+    {
+        Task previous = _sessionSave;
+
+        _sessionSave = InvokeAsync(async () =>
+        {
+            await previous;
+
+            try
             {
-                _elapsedTime = DateTime.Now - _taskStartedTime;
-
-                if (duration is not null && _elapsedTime >= duration)
-                {
-                    await StopTimer();
-                }
-
-                await InvokeAsync(StateHasChanged);
+                await save();
             }
-        }
+            catch (Exception exception)
+            {
+                await DispatchExceptionAsync(exception);
+            }
+
+            StateHasChanged();
+        });
     }
 
-    void ResetTimer()
+    // A reset of a paused timer also ends the pause.
+    async Task Restart(HabitModel habit, DateTime startedAt)
     {
-        _elapsedTime = TimeSpan.Zero;
-        _previouslyElapsedTime = TimeSpan.Zero;
-
-        ResumeTimer();
+        await HabitService.Resume(habit, startedAt);
+        await HabitService.SetStartTime(habit, startedAt);
     }
 
-    void PauseTimer()
+    // A habit already completed from the list or the calendar is not completed a second time.
+    async Task Complete(HabitModel habit)
     {
-        _previouslyElapsedTime = _elapsedTime;
-        _isPaused = true;
+        if (RunningTime(habit) is not TimeModel running)
+            return;
+
+        await HabitService.MarkAsDone(habit);
+
+        if (habit.DisplayMetric == DisplayMetric.Quantity && habit == Habit)
+            await _completion.AskQuantity(habit, running);
     }
 
-    void ResumeTimer()
+    async Task ResetTimer()
     {
-        _taskStartedTime = DateTime.Now - _previouslyElapsedTime;
-        _isPaused = false;
+        _session?.Reset();
+
+        await _sessionSave;
     }
 
-    // The start moves later by the length of the pause, and a detail opened later shows the timer from the saved start.
-    async Task ResumeAndSaveTimer()
+    async Task PauseTimer()
     {
-        ResumeTimer();
+        _session?.Pause();
 
-        await HabitService.SetStartTime(Habit, _taskStartedTime);
+        await _sessionSave;
+    }
+
+    async Task ResumeTimer()
+    {
+        _session?.Resume();
+
+        await _sessionSave;
     }
 
     async Task StopTimer()
     {
-        if (Habit is null || _timer is null)
-            return;
+        _session?.Stop();
 
-        if (_isPaused)
-            ResumeTimer();
-
-        await HabitService.SetStartTime(Habit, _taskStartedTime);
-
-        TimeModel? running = Habit.TimesDone?.LastOrDefault(x => x.CompletedAt is null);
-
-        await HabitService.MarkAsDone(Habit);
-
-        // MarkAsDone completes the running entry, or appends a new completion when there is none
-        TimeModel stoppedTime = running ?? Habit.TimesDone!.Last();
-
-        _timer.Dispose();
-        _timer = null;
-
-        if (Habit.DisplayMetric == DisplayMetric.Quantity)
-            await _completion.AskQuantity(Habit, stoppedTime);
+        await _sessionSave;
     }
 
     public void Dispose()
     {
-        _timer?.Dispose();
+        CloseSession();
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
@@ -485,7 +521,7 @@
     // While the timer runs, done means the same as Stop, which completes the running entry.
     async Task OnMarkAsDoneClicked()
     {
-        if (_timer is not null)
+        if (TimerShown)
         {
             await StopTimer();
             return;

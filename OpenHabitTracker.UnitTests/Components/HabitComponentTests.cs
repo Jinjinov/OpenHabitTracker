@@ -4,6 +4,7 @@ using Markdig;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor.Components;
@@ -21,6 +22,9 @@ public class HabitComponentTests
     private IHabitService _habitService = null!;
     private HabitModel _habit = null!;
     private ClientState _clientState = null!;
+    private FakeTimeProvider _clock = null!;
+
+    private DateTime Now => _clock.GetLocalNow().DateTime;
 
     [SetUp]
     public void SetUp()
@@ -57,7 +61,16 @@ public class HabitComponentTests
         _ctx.Services.AddSingleton(Substitute.For<IItemService>());
         _ctx.Services.AddSingleton(Substitute.For<ISearchFilterService>());
 
+        _clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        _clock.SetLocalTimeZone(TimeZoneInfo.Local);
+        _ctx.Services.AddSingleton<TimeProvider>(_clock);
+        _ctx.Services.AddSingleton<IScreen>(new FakeScreen());
+        _ctx.Services.AddScoped<ScreenState>();
+
         _habit = new HabitModel { Title = "Morning Run", TimesDone = [] };
+
+        // As the real service does, Start adds the running entry the timer counts from.
+        _habitService.When(x => x.Start(_habit)).Do(_ => _habit.TimesDone!.Add(new TimeModel { Id = 3, StartedAt = Now }));
     }
 
     [TearDown]
@@ -94,13 +107,10 @@ public class HabitComponentTests
         IRenderedComponent<HabitComponent> cut = _ctx.Render<HabitComponent>(
             parameters => parameters.Add(p => p.Habit, _habit));
 
-        // Do NOT await: StartTimer() enters an infinite PeriodicTimer loop and never returns.
-        // HabitService.Start() is called before the loop begins (mock returns Task.CompletedTask
-        // synchronously), so by the time the click task suspends at WaitForNextTickAsync the call
-        // is already recorded. TearDown disposes _ctx which disposes _timer, ending the loop.
-        Task _ = cut.Find("[data-habits-step-21] button").ClickAsync(new MouseEventArgs());
+        await cut.Find("[data-habits-step-21] button").ClickAsync(new MouseEventArgs());
 
         await _habitService.Received(1).Start(_habit);
+        Assert.That(cut.FindAll("button[aria-label='Stop']"), Has.Count.EqualTo(1));
     }
 
     // The quantity asked for after the stop belongs to the entry the stop completed, even when another
@@ -131,7 +141,7 @@ public class HabitComponentTests
     [Test]
     public void Render_HabitWithARunningEntry_ShowsTheTimerRunningSinceItsStart()
     {
-        _habit.TimesDone = [new TimeModel { Id = 1, StartedAt = DateTime.Now.AddMinutes(-5) }];
+        _habit.TimesDone = [new TimeModel { Id = 1, StartedAt = Now.AddMinutes(-5) }];
 
         IRenderedComponent<HabitComponent> cut = _ctx.Render<HabitComponent>(
             parameters => parameters.Add(p => p.Habit, _habit));
@@ -165,20 +175,28 @@ public class HabitComponentTests
         _habitService.Received(1).UpdateHabit();
     }
 
-    // The time a pause lasted is not part of the completion, so the moved start is saved on Resume.
+    // The time a pause lasted is not part of the completion, so the pause and the resume are saved with their moments.
     [Test]
-    public async Task Timer_PauseThenResume_SavesTheMovedStart()
+    public async Task Timer_PauseThenResume_SavesThePauseAndTheResume()
     {
         IRenderedComponent<HabitComponent> cut = _ctx.Render<HabitComponent>(
             parameters => parameters.Add(p => p.Habit, _habit));
 
-        // Not awaited, for the reason in StartTimer_ButtonClick_InvokesHabitServiceStart.
-        Task _ = cut.Find("[data-habits-step-21] button").ClickAsync(new MouseEventArgs());
+        await cut.Find("[data-habits-step-21] button").ClickAsync(new MouseEventArgs());
 
+        _clock.Advance(TimeSpan.FromSeconds(4));
+        DateTime pausedAt = Now;
         await cut.WaitForElement("button[aria-label='Pause']").ClickAsync(new MouseEventArgs());
+
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        DateTime resumedAt = Now;
         await cut.WaitForElement("button[aria-label='Resume']").ClickAsync(new MouseEventArgs());
 
-        await _habitService.Received(1).SetStartTime(_habit, Arg.Any<DateTime>());
+        Received.InOrder(() =>
+        {
+            _habitService.Pause(_habit, pausedAt);
+            _habitService.Resume(_habit, resumedAt);
+        });
     }
 
     [Test]

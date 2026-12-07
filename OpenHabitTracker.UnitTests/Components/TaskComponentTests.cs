@@ -308,6 +308,207 @@ public class TaskComponentTests
         });
     }
 
+    private DateTime Now => _app.Clock.GetLocalNow().DateTime;
+
+    private ITaskService TaskService => _app.Get<ITaskService>();
+
+    private static string TimerText(IRenderedComponent<TaskComponent> cut) => cut.Find("[data-tasks-step-14] span").TextContent;
+
+    private static void StartTimer(IRenderedComponent<TaskComponent> cut)
+    {
+        _ = cut.Find("[data-tasks-step-14] button[aria-label='Start']").ClickAsync(new MouseEventArgs());
+        cut.WaitForElement("[data-tasks-step-14] button[aria-label='Stop']");
+    }
+
+    private async Task SetDuration(TimeOnly duration)
+    {
+        _task.Duration = duration;
+        await TaskService.UpdateTask();
+    }
+
+    private (bool Awake, bool Dimmed) Screen => (_app.Screen.IsAwake, _app.Screen.IsDimmed);
+
+    [Test]
+    public async Task Timer_WithTheDimming_KeepsTheScreenAwakeAndDimmedWhileItRuns()
+    {
+        _app.ClientState.Settings.TimerDim = TimerDim.Black;
+        await SetDuration(new TimeOnly(0, 30));
+
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        StartTimer(cut);
+        (bool, bool) started = Screen;
+
+        await cut.Find("[data-tasks-step-14] button[aria-label='Pause']").ClickAsync(new MouseEventArgs());
+        (bool, bool) paused = Screen;
+
+        await cut.Find("[data-tasks-step-14] button[aria-label='Resume']").ClickAsync(new MouseEventArgs());
+        (bool, bool) resumed = Screen;
+
+        await cut.Find("[data-tasks-step-14] button[aria-label='Stop']").ClickAsync(new MouseEventArgs());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(started, Is.EqualTo((true, true)));
+            Assert.That(paused, Is.EqualTo((false, false)));
+            Assert.That(resumed, Is.EqualTo((true, true)));
+            Assert.That(Screen, Is.EqualTo((false, false)));
+        });
+    }
+
+    [Test]
+    public async Task Timer_DetailClosedWhileItRuns_ReleasesTheScreen()
+    {
+        _app.ClientState.Settings.TimerAlarm = true;
+        await SetDuration(new TimeOnly(0, 30));
+
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        StartTimer(cut);
+        (bool, bool) started = Screen;
+
+        await _app.Ctx.DisposeComponentsAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(started, Is.EqualTo((true, false)));
+            Assert.That(Screen, Is.EqualTo((false, false)));
+        });
+    }
+
+    // A running task timer is stored, so the detail shows it again when it opens.
+    [Test]
+    public async Task Timer_StartedClosedAndOpenedAgain_ShowsTheTimeFromTheStoredStart()
+    {
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        StartTimer(cut);
+        _app.Clock.Advance(TimeSpan.FromSeconds(40));
+
+        await _app.Ctx.DisposeComponentsAsync();
+
+        IRenderedComponent<TaskComponent> reopened = Render();
+
+        Assert.That(TimerText(reopened), Is.EqualTo("00:00:40"));
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        reopened.WaitForAssertion(() => Assert.That(TimerText(reopened), Is.EqualTo("00:00:45")));
+    }
+
+    [Test]
+    public async Task Timer_PausedResumedClosedAndOpenedAgain_LeavesThePauseOut()
+    {
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        DateTime startedAt = Now;
+        StartTimer(cut);
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(10));
+        await cut.Find("[data-tasks-step-14] button[aria-label='Pause']").ClickAsync(new MouseEventArgs());
+        _app.Clock.Advance(TimeSpan.FromSeconds(60));
+        await cut.Find("[data-tasks-step-14] button[aria-label='Resume']").ClickAsync(new MouseEventArgs());
+        _app.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        await _app.Ctx.DisposeComponentsAsync();
+
+        IRenderedComponent<TaskComponent> reopened = Render();
+
+        TaskEntity stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((stored.StartedAt, stored.PausedAt, stored.CompletedAt), Is.EqualTo(((DateTime?)startedAt.AddSeconds(60), (DateTime?)null, (DateTime?)null)));
+            Assert.That(TimerText(reopened), Is.EqualTo("00:00:15"));
+        });
+    }
+
+    // The pause is stored, so a detail opened long after shows the timer paused and does not complete it at the duration.
+    [Test]
+    public async Task Timer_PausedClosedAndOpenedAfterTheDuration_ShowsPausedAndIsNotDone()
+    {
+        await SetDuration(new TimeOnly(0, 1));
+
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        StartTimer(cut);
+        _app.Clock.Advance(TimeSpan.FromSeconds(20));
+        await cut.Find("[data-tasks-step-14] button[aria-label='Pause']").ClickAsync(new MouseEventArgs());
+
+        await _app.Ctx.DisposeComponentsAsync();
+        _app.Clock.Advance(TimeSpan.FromHours(3));
+
+        IRenderedComponent<TaskComponent> reopened = Render();
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        TaskEntity stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(TimerText(reopened), Is.EqualTo("00:00:20"));
+            Assert.That(reopened.FindAll("[data-tasks-step-14] button[aria-label='Resume']"), Has.Count.EqualTo(1));
+            Assert.That(stored.CompletedAt, Is.Null);
+        });
+    }
+
+    // In the wide layout the detail is handed the next selected task; the timer stays with the task it was started on.
+    [Test]
+    public async Task Timer_AnotherTaskSelectedWhileItRuns_StaysWithItsOwnTask()
+    {
+        await SetDuration(new TimeOnly(0, 1));
+
+        TaskService.NewTask = new TaskModel { Title = "Pack" };
+        await TaskService.AddTask();
+        TaskModel pack = _app.ClientState.Tasks!.Values.Single(x => x.Title == "Pack");
+
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        DateTime startedAt = Now;
+        StartTimer(cut);
+
+        cut.Render(parameters => parameters.Add(p => p.Task, pack));
+
+        bool packShowsATimer = cut.FindAll("[data-tasks-step-14] button[aria-label='Stop']").Count > 0;
+
+        _app.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        TaskEntity storedPack = (await _app.Store.GetTask(pack.Id))!;
+        TaskEntity stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(packShowsATimer, Is.False);
+            Assert.That((storedPack.StartedAt, storedPack.CompletedAt), Is.EqualTo(((DateTime?)null, (DateTime?)null)));
+            Assert.That((stored.StartedAt, stored.CompletedAt), Is.EqualTo(((DateTime?)startedAt, (DateTime?)null)));
+        });
+
+        cut.Render(parameters => parameters.Add(p => p.Task, _task));
+
+        Assert.That(TimerText(cut), Is.EqualTo("00:02:00"));
+    }
+
+    // The list completes the task, and the timer in the detail ends without marking it not done again.
+    [Test]
+    public async Task Timer_TaskMarkedDoneFromTheListWhileItRuns_StaysDone()
+    {
+        await SetDuration(new TimeOnly(0, 1));
+
+        IRenderedComponent<TaskComponent> cut = Render();
+
+        StartTimer(cut);
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(20));
+        DateTime doneAt = Now;
+        await TaskService.MarkAsDone(_task);
+
+        _app.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        cut.WaitForAssertion(() => Assert.That(cut.FindAll("[data-tasks-step-17]"), Has.Count.EqualTo(1)));
+
+        Assert.That((await Stored()).CompletedAt, Is.EqualTo(doneAt));
+    }
+
     [Test]
     public async Task MarkAsDone_WhileTheTimerRuns_StopsTheTimerAndShowsTheTimes()
     {

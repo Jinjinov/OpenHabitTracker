@@ -1255,7 +1255,7 @@ public class ClientStateTests
 
         Task refresh = _sut.RefreshState();
 
-        HabitService habitService = new(_sut, new SearchFilterService(), Substitute.For<IAppReview>(), Substitute.For<INotificationScheduler>());
+        HabitService habitService = new(_sut, new SearchFilterService(), Substitute.For<IAppReview>(), Substitute.For<INotificationScheduler>(), TimeProvider.System);
         await habitService.MarkAsDone(onScreen);
 
         reload.SetResult([new HabitEntity { Id = 1, Title = "Read" }]);

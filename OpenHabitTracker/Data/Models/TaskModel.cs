@@ -40,5 +40,7 @@ public class TaskModel : ItemsModel
 
     public DateTime? CompletedAt { get; set; }
 
+    public DateTime? PausedAt { get; set; }
+
     internal TimeSpan? TimeSpent => CompletedAt - StartedAt;
 }

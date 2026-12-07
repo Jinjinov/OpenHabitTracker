@@ -9,4 +9,6 @@ public class TaskEntity : ContentEntity
     public DateTime? StartedAt { get; set; }
 
     public DateTime? CompletedAt { get; set; }
+
+    public DateTime? PausedAt { get; set; }
 }

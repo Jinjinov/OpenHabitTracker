@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         services.AddBlazor();
         services.AddScoped<IAppReview, AppReview>(); // different in Maui
         services.AddScoped<INotifications, OpenHabitTracker.Blazor.Wpf.Notifications>();
+        services.AddScoped<IScreen, BrowserScreen>(); // different in Maui
         services.AddScoped<IOpenFile, OpenFile>();
         services.AddScoped<ISaveFile, SaveFile>();
         services.AddScoped<INavBarFragment, NavBarFragment>();

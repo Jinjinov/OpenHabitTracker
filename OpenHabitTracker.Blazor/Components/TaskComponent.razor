@@ -1,5 +1,6 @@
 @using GTour.Abstractions
 @using OpenHabitTracker.App
+@using OpenHabitTracker.Data
 @using OpenHabitTracker.Data.Models
 @using OpenHabitTracker.Services
 
@@ -10,6 +11,8 @@
 @inject ClientState ClientState
 @inject IStringLocalizer Loc
 @inject IGTourService GTourService
+@inject TimeProvider TimeProvider
+@inject ScreenState ScreenState
 
 <div id="task-component" class="@Task.Color" role="region" aria-label="@Loc["Edit task"]" tabindex="-1" @onkeydown="HandleKeyDown">
     <div class="input-group flex-nowrap" data-tasks-step-7>
@@ -57,16 +60,16 @@
     @if (Task.CompletedAt is null)
     {
         <div class="input-group flex-nowrap" data-tasks-step-14>
-            @if (_timer is null)
+            @if (_session is not TimerSession session || session.State == TimerState.Ended)
             {
                 <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
                 <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
             }
             else
             {
-                <span class="input-group-text bg-transparent flex-grow-1">@_elapsedTime.ToString(@"hh\:mm\:ss")</span>
+                <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
                 <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
-                if (_isPaused)
+                if (session.State == TimerState.Paused)
                 {
                     <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
                 }
@@ -79,7 +82,7 @@
         </div>
     }
 
-    @if (_timer is null && Task.StartedAt is not null && Task.CompletedAt is not null)
+    @if (!TimerShown && Task.StartedAt is not null && Task.CompletedAt is not null)
     {
         @if (Task.StartedAt != Task.CompletedAt && Task.TimeSpent is TimeSpan timeSpent)
         {
@@ -152,81 +155,142 @@
     [CascadingParameter(Name = "ContentDeleted")]
     public EventCallback ContentDeleted { get; set; }
 
-    PeriodicTimer? _timer;
-    DateTime _taskStartedTime;
-    TimeSpan _elapsedTime;
-    TimeSpan _previouslyElapsedTime;
-    bool _isPaused;
+    TimerSession? _session;
+    Task _sessionSave = System.Threading.Tasks.Task.CompletedTask;
+
+    bool TimerShown => _session is { State: not TimerState.Ended };
+
+    protected override void OnParametersSet()
+    {
+        // In the wide layout the detail is handed the next selected task, and the timer of the previous one keeps running in the data.
+        if (_session is not null && _session.Id != Task.Id)
+            CloseSession();
+
+        // A timer keeps running in the data after the detail is closed, so the detail shows it again when it opens.
+        if (_session is null && IsRunning(Task))
+            OpenSession(startedNow: false);
+    }
+
+    // Only Start leaves a task started and not completed.
+    static bool IsRunning(TaskModel task) => task.StartedAt is not null && task.CompletedAt is null;
 
     async Task StartTimer()
     {
-        if (Task is null)
-            return;
-
-        TimeSpan? duration = Task.Duration?.ToTimeSpan();
-
         await TaskService.Start(Task);
 
-        ResetTimer();
+        if (IsRunning(Task))
+            OpenSession(startedNow: true);
+    }
 
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+    // The session saves nothing, so the detail saves on its events, always to the task the session times.
+    void OpenSession(bool startedNow)
+    {
+        CloseSession();
 
-        while (_timer is not null && await _timer.WaitForNextTickAsync())
+        TaskModel task = Task;
+
+        Func<TimeSpan?> duration = () => task.Duration?.ToTimeSpan();
+        Func<bool> isRunningInData = () => IsRunning(task);
+
+        TimerSession session = startedNow
+            ? TimerSession.Started(ContentType.Task, task.Id, task.StartedAt!.Value, duration, () => ClientState.Settings, isRunningInData, TimeProvider)
+            : TimerSession.Restored(ContentType.Task, task.Id, task.StartedAt!.Value, task.PausedAt, duration, () => ClientState.Settings, isRunningInData, TimeProvider);
+
+        session.Paused += pausedAt => Save(() => TaskService.Pause(task, pausedAt));
+        session.Resumed += resumedAt => Save(() => TaskService.Resume(task, resumedAt));
+        session.Restarted += startedAt => Save(() => Restart(task, startedAt));
+        session.Completed += () => _ = InvokeAsync(() => Save(() => Complete(task)));
+        session.Changed += () => _ = InvokeAsync(async () =>
         {
-            if (!_isPaused)
+            await ScreenState.Update();
+            StateHasChanged();
+        });
+
+        _session = session;
+
+        _ = ScreenState.Add(session);
+    }
+
+    // Closing the detail, deleting the task and handing the detail another task all release the screen here.
+    void CloseSession()
+    {
+        if (_session is null)
+            return;
+
+        _session.Dispose();
+        _ = ScreenState.Remove(_session);
+
+        _session = null;
+    }
+
+    // Runs on the renderer, one save after the other, and a failure reaches the error boundary.
+    void Save(Func<Task> save)
+    {
+        Task previous = _sessionSave;
+
+        _sessionSave = InvokeAsync(async () =>
+        {
+            await previous;
+
+            try
             {
-                _elapsedTime = DateTime.Now - _taskStartedTime;
-
-                if (duration is not null && _elapsedTime >= duration)
-                {
-                    await StopTimer();
-                }
-
-                await InvokeAsync(StateHasChanged);
+                await save();
             }
-        }
+            catch (Exception exception)
+            {
+                await DispatchExceptionAsync(exception);
+            }
+
+            StateHasChanged();
+        });
     }
 
-    void ResetTimer()
+    // A reset of a paused timer also ends the pause.
+    async Task Restart(TaskModel task, DateTime startedAt)
     {
-        _elapsedTime = TimeSpan.Zero;
-        _previouslyElapsedTime = TimeSpan.Zero;
-
-        ResumeTimer();
+        await TaskService.Resume(task, startedAt);
+        await TaskService.SetStartTime(task, startedAt);
     }
 
-    void PauseTimer()
+    // A task already completed from the list is not toggled back, because MarkAsDone toggles.
+    async Task Complete(TaskModel task)
     {
-        _previouslyElapsedTime = _elapsedTime;
-        _isPaused = true;
+        if (IsRunning(task))
+            await TaskService.MarkAsDone(task);
     }
 
-    void ResumeTimer()
+    async Task ResetTimer()
     {
-        _taskStartedTime = DateTime.Now - _previouslyElapsedTime;
-        _isPaused = false;
+        _session?.Reset();
+
+        await _sessionSave;
+    }
+
+    async Task PauseTimer()
+    {
+        _session?.Pause();
+
+        await _sessionSave;
+    }
+
+    async Task ResumeTimer()
+    {
+        _session?.Resume();
+
+        await _sessionSave;
     }
 
     async Task StopTimer()
     {
-        if (Task is null || _timer is null)
-            return;
+        _session?.Stop();
 
-        if (_isPaused)
-            ResumeTimer();
-
-        await TaskService.SetStartTime(Task, _taskStartedTime);
-
-        await TaskService.MarkAsDone(Task);
-
-        _timer.Dispose();
-        _timer = null;
+        await _sessionSave;
     }
 
     // While the timer runs, done means the same as Stop, which completes the task with the timed start.
     async Task OnMarkAsDoneClicked()
     {
-        if (_timer is not null)
+        if (TimerShown)
             await StopTimer();
         else
             await TaskService.MarkAsDone(Task);
@@ -234,7 +298,7 @@
 
     public void Dispose()
     {
-        _timer?.Dispose();
+        CloseSession();
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)

@@ -46,6 +46,18 @@ public class SettingsModelTests
         });
     }
 
+    // A row, a backup or an IndexedDB record without the values reads no alarm, no dimming and a ring until dismissed.
+    [Test]
+    public void TimerSettings_OfANewModelAndEntityAndOfZero_AreOffAndUntilDismissed()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That((new SettingsModel().TimerAlarm, new SettingsModel().TimerDim, new SettingsModel().TimerRingSeconds), Is.EqualTo((false, TimerDim.Off, 0)));
+            Assert.That((new SettingsEntity().TimerAlarm, new SettingsEntity().TimerDim, new SettingsEntity().TimerRingSeconds), Is.EqualTo((false, TimerDim.Off, 0)));
+            Assert.That(default(TimerDim), Is.EqualTo(TimerDim.Off));
+        });
+    }
+
     // A new database starts from these values, so each one is what a first-time user sees.
     [Test]
     public void GetDefaultSettings_HoldsTheFirstRunDefaults()
@@ -68,6 +80,9 @@ public class SettingsModelTests
             Assert.That(settings.ShowHelp, Is.True);
             Assert.That(settings.UncheckAllItemsOnHabitDone, Is.False);
             Assert.That(settings.CompletionTimePrompt, Is.EqualTo(CompletionTimePrompt.PastDays));
+            Assert.That(settings.TimerAlarm, Is.False);
+            Assert.That(settings.TimerDim, Is.EqualTo(TimerDim.Off));
+            Assert.That(settings.TimerRingSeconds, Is.EqualTo(0));
             Assert.That(settings.ShowPriorityDropdown, Is.True);
             Assert.That(settings.ShowItemList, Is.True);
             Assert.That(settings.ShowSmallCalendar, Is.True);

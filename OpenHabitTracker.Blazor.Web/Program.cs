@@ -214,6 +214,7 @@ builder.Services.AddScoped<ICultureTarget>(serviceProvider => serviceProvider.Ge
 builder.Services.AddScoped<CircuitHandler>(serviceProvider => serviceProvider.GetRequiredService<CircuitCulture>());
 builder.Services.AddScoped<IAppReview, AppReview>(); // different in Maui
 builder.Services.AddScoped<INotifications, Notifications>();
+builder.Services.AddScoped<IScreen, BrowserScreen>(); // different in Maui
 builder.Services.AddScoped<IOpenFile, OpenFile>();
 builder.Services.AddScoped<ISaveFile, SaveFile>();
 builder.Services.AddScoped<INavBarFragment, AccountNavBarFragment>();

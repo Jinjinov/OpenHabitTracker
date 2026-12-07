@@ -460,7 +460,7 @@ public class StoreIntegrationTests
         await clientState.UpdateSettings();
 
         NotificationScheduler scheduler = new(clientState, notifications, services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationScheduler>.Instance);
-        HabitService habitService = new(clientState, services.GetRequiredService<ISearchFilterService>(), Substitute.For<IAppReview>(), scheduler);
+        HabitService habitService = new(clientState, services.GetRequiredService<ISearchFilterService>(), Substitute.For<IAppReview>(), scheduler, TimeProvider.System);
 
         // The services do not wait for the platform, so each check waits for the rebuild a change asked for.
         DateTime tomorrow = DateTime.Today.AddDays(1);

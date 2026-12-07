@@ -459,6 +459,132 @@ public class ImportExportTests
         Assert.That((updated!.Theme, updated.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo(("darkly", false, false)));
     }
 
+    private static IEnumerable<TestCaseData> TimerSettingsCases()
+    {
+        foreach (string file in new[] { "backup.json", "backup.yaml" })
+        {
+            yield return new TestCaseData(file, true, TimerDim.Black, 30).SetArgDisplayNames(file, "alarm, black, 30 s");
+            yield return new TestCaseData(file, false, TimerDim.BlackWithRemainingTime, 300).SetArgDisplayNames(file, "no alarm, remaining time, 300 s");
+            yield return new TestCaseData(file, true, TimerDim.Off, 5).SetArgDisplayNames(file, "alarm, off, 5 s");
+        }
+    }
+
+    [TestCaseSource(nameof(TimerSettingsCases))]
+    public async Task ExportThenImport_KeepsTheTimerSettings(string filename, bool alarm, TimerDim dim, int ringSeconds)
+    {
+        await _sut.LoadSettings();
+        _sut.Settings.TimerAlarm = alarm;
+        _sut.Settings.TimerDim = dim;
+        _sut.Settings.TimerRingSeconds = ringSeconds;
+
+        string exported = filename.EndsWith(".json")
+            ? await new JsonImportExport(_sut).GetDataExportFileString()
+            : await new YamlImportExport(_sut).GetDataExportFileString();
+
+        // Other values on the device, so only the file can bring these back.
+        _sut.Settings.TimerAlarm = !alarm;
+        _sut.Settings.TimerDim = (TimerDim)(((int)dim + 1) % 3);
+        _sut.Settings.TimerRingSeconds = 60;
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        EmptyTheData();
+
+        await Import(filename, exported);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((updated!.TimerAlarm, updated.TimerDim, updated.TimerRingSeconds), Is.EqualTo((alarm, dim, ringSeconds)));
+            Assert.That((_sut.Settings.TimerAlarm, _sut.Settings.TimerDim, _sut.Settings.TimerRingSeconds), Is.EqualTo((alarm, dim, ringSeconds)));
+        });
+    }
+
+    [TestCase("backup.json", """{ "Settings": { "Theme": "darkly" }, "Categories": [] }""")]
+    [TestCase("backup.yaml", "Settings:\n  Theme: darkly\nCategories: []\n")]
+    public async Task Import_SettingsFromBeforeTheTimerSettings_ReadOffAndUntilDismissed(string filename, string content)
+    {
+        await _sut.LoadSettings();
+        _sut.Settings.TimerAlarm = true;
+        _sut.Settings.TimerDim = TimerDim.Black;
+        _sut.Settings.TimerRingSeconds = 30;
+
+        SettingsEntity? updated = null;
+        _dataAccess.When(x => x.UpdateSettings(Arg.Any<SettingsEntity>())).Do(callInfo => updated = callInfo.RequiredArg<SettingsEntity>());
+
+        await Import(filename, content);
+
+        Assert.That((updated!.Theme, updated.TimerAlarm, updated.TimerDim, updated.TimerRingSeconds), Is.EqualTo(("darkly", false, TimerDim.Off, 0)));
+    }
+
+    // A paused running entry and a paused started task, beside a completed entry and a task that was never paused.
+    [TestCase("backup.json")]
+    [TestCase("backup.yaml")]
+    public async Task ExportThenImport_KeepsThePausedAtOfTimesAndTasks(string filename)
+    {
+        DateTime started = new(2026, 3, 4, 9, 0, 0);
+        DateTime paused = new(2026, 3, 4, 9, 25, 0);
+
+        await _sut.LoadSettings();
+        _dataAccess.GetCategories().Returns(Task.FromResult<IReadOnlyList<CategoryEntity>>(
+            [new CategoryEntity { Id = 1, Title = "Fitness" }]));
+        _dataAccess.GetHabits().Returns(Task.FromResult<IReadOnlyList<HabitEntity>>(
+            [new HabitEntity { Id = 1, CategoryId = 1, Title = "Gym", RepeatCount = 1, RepeatInterval = 1 }]));
+        _dataAccess.GetTimes().Returns(Task.FromResult<IReadOnlyList<TimeEntity>>(
+            [
+                new TimeEntity { Id = 1, HabitId = 1, StartedAt = started.AddDays(-1), CompletedAt = started.AddDays(-1).AddMinutes(40), Quantity = 1 },
+                new TimeEntity { Id = 2, HabitId = 1, StartedAt = started, PausedAt = paused, Quantity = 1 }
+            ]));
+        _dataAccess.GetTasks().Returns(Task.FromResult<IReadOnlyList<TaskEntity>>(
+            [
+                new TaskEntity { Id = 1, CategoryId = 1, Title = "Stretch", StartedAt = started, PausedAt = paused },
+                new TaskEntity { Id = 2, CategoryId = 1, Title = "Pack", StartedAt = started }
+            ]));
+
+        string exported = filename.EndsWith(".json")
+            ? await new JsonImportExport(_sut).GetDataExportFileString()
+            : await new YamlImportExport(_sut).GetDataExportFileString();
+
+        EmptyTheData();
+
+        IReadOnlyList<TimeEntity>? addedTimes = null;
+        IReadOnlyList<TaskEntity>? addedTasks = null;
+        _dataAccess.When(x => x.AddTimes(Arg.Any<IReadOnlyList<TimeEntity>>())).Do(callInfo => addedTimes = callInfo.RequiredArg<IReadOnlyList<TimeEntity>>());
+        _dataAccess.When(x => x.AddTasks(Arg.Any<IReadOnlyList<TaskEntity>>())).Do(callInfo => addedTasks = callInfo.RequiredArg<IReadOnlyList<TaskEntity>>());
+
+        await Import(filename, exported);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(addedTimes!.OrderBy(x => x.StartedAt).Select(x => (x.StartedAt, x.CompletedAt, x.PausedAt)),
+                Is.EqualTo(new[] { (started.AddDays(-1), (DateTime?)started.AddDays(-1).AddMinutes(40), (DateTime?)null), (started, (DateTime?)null, (DateTime?)paused) }));
+            Assert.That(addedTasks!.OrderBy(x => x.Title).Select(x => (x.Title, x.StartedAt, x.PausedAt)),
+                Is.EqualTo(new[] { ("Pack", (DateTime?)started, (DateTime?)null), ("Stretch", (DateTime?)started, (DateTime?)paused) }));
+        });
+    }
+
+    [TestCase("backup.json", """{ "Categories": [ { "Title": "Fitness", "Tasks": [ { "Title": "Stretch", "StartedAt": "2026-03-04T09:00:00" } ], "Habits": [ { "Title": "Gym", "RepeatCount": 1, "RepeatInterval": 1, "TimesDone": [ { "StartedAt": "2026-03-04T09:00:00" } ] } ] } ] }""")]
+    [TestCase("backup.yaml", "Categories:\n- Title: Fitness\n  Tasks:\n  - Title: Stretch\n    StartedAt: 2026-03-04T09:00:00\n  Habits:\n  - Title: Gym\n    RepeatCount: 1\n    RepeatInterval: 1\n    TimesDone:\n    - StartedAt: 2026-03-04T09:00:00\n")]
+    public async Task Import_FileFromBeforeThePausedAt_ReadsNotPaused(string filename, string content)
+    {
+        await _sut.LoadSettings();
+
+        IReadOnlyList<TimeEntity>? addedTimes = null;
+        IReadOnlyList<TaskEntity>? addedTasks = null;
+        _dataAccess.When(x => x.AddTimes(Arg.Any<IReadOnlyList<TimeEntity>>())).Do(callInfo => addedTimes = callInfo.RequiredArg<IReadOnlyList<TimeEntity>>());
+        _dataAccess.When(x => x.AddTasks(Arg.Any<IReadOnlyList<TaskEntity>>())).Do(callInfo => addedTasks = callInfo.RequiredArg<IReadOnlyList<TaskEntity>>());
+
+        await Import(filename, content);
+
+        DateTime started = new(2026, 3, 4, 9, 0, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(addedTimes!.Select(x => (x.StartedAt, x.CompletedAt, x.PausedAt)), Is.EqualTo(new[] { (started, (DateTime?)null, (DateTime?)null) }));
+            Assert.That(addedTasks!.Select(x => (x.Title, x.StartedAt, x.PausedAt)), Is.EqualTo(new[] { ("Stretch", (DateTime?)started, (DateTime?)null) }));
+        });
+    }
+
     // TSV carries the count and the period, and neither the days nor the time.
     [Test]
     public async Task Tsv_ExportThenImport_KeepsTheCountWithoutTheDays()

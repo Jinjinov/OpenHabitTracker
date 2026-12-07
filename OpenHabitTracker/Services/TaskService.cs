@@ -6,12 +6,13 @@ using OpenHabitTracker.Query;
 
 namespace OpenHabitTracker.Services;
 
-public class TaskService(ClientState clientState, ISearchFilterService searchFilterService, IAppReview appReview, INotificationScheduler notificationScheduler) : ITaskService
+public class TaskService(ClientState clientState, ISearchFilterService searchFilterService, IAppReview appReview, INotificationScheduler notificationScheduler, TimeProvider timeProvider) : ITaskService
 {
     private readonly ClientState _clientState = clientState;
     private readonly ISearchFilterService _searchFilterService = searchFilterService;
     private readonly IAppReview _appReview = appReview;
     private readonly INotificationScheduler _notificationScheduler = notificationScheduler;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public IReadOnlyCollection<TaskModel>? Tasks => _clientState.Tasks?.Values;
 
@@ -49,7 +50,7 @@ public class TaskService(ClientState clientState, ISearchFilterService searchFil
         if (_clientState.Tasks is null || NewTask is null)
             return;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
 
         NewTask.CreatedAt = now;
         NewTask.UpdatedAt = now;
@@ -94,17 +95,19 @@ public class TaskService(ClientState clientState, ISearchFilterService searchFil
         if (Tasks is null)
             return;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
 
         bool wasCompleted = task.CompletedAt is not null;
 
         task.StartedAt = now;
         task.CompletedAt = null;
+        task.PausedAt = null;
 
         if (await _clientState.DataAccess.GetTask(task.Id) is TaskEntity taskEntity)
         {
             taskEntity.StartedAt = now;
             taskEntity.CompletedAt = null;
+            taskEntity.PausedAt = null;
 
             await _clientState.DataAccess.UpdateTask(taskEntity);
             task.UpdatedAt = taskEntity.UpdatedAt;
@@ -133,6 +136,45 @@ public class TaskService(ClientState clientState, ISearchFilterService searchFil
         }
     }
 
+    // A second pause keeps the first pause's moment.
+    public async Task Pause(TaskModel task, DateTime pausedAt)
+    {
+        if (Tasks is null)
+            return;
+
+        if (task.StartedAt is null || task.CompletedAt is not null || task.PausedAt is not null)
+            return;
+
+        task.PausedAt = pausedAt;
+
+        if (await _clientState.DataAccess.GetTask(task.Id) is TaskEntity taskEntity)
+        {
+            taskEntity.PausedAt = pausedAt;
+            await _clientState.DataAccess.UpdateTask(taskEntity);
+            task.UpdatedAt = taskEntity.UpdatedAt;
+        }
+    }
+
+    public async Task Resume(TaskModel task, DateTime resumedAt)
+    {
+        if (Tasks is null)
+            return;
+
+        if (task.StartedAt is not DateTime startedAt || task.CompletedAt is not null || task.PausedAt is not DateTime pausedAt)
+            return;
+
+        task.StartedAt = TimerPause.ResumedStart(startedAt, pausedAt, resumedAt);
+        task.PausedAt = null;
+
+        if (await _clientState.DataAccess.GetTask(task.Id) is TaskEntity taskEntity)
+        {
+            taskEntity.StartedAt = task.StartedAt;
+            taskEntity.PausedAt = null;
+            await _clientState.DataAccess.UpdateTask(taskEntity);
+            task.UpdatedAt = taskEntity.UpdatedAt;
+        }
+    }
+
     public async Task MarkAsDone(TaskModel task)
     {
         if (Tasks is null)
@@ -140,24 +182,31 @@ public class TaskService(ClientState clientState, ISearchFilterService searchFil
 
         bool isCompleted = task.CompletedAt != null;
 
-        DateTime now = DateTime.Now;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
         DateTime? dateTime = isCompleted ? null : now;
 
         if (isCompleted)
         {
             task.StartedAt = null;
         }
-        else if (task.StartedAt is null)
+        else if (task.StartedAt is not DateTime startedAt)
         {
-            DateTime startedAt = task.Duration is TimeOnly duration ? now - duration.ToTimeSpan() : now;
-            task.StartedAt = startedAt < now.Date ? now.Date : startedAt;
+            DateTime start = task.Duration is TimeOnly duration ? now - duration.ToTimeSpan() : now;
+            task.StartedAt = start < now.Date ? now.Date : start;
+        }
+        // Completing a paused timer resumes it first, so the time spent ends where the pause began.
+        else if (task.PausedAt is DateTime pausedAt)
+        {
+            task.StartedAt = TimerPause.ResumedStart(startedAt, pausedAt, now);
         }
 
+        task.PausedAt = null;
         task.CompletedAt = dateTime;
 
         if (await _clientState.DataAccess.GetTask(task.Id) is TaskEntity taskEntity)
         {
             taskEntity.StartedAt = task.StartedAt;
+            taskEntity.PausedAt = null;
             taskEntity.CompletedAt = task.CompletedAt;
 
             await _clientState.DataAccess.UpdateTask(taskEntity);

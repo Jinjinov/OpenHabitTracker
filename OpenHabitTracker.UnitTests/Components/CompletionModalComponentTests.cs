@@ -783,7 +783,7 @@ public class CompletionModalComponentTests
             Assert.Multiple(() =>
             {
                 Assert.That(IsOpen(cut), Is.False);
-                Assert.That(stored.Single().CompletedAt, Is.InRange(before, after));
+                Assert.That(stored.Single().CompletedAt, Is.EqualTo(_app.Clock.GetLocalNow().DateTime));
                 Assert.That(_recorded, Is.EqualTo(new[] { _habit }));
             });
 
@@ -851,15 +851,13 @@ public class CompletionModalComponentTests
 
         Quantity(cut).Change("1.5");
 
-        DateTime before = DateTime.Now;
         await Ok(cut).ClickAsync(new MouseEventArgs());
-        DateTime after = DateTime.Now;
 
         List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
 
         Assert.Multiple(() =>
         {
-            Assert.That(stored.Single().CompletedAt, Is.InRange(before, after));
+            Assert.That(stored.Single().CompletedAt, Is.EqualTo(_app.Clock.GetLocalNow().DateTime));
             Assert.That(stored.Single().Quantity, Is.EqualTo(1.5));
         });
     }

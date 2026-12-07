@@ -362,6 +362,103 @@ public abstract class DataAccessContractTests
         Assert.That((updated.ShowSmallCalendarInRepeatPeriod, updated.ShowLargeCalendarInRepeatPeriod), Is.EqualTo((false, true)));
     }
 
+    [Test]
+    public async Task AddAndUpdateSettings_TimerSettings_StoreEveryValue()
+    {
+        SettingsEntity settings = new() { TimerAlarm = true, TimerDim = TimerDim.Black, TimerRingSeconds = 30 };
+        await Sut.AddSettings(settings);
+
+        SettingsEntity added = (await Sut.GetSettings(settings.Id))!;
+
+        Assert.That((added.TimerAlarm, added.TimerDim, added.TimerRingSeconds), Is.EqualTo((true, TimerDim.Black, 30)));
+
+        foreach ((bool alarm, TimerDim dim, int ringSeconds) in new[] { (false, TimerDim.BlackWithRemainingTime, 300), (true, TimerDim.Off, 0) })
+        {
+            settings = (await Sut.GetSettings(settings.Id))!;
+            settings.TimerAlarm = alarm;
+            settings.TimerDim = dim;
+            settings.TimerRingSeconds = ringSeconds;
+            await Sut.UpdateSettings(settings);
+
+            SettingsEntity updated = (await Sut.GetSettings(settings.Id))!;
+
+            Assert.That((updated.TimerAlarm, updated.TimerDim, updated.TimerRingSeconds), Is.EqualTo((alarm, dim, ringSeconds)));
+        }
+    }
+
+    // A pause is stored on the running entry and on the started task, and a resume clears it again.
+    [Test]
+    public async Task AddAndUpdateTimeAndTask_PausedAt_IsStoredAndCleared()
+    {
+        TimeEntity time = new() { HabitId = 9, StartedAt = _created, PausedAt = _created.AddMinutes(10), Quantity = 1 };
+        TaskEntity task = new() { Title = "Pack", StartedAt = _created, PausedAt = _created.AddMinutes(20) };
+
+        await Sut.AddTime(time);
+        await Sut.AddTask(task);
+
+        TimeEntity addedTime = (await Sut.GetTime(time.Id))!;
+        TaskEntity addedTask = (await Sut.GetTask(task.Id))!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((addedTime.StartedAt, addedTime.CompletedAt, addedTime.PausedAt), Is.EqualTo((_created, (DateTime?)null, (DateTime?)_created.AddMinutes(10))));
+            Assert.That((addedTask.StartedAt, addedTask.CompletedAt, addedTask.PausedAt), Is.EqualTo(((DateTime?)_created, (DateTime?)null, (DateTime?)_created.AddMinutes(20))));
+        });
+
+        addedTime.StartedAt = _created.AddMinutes(5);
+        addedTime.PausedAt = null;
+        addedTask.StartedAt = _created.AddMinutes(7);
+        addedTask.PausedAt = null;
+
+        await Sut.UpdateTime(addedTime);
+        await Sut.UpdateTask(addedTask);
+
+        TimeEntity updatedTime = (await Sut.GetTime(time.Id))!;
+        TaskEntity updatedTask = (await Sut.GetTask(task.Id))!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((updatedTime.StartedAt, updatedTime.PausedAt), Is.EqualTo((_created.AddMinutes(5), (DateTime?)null)));
+            Assert.That((updatedTask.StartedAt, updatedTask.PausedAt, updatedTask.Title), Is.EqualTo(((DateTime?)_created.AddMinutes(7), (DateTime?)null, "Pack")));
+        });
+    }
+
+    // Rows of the version before the timer settings and the pause: migrating down drops the columns,
+    // and migrating up again reads no alarm, no dimming, a ring until dismissed and nothing paused, with every other column as it was.
+    protected async Task AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(DbContext context, string previousMigration)
+    {
+        SettingsEntity settings = new()
+        {
+            Theme = "darkly", CompletionTimePrompt = CompletionTimePrompt.Always, ShowLargeCalendarInRepeatPeriod = true,
+            TimerAlarm = true, TimerDim = TimerDim.BlackWithRemainingTime, TimerRingSeconds = 120
+        };
+        TimeEntity time = new() { HabitId = 9, StartedAt = _created, PausedAt = _created.AddMinutes(10), Quantity = 2.5 };
+        TaskEntity task = new() { Title = "Pack", Duration = new TimeOnly(0, 30), StartedAt = _created, PausedAt = _created.AddMinutes(20) };
+
+        await Sut.AddSettings(settings);
+        await Sut.AddTime(time);
+        await Sut.AddTask(task);
+
+        await context.GetService<IMigrator>().MigrateAsync(previousMigration);
+
+        await Sut.Initialize();
+
+        SettingsEntity storedSettings = (await Sut.GetSettings(settings.Id))!;
+        TimeEntity storedTime = (await Sut.GetTime(time.Id))!;
+        TaskEntity storedTask = (await Sut.GetTask(task.Id))!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((storedSettings.TimerAlarm, storedSettings.TimerDim, storedSettings.TimerRingSeconds), Is.EqualTo((false, TimerDim.Off, 0)));
+            Assert.That((storedSettings.Theme, storedSettings.CompletionTimePrompt, storedSettings.ShowLargeCalendarInRepeatPeriod),
+                Is.EqualTo(("darkly", CompletionTimePrompt.Always, true)));
+            Assert.That((storedTime.HabitId, storedTime.StartedAt, storedTime.CompletedAt, storedTime.Quantity, storedTime.PausedAt),
+                Is.EqualTo((9L, _created, (DateTime?)null, 2.5, (DateTime?)null)));
+            Assert.That((storedTask.Title, storedTask.Duration, storedTask.StartedAt, storedTask.CompletedAt, storedTask.PausedAt),
+                Is.EqualTo(("Pack", (TimeOnly?)new TimeOnly(0, 30), (DateTime?)_created, (DateTime?)null, (DateTime?)null)));
+        });
+    }
+
     // A settings row of the version before the completion time prompt and the calendars in repeat periods: migrating down drops the columns,
     // and migrating up again reads the prompt as never and both calendars as off, with every other column as it was.
     protected async Task AssertSettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriodsReadNeverAndOff(DbContext context, string previousMigration)
@@ -781,6 +878,14 @@ public class LocalDataAccessContractTests : DataAccessContractTests
     }
 
     [Test]
+    public async Task Migrate_RowsFromBeforeTheTimerSettingsAndThePause_ReadOffAndNotPausedAndKeepEveryOtherColumn()
+    {
+        using LocalDbContext context = new(_options);
+
+        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261201082602_AddRepeatDaysPlannedTimeCompletionTimePromptAndCalendarInRepeatPeriods");
+    }
+
+    [Test]
     public async Task Users_AddGetUpdateRemove()
     {
         UserEntity user = new() { UserName = "second", Email = "second@example.com" };
@@ -884,6 +989,14 @@ public class ServerDataAccessContractTests : DataAccessContractTests
         using ServerDbContext context = new(_options);
 
         await AssertSettingsFromBeforeTheCompletionTimePromptAndTheCalendarsInRepeatPeriodsReadNeverAndOff(context, "20261113133842_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
+    }
+
+    [Test]
+    public async Task Migrate_RowsFromBeforeTheTimerSettingsAndThePause_ReadOffAndNotPausedAndKeepEveryOtherColumn()
+    {
+        using ServerDbContext context = new(_options);
+
+        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261201082614_AddRepeatDaysPlannedTimeCompletionTimePromptAndCalendarInRepeatPeriods");
     }
 
     [Test]

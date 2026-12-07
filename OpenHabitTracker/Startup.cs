@@ -30,12 +30,14 @@ public static class Startup
 
     private static void AddDefaultServices(IServiceCollection services)
     {
+        services.AddSingleton(TimeProvider.System);
         services.AddScoped<ICultureTarget, ProcessCulture>(); // different in Web
         services.AddScoped<ClientState>();
         services.AddScoped<RemoteDataSync>();
         services.AddScoped<MarkdownToHtml>();
         services.AddScoped<Examples>();
         services.AddScoped<TemplateService>();
+        services.AddScoped<ScreenState>();
 
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICategoryService, CategoryService>();

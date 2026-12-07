@@ -38,6 +38,12 @@ public class SettingsEntity : IUserScopedEntity
 
     public CompletionTimePrompt CompletionTimePrompt { get; set; } = CompletionTimePrompt.Never;
 
+    public bool TimerAlarm { get; set; } = false;
+
+    public TimerDim TimerDim { get; set; } = TimerDim.Off;
+
+    public int TimerRingSeconds { get; set; } = 0;
+
     public bool ShowPriorityDropdown { get; set; } = true;
 
     public bool ShowItemList { get; set; } = true;

@@ -14,6 +14,8 @@ public interface ITaskService
     Task UpdateTask();
     Task Start(TaskModel task);
     Task SetStartTime(TaskModel task, DateTime startedAt);
+    Task Pause(TaskModel task, DateTime pausedAt);
+    Task Resume(TaskModel task, DateTime resumedAt);
     Task MarkAsDone(TaskModel task);
     Task DeleteTask(TaskModel task);
 }

@@ -33,7 +33,7 @@ public class HabitServiceTests
         _searchFilterService = new();
         _appReview = Substitute.For<IAppReview>();
         _notificationScheduler = Substitute.For<INotificationScheduler>();
-        _sut = new(_clientState, _searchFilterService, _appReview, _notificationScheduler);
+        _sut = new(_clientState, _searchFilterService, _appReview, _notificationScheduler, TimeProvider.System);
     }
 
     [TearDown]

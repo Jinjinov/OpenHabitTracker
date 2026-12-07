@@ -12,5 +12,7 @@ public class TimeEntity : IUserScopedEntity
 
     public DateTime? CompletedAt { get; set; }
 
+    public DateTime? PausedAt { get; set; }
+
     public double Quantity { get; set; }
 }

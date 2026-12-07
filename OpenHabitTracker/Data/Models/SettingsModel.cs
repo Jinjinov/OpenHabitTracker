@@ -38,6 +38,12 @@ public class SettingsModel
 
     public CompletionTimePrompt CompletionTimePrompt { get; set; } = CompletionTimePrompt.Never;
 
+    public bool TimerAlarm { get; set; } = false;
+
+    public TimerDim TimerDim { get; set; } = TimerDim.Off;
+
+    public int TimerRingSeconds { get; set; } = 0;
+
     public bool ShowPriorityDropdown { get; set; } = true;
 
     public bool ShowItemList { get; set; } = true;
@@ -190,6 +196,9 @@ public class SettingsModel
             ShowHelp = true,
             UncheckAllItemsOnHabitDone = false,
             CompletionTimePrompt = CompletionTimePrompt.PastDays,
+            TimerAlarm = false,
+            TimerDim = TimerDim.Off,
+            TimerRingSeconds = 0,
             ShowPriorityDropdown = true,
             ShowItemList = true,
             ShowSmallCalendar = true,

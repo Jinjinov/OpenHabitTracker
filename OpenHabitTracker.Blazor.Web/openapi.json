@@ -4811,6 +4811,20 @@
           "completionTimePrompt": {
             "$ref": "#/components/schemas/CompletionTimePrompt"
           },
+          "timerAlarm": {
+            "type": "boolean"
+          },
+          "timerDim": {
+            "$ref": "#/components/schemas/TimerDim"
+          },
+          "timerRingSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "showPriorityDropdown": {
             "type": "boolean"
           },
@@ -5079,6 +5093,13 @@
             ],
             "format": "date-time"
           },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "id": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5143,6 +5164,13 @@
             "format": "date-time"
           },
           "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "pausedAt": {
             "type": [
               "null",
               "string"
@@ -5225,6 +5253,13 @@
             ],
             "format": "date-time"
           },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
@@ -5249,6 +5284,13 @@
             ],
             "format": "date-time"
           },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
@@ -5258,6 +5300,13 @@
             "format": "double"
           }
         }
+      },
+      "TimerDim": {
+        "enum": [
+          "Off",
+          "Black",
+          "BlackWithRemainingTime"
+        ]
       },
       "TokenResponse": {
         "required": [

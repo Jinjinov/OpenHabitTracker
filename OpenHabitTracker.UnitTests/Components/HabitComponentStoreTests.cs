@@ -59,6 +59,8 @@ public class HabitComponentStoreTests
             .Add(p => p.CloseSelected, () => _closed++)
             .Add(p => p.ContentDeleted, EventCallback.Factory.Create(this, () => _deleted++)));
 
+    private DateTime Now => _app.Clock.GetLocalNow().DateTime;
+
     private async Task<HabitEntity> Stored() => (await _app.Store.GetHabit(_habit.Id))!;
 
     private async Task<IReadOnlyList<TimeEntity>> StoredTimes() => await _app.Store.GetTimes(_habit.Id);
@@ -66,7 +68,7 @@ public class HabitComponentStoreTests
     private static Task Click(IRenderedComponent<HabitComponent> cut, string ariaLabel) =>
         cut.Find($"button[aria-label='{ariaLabel}']").ClickAsync(new MouseEventArgs());
 
-    // The click runs the timer loop until Stop, so it is not awaited; the context's disposal ends the loop.
+    // The Stop button appears once the start is stored and the timer runs.
     private static void StartTimer(IRenderedComponent<HabitComponent> cut)
     {
         _ = cut.Find("button[aria-label='Start']").ClickAsync(new MouseEventArgs());
@@ -298,14 +300,13 @@ public class HabitComponentStoreTests
 
         IRenderedComponent<HabitComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
         await Click(cut, "Mark as done");
 
         TimeEntity time = (await StoredTimes()).Single();
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(time.CompletedAt, Is.InRange(before, DateTime.Now));
+            Assert.That(time.CompletedAt, Is.EqualTo(Now));
             Assert.That((await Stored()).LastTimeDoneAt, Is.EqualTo(time.CompletedAt));
         });
     }
@@ -381,14 +382,12 @@ public class HabitComponentStoreTests
 
         IRenderedComponent<HabitComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
         await Click(cut, "Mark as done");
-        DateTime after = DateTime.Now;
 
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
-            Assert.That((await StoredTimes()).Single().CompletedAt, Is.InRange(before, after));
+            Assert.That((await StoredTimes()).Single().CompletedAt, Is.EqualTo(Now));
         });
     }
 
@@ -548,7 +547,7 @@ public class HabitComponentStoreTests
 
         IRenderedComponent<HabitComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
+        DateTime startedAt = Now;
         StartTimer(cut);
 
         await Assert.MultipleAsync(async () =>
@@ -557,50 +556,303 @@ public class HabitComponentStoreTests
             Assert.That(cut.Find("[data-habits-step-21] span").TextContent, Is.EqualTo("00:00:00"));
         });
 
+        _app.Clock.Advance(TimeSpan.FromSeconds(90));
+
+        cut.WaitForAssertion(() => Assert.That(cut.Find("[data-habits-step-21] span").TextContent, Is.EqualTo("00:01:30")));
+
         await Click(cut, "Stop");
 
         TimeEntity time = (await StoredTimes()).Single();
 
         Assert.Multiple(() =>
         {
-            Assert.That(time.StartedAt, Is.InRange(before, DateTime.Now));
-            Assert.That(time.CompletedAt, Is.InRange(time.StartedAt, DateTime.Now));
+            Assert.That((time.StartedAt, time.CompletedAt), Is.EqualTo((startedAt, (DateTime?)startedAt.AddSeconds(90))));
             Assert.That(cut.FindAll("button[aria-label='Start']"), Has.Count.EqualTo(1));
         });
     }
 
+    // The new start is stored, so a detail opened later counts from it, and a paused timer runs again.
     [Test]
     public async Task Timer_Reset_StartsCountingAgainFromNow()
     {
-        await StartWith(habit: x => x.TimesDone = [new TimeModel { StartedAt = DateTime.Now.AddHours(-2) }]);
+        await StartWith(habit: x => x.TimesDone = [new TimeModel { StartedAt = Now.AddHours(-2) }]);
 
         IRenderedComponent<HabitComponent> cut = Render();
 
-        Assert.That(cut.Find("[data-habits-step-21] span").TextContent, Does.StartWith("02:00:0").Or.StartWith("01:59:5"));
+        Assert.That(cut.Find("[data-habits-step-21] span").TextContent, Is.EqualTo("02:00:00"));
 
         await Click(cut, "Pause");
+        _app.Clock.Advance(TimeSpan.FromMinutes(3));
         await Click(cut, "Reset");
+
+        TimeEntity time = (await StoredTimes()).Single();
 
         Assert.Multiple(() =>
         {
             Assert.That(cut.Find("[data-habits-step-21] span").TextContent, Is.EqualTo("00:00:00"));
             Assert.That(cut.FindAll("button[aria-label='Pause']"), Has.Count.EqualTo(1));
+            Assert.That((time.StartedAt, time.PausedAt, time.CompletedAt), Is.EqualTo((Now, (DateTime?)null, (DateTime?)null)));
         });
     }
 
     [Test]
     public async Task Timer_StoppedWhilePaused_EndsWithoutThePause()
     {
-        await StartWith(habit: x => x.TimesDone = [new TimeModel { StartedAt = DateTime.Now.AddHours(-2) }]);
+        await StartWith(habit: x => x.TimesDone = [new TimeModel { StartedAt = Now.AddHours(-2) }]);
 
         IRenderedComponent<HabitComponent> cut = Render();
 
         await Click(cut, "Pause");
+        _app.Clock.Advance(TimeSpan.FromMinutes(30));
         await Click(cut, "Stop");
 
         TimeEntity time = (await StoredTimes()).Single();
 
-        Assert.That(time.CompletedAt!.Value - time.StartedAt, Is.EqualTo(TimeSpan.FromHours(2)).Within(TimeSpan.FromSeconds(2)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(time.CompletedAt, Is.EqualTo(Now));
+            Assert.That(time.CompletedAt!.Value - time.StartedAt, Is.EqualTo(TimeSpan.FromHours(2)));
+            Assert.That(time.PausedAt, Is.Null);
+        });
+    }
+
+    private string TimerText(IRenderedComponent<HabitComponent> cut) => cut.Find("[data-habits-step-21] span").TextContent;
+
+    private async Task<HabitModel> AnotherHabit(string title)
+    {
+        _habitService.NewHabit = new HabitModel { Title = title, RepeatCount = 1, RepeatInterval = 1 };
+        await _habitService.AddHabit();
+
+        return _app.ClientState.Habits!.Values.Single(x => x.Title == title);
+    }
+
+    // The pause is stored, so a detail opened long after shows the timer paused and does not complete it at the duration.
+    [Test]
+    public async Task Timer_PausedClosedAndOpenedAfterTheDuration_ShowsPausedAndIsNotDone()
+    {
+        DateTime pausedAt = default;
+
+        await StartWith(habit: x =>
+        {
+            pausedAt = Now.AddHours(-2).AddMinutes(10);
+            x.Duration = new TimeOnly(0, 30);
+            x.TimesDone = [new TimeModel { StartedAt = Now.AddHours(-2), PausedAt = pausedAt }];
+        });
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        TimeEntity time = (await StoredTimes()).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(TimerText(cut), Is.EqualTo("00:10:00"));
+            Assert.That(cut.FindAll("button[aria-label='Resume']"), Has.Count.EqualTo(1));
+            Assert.That((time.CompletedAt, time.PausedAt), Is.EqualTo(((DateTime?)null, (DateTime?)pausedAt)));
+            Assert.That(_habit.LastTimeDoneAt, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task Timer_PausedAndResumed_StoresThePauseAndTheMovedStart()
+    {
+        await StartWith();
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        DateTime startedAt = Now;
+        StartTimer(cut);
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(10));
+        await Click(cut, "Pause");
+
+        TimeEntity paused = (await StoredTimes()).Single();
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(60));
+        await Click(cut, "Resume");
+
+        TimeEntity resumed = (await StoredTimes()).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((paused.StartedAt, paused.PausedAt), Is.EqualTo((startedAt, (DateTime?)startedAt.AddSeconds(10))));
+            Assert.That((resumed.StartedAt, resumed.PausedAt), Is.EqualTo((startedAt.AddSeconds(60), (DateTime?)null)));
+            Assert.That(TimerText(cut), Is.EqualTo("00:00:10"));
+        });
+    }
+
+    // In the wide layout the detail is handed the next selected habit; the timer stays with the habit it was started on.
+    [Test]
+    public async Task Timer_AnotherHabitSelectedWhileItRuns_StaysWithItsOwnHabit()
+    {
+        await StartWith(habit: x => x.Duration = new TimeOnly(0, 1));
+        HabitModel walk = await AnotherHabit("Walk");
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        DateTime startedAt = Now;
+        StartTimer(cut);
+
+        cut.Render(parameters => parameters.Add(p => p.Habit, walk));
+
+        bool walkShowsATimer = cut.FindAll("button[aria-label='Stop']").Count > 0;
+
+        _app.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(walkShowsATimer, Is.False);
+            Assert.That(await _app.Store.GetTimes(walk.Id), Is.Empty);
+            Assert.That((await StoredTimes()).Select(x => (x.StartedAt, x.CompletedAt)), Is.EqualTo(new[] { (startedAt, (DateTime?)null) }));
+        });
+
+        cut.Render(parameters => parameters.Add(p => p.Habit, _habit));
+
+        Assert.That(TimerText(cut), Is.EqualTo("00:02:00"));
+    }
+
+    // The list completes the running entry, and the timer in the detail ends without completing it a second time.
+    [Test]
+    public async Task Timer_HabitMarkedDoneFromTheListWhileItRuns_EndsWithOneCompletion()
+    {
+        await StartWith(habit: x => x.Duration = new TimeOnly(0, 1));
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(20));
+        DateTime doneAt = Now;
+        await _habitService.MarkAsDone(_habit);
+
+        _app.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        cut.WaitForAssertion(() => Assert.That(cut.FindAll("button[aria-label='Start']"), Has.Count.EqualTo(1)));
+
+        Assert.That((await StoredTimes()).Select(x => x.CompletedAt), Is.EqualTo(new[] { (DateTime?)doneAt }));
+    }
+
+    // Opened after its end has passed, the timer completes the habit on its first tick, as before the pause was stored.
+    [Test]
+    public async Task Timer_RunningAndOpenedAfterTheDuration_CompletesOnTheFirstTick()
+    {
+        await StartWith(habit: x =>
+        {
+            x.Duration = new TimeOnly(0, 30);
+            x.TimesDone = [new TimeModel { StartedAt = Now.AddHours(-2) }];
+        });
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        _app.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        cut.WaitForAssertion(() => Assert.That(cut.FindAll("button[aria-label='Start']"), Has.Count.EqualTo(1)));
+
+        Assert.That((await StoredTimes()).Select(x => x.CompletedAt), Is.EqualTo(new[] { (DateTime?)Now }));
+    }
+
+    private (bool Awake, bool Dimmed) Screen => (_app.Screen.IsAwake, _app.Screen.IsDimmed);
+
+    private static void DimAndAlarm(SettingsModel settings, bool alarm = false)
+    {
+        settings.TimerDim = TimerDim.Black;
+        settings.TimerAlarm = alarm;
+    }
+
+    [Test]
+    public async Task Timer_WithTheDimming_KeepsTheScreenAwakeAndDimmedWhileItRuns()
+    {
+        await StartWith(settings => DimAndAlarm(settings), x => x.Duration = new TimeOnly(0, 30));
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        (bool, bool) started = Screen;
+
+        await Click(cut, "Pause");
+        (bool, bool) paused = Screen;
+
+        await Click(cut, "Resume");
+        (bool, bool) resumed = Screen;
+
+        await Click(cut, "Stop");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(started, Is.EqualTo((true, true)));
+            Assert.That(paused, Is.EqualTo((false, false)));
+            Assert.That(resumed, Is.EqualTo((true, true)));
+            Assert.That(Screen, Is.EqualTo((false, false)));
+        });
+    }
+
+    [Test]
+    public async Task Timer_WithoutADuration_LeavesTheScreenAlone()
+    {
+        await StartWith(settings => DimAndAlarm(settings, alarm: true));
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+
+        Assert.That(Screen, Is.EqualTo((false, false)));
+    }
+
+    [Test]
+    public async Task Timer_DetailClosedWhileItRuns_ReleasesTheScreen()
+    {
+        await StartWith(settings => DimAndAlarm(settings), x => x.Duration = new TimeOnly(0, 30));
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        await _app.Ctx.DisposeComponentsAsync();
+
+        Assert.That(Screen, Is.EqualTo((false, false)));
+    }
+
+    [Test]
+    public async Task Timer_AnotherHabitSelectedWhileItRuns_ReleasesTheScreen()
+    {
+        await StartWith(settings => DimAndAlarm(settings), x => x.Duration = new TimeOnly(0, 30));
+        HabitModel walk = await AnotherHabit("Walk");
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        cut.Render(parameters => parameters.Add(p => p.Habit, walk));
+
+        Assert.That(Screen, Is.EqualTo((false, false)));
+    }
+
+    // At the end the overlay goes and the brightness comes back, and the alarm keeps the screen awake until it is dismissed.
+    [Test]
+    public async Task Timer_EndWithTheAlarm_RingsAwakeAtTheUsersBrightnessUntilDismissed()
+    {
+        await StartWith(settings => DimAndAlarm(settings, alarm: true), x => x.Duration = new TimeOnly(0, 1));
+        ScreenState screenState = _app.Get<ScreenState>();
+
+        IRenderedComponent<HabitComponent> cut = Render();
+
+        StartTimer(cut);
+        _app.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        cut.WaitForAssertion(() => Assert.That(screenState.IsRinging, Is.True));
+
+        (bool, bool) ringing = Screen;
+        int completions = (await StoredTimes()).Count(x => x.CompletedAt is not null);
+
+        await screenState.Dismiss();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ringing, Is.EqualTo((true, false)));
+            Assert.That(screenState.ShowsDimOverlay, Is.False);
+            Assert.That(completions, Is.EqualTo(1));
+            Assert.That(screenState.IsRinging, Is.False);
+            Assert.That(Screen, Is.EqualTo((false, false)));
+        });
     }
 
     [Test]

@@ -51,6 +51,7 @@ public partial class MainForm : Form
         services.AddBlazor();
         services.AddScoped<IAppReview, AppReview>(); // different in Maui
         services.AddScoped<INotifications, OpenHabitTracker.Blazor.WinForms.Notifications>();
+        services.AddScoped<IScreen, BrowserScreen>(); // different in Maui
         services.AddScoped<IOpenFile, OpenFile>();
         services.AddScoped<ISaveFile, SaveFile>();
         services.AddScoped<INavBarFragment, NavBarFragment>();

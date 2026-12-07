@@ -255,6 +255,53 @@ document.addEventListener("visibilitychange", () => {
         visibleRef.invokeMethodAsync("OnBecameVisible").catch(() => { });
 });
 
+// The browser releases a screen wake lock whenever the page is hidden, so the lock is requested again
+// when the page is visible while a timer still wants it. One request at a time, so a wanted lock is held once.
+let wakeLockWanted = false;
+let wakeLockSentinel = null;
+let wakeLockRequest = null;
+
+export async function setWakeLock(wanted) {
+    wakeLockWanted = wanted;
+
+    if (wanted) {
+        await requestWakeLock();
+    } else {
+        const sentinel = wakeLockSentinel;
+        wakeLockSentinel = null;
+        await sentinel?.release();
+    }
+}
+
+async function requestWakeLock() {
+    if (!wakeLockWanted || wakeLockSentinel || !("wakeLock" in navigator) || document.visibilityState !== "visible")
+        return;
+
+    wakeLockRequest ??= navigator.wakeLock.request("screen").then(async sentinel => {
+        sentinel.addEventListener("release", () => {
+            if (wakeLockSentinel === sentinel)
+                wakeLockSentinel = null;
+        });
+
+        // The timer stopped while the request was on its way.
+        if (wakeLockWanted)
+            wakeLockSentinel = sentinel;
+        else
+            await sentinel.release();
+    }).catch(() => {
+        // Refused by the platform, for example in a battery saver mode, and the screen sleeps as usual.
+    }).finally(() => {
+        wakeLockRequest = null;
+    });
+
+    await wakeLockRequest;
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible")
+        requestWakeLock();
+});
+
 // "default", "granted" or "denied", or "" where the browser has no Notification API at all.
 export function getNotificationPermission() {
     if (!("Notification" in window))

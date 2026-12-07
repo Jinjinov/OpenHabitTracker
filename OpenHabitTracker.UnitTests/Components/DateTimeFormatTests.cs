@@ -61,6 +61,9 @@ public class DateTimeFormatTests
         _ctx.Services.AddScoped(_ => Substitute.For<IGTourService>());
         _ctx.Services.AddScoped<IPriorityService>(_ => new PriorityService());
         _ctx.Services.AddSingleton(loc);
+        _ctx.Services.AddSingleton(TimeProvider.System);
+        _ctx.Services.AddSingleton<IScreen>(new FakeScreen());
+        _ctx.Services.AddScoped<ScreenState>();
     }
 
     [TearDown]

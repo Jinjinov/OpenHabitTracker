@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Backup;
@@ -35,6 +36,12 @@ internal sealed class AppTestContext : IDisposable
     // Registered after the null host, so it is the one resolved; a test sets its answers before Start.
     public INotifications Notifications { get; } = Substitute.For<INotifications>();
 
+    // Registered after the system clock, so it is the one resolved. It starts at the real now in the
+    // machine's time zone, so its local time agrees with the DateTime.Now that the services still read.
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    public FakeScreen Screen { get; } = new();
+
     private sealed class SharedConnectionFactory(DbContextOptions<LocalDbContext> options) : IDbContextFactory<LocalDbContext>
     {
         public LocalDbContext CreateDbContext() => new(options);
@@ -55,6 +62,9 @@ internal sealed class AppTestContext : IDisposable
         Ctx.Services.AddScoped<LocalDataAccess>();
         Ctx.Services.AddScoped<IDataAccess>(provider => provider.GetRequiredService<LocalDataAccess>());
         Ctx.Services.AddSingleton(Notifications);
+        Clock.SetLocalTimeZone(TimeZoneInfo.Local);
+        Ctx.Services.AddSingleton<TimeProvider>(Clock);
+        Ctx.Services.AddSingleton<IScreen>(Screen);
         Ctx.Services.AddSingleton(Substitute.For<IAppReview>());
         Ctx.Services.AddSingleton(JsInterop);
         Ctx.Services.AddSingleton(GTourService);

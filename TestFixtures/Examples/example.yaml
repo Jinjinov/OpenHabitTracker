@@ -16,6 +16,9 @@ Settings:
   ShowHelp: true
   UncheckAllItemsOnHabitDone: false
   CompletionTimePrompt: PastDays
+  TimerAlarm: false
+  TimerDim: Off
+  TimerRingSeconds: 0
   ShowPriorityDropdown: true
   ShowItemList: true
   ShowSmallCalendar: true

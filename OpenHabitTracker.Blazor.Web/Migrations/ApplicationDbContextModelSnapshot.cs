@@ -542,6 +542,15 @@ namespace OpenHabitTracker.Blazor.Web.Migrations
                     b.Property<string>("TimeFormat")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("TimerAlarm")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TimerDim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TimerRingSeconds")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("UncheckAllItemsOnHabitDone")
                         .HasColumnType("INTEGER");
 
@@ -573,6 +582,9 @@ namespace OpenHabitTracker.Blazor.Web.Migrations
 
                     b.Property<long>("HabitId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<double>("Quantity")
                         .HasColumnType("REAL");
@@ -657,6 +669,9 @@ namespace OpenHabitTracker.Blazor.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<TimeOnly?>("Duration")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PausedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PlannedAt")
