@@ -11,8 +11,8 @@ using OpenHabitTracker.Blazor.Web.Data;
 namespace OpenHabitTracker.Blazor.Web.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261207103159_AddTimerAlarmAndPausedAt")]
-    partial class AddTimerAlarmAndPausedAt
+    [Migration("20261207164045_AddRepeatDaysPlannedTimeCompletionTimePromptCalendarInRepeatPeriodsAndTimerAlarm")]
+    partial class AddRepeatDaysPlannedTimeCompletionTimePromptCalendarInRepeatPeriodsAndTimerAlarm
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

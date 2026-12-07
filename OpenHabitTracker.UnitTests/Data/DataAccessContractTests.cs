@@ -429,7 +429,7 @@ public abstract class DataAccessContractTests
     {
         SettingsEntity settings = new()
         {
-            Theme = "darkly", CompletionTimePrompt = CompletionTimePrompt.Always, ShowLargeCalendarInRepeatPeriod = true,
+            Theme = "darkly", ShowHelp = false, MaxSmallCalendarDays = 9,
             TimerAlarm = true, TimerDim = TimerDim.BlackWithRemainingTime, TimerRingSeconds = 120
         };
         TimeEntity time = new() { HabitId = 9, StartedAt = _created, PausedAt = _created.AddMinutes(10), Quantity = 2.5 };
@@ -450,8 +450,7 @@ public abstract class DataAccessContractTests
         Assert.Multiple(() =>
         {
             Assert.That((storedSettings.TimerAlarm, storedSettings.TimerDim, storedSettings.TimerRingSeconds), Is.EqualTo((false, TimerDim.Off, 0)));
-            Assert.That((storedSettings.Theme, storedSettings.CompletionTimePrompt, storedSettings.ShowLargeCalendarInRepeatPeriod),
-                Is.EqualTo(("darkly", CompletionTimePrompt.Always, true)));
+            Assert.That((storedSettings.Theme, storedSettings.ShowHelp, storedSettings.MaxSmallCalendarDays), Is.EqualTo(("darkly", false, 9)));
             Assert.That((storedTime.HabitId, storedTime.StartedAt, storedTime.CompletedAt, storedTime.Quantity, storedTime.PausedAt),
                 Is.EqualTo((9L, _created, (DateTime?)null, 2.5, (DateTime?)null)));
             Assert.That((storedTask.Title, storedTask.Duration, storedTask.StartedAt, storedTask.CompletedAt, storedTask.PausedAt),
@@ -882,7 +881,7 @@ public class LocalDataAccessContractTests : DataAccessContractTests
     {
         using LocalDbContext context = new(_options);
 
-        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261201082602_AddRepeatDaysPlannedTimeCompletionTimePromptAndCalendarInRepeatPeriods");
+        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261113133830_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
     }
 
     [Test]
@@ -996,7 +995,7 @@ public class ServerDataAccessContractTests : DataAccessContractTests
     {
         using ServerDbContext context = new(_options);
 
-        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261201082614_AddRepeatDaysPlannedTimeCompletionTimePromptAndCalendarInRepeatPeriods");
+        await AssertRowsFromBeforeTheTimerSettingsAndThePauseReadOffAndNotPaused(context, "20261113133842_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
     }
 
     [Test]

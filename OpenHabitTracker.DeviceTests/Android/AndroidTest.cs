@@ -34,6 +34,10 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
     // The APK every fixture runs, whatever an earlier test, run or install left on the device.
     protected static readonly string BuildUnderTest = Path.Combine(ApkFolder, "under-test.apk");
 
+    // Kills Chromedriver whenever the test switches to the native context, which closes its DevTools connection to the WebView;
+    // the next switch to the WebView starts a new one.
+    protected virtual bool DetachFromWebViewInNativeContext => false;
+
     [OneTimeSetUp]
     public void StartSession()
     {
@@ -57,6 +61,8 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
 
         // An install over USB takes over a minute on the A52s, while Appium gives its own server 20 seconds.
         options.AddAdditionalAppiumOption("uiautomator2ServerInstallTimeout", 180000);
+
+        options.AddAdditionalAppiumOption("recreateChromeDriverSessions", DetachFromWebViewInNativeContext);
 
         Driver = new AndroidDriver(AppiumServer, options, TimeSpan.FromMinutes(5));
 

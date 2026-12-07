@@ -6,11 +6,17 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace OpenHabitTracker.EntityFrameworkCore.Migrations
 {
     /// <inheritdoc />
-    public partial class AddRepeatDaysPlannedTimeCompletionTimePromptAndCalendarInRepeatPeriods : Migration
+    public partial class AddRepeatDaysPlannedTimeCompletionTimePromptCalendarInRepeatPeriodsAndTimerAlarm : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTime>(
+                name: "PausedAt",
+                table: "Times",
+                type: "TEXT",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "CompletionTimePrompt",
                 table: "Settings",
@@ -31,6 +37,33 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
                 type: "INTEGER",
                 nullable: false,
                 defaultValue: false);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "TimerAlarm",
+                table: "Settings",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<int>(
+                name: "TimerDim",
+                table: "Settings",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<int>(
+                name: "TimerRingSeconds",
+                table: "Settings",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "PausedAt",
+                table: "Contents",
+                type: "TEXT",
+                nullable: true);
 
             migrationBuilder.AddColumn<TimeOnly>(
                 name: "PlannedTime",
@@ -67,6 +100,10 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
+                name: "PausedAt",
+                table: "Times");
+
+            migrationBuilder.DropColumn(
                 name: "CompletionTimePrompt",
                 table: "Settings");
 
@@ -77,6 +114,22 @@ namespace OpenHabitTracker.EntityFrameworkCore.Migrations
             migrationBuilder.DropColumn(
                 name: "ShowSmallCalendarInRepeatPeriod",
                 table: "Settings");
+
+            migrationBuilder.DropColumn(
+                name: "TimerAlarm",
+                table: "Settings");
+
+            migrationBuilder.DropColumn(
+                name: "TimerDim",
+                table: "Settings");
+
+            migrationBuilder.DropColumn(
+                name: "TimerRingSeconds",
+                table: "Settings");
+
+            migrationBuilder.DropColumn(
+                name: "PausedAt",
+                table: "Contents");
 
             migrationBuilder.DropColumn(
                 name: "PlannedTime",
