@@ -1,7 +1,7 @@
-• Wiele kont użytkowników z oddzielnymi danymi na samodzielnie hostowanym serwerze
-• Import z Loop, HabitNow, Habitica i Habitify
-• Ilości dziesiętne w nawykach
-• Ustawienia formatu daty i formatu godziny
-• Szybsze uruchamianie aplikacji i logowanie do synchronizacji online
-• Naprawiono: daty i godziny ignorowały format regionalny urządzenia
-• Naprawiono: synchronizacja online nie łączyła się aż do restartu, gdy aplikację otwarto bez połączenia
+• Nawyki w wybrane dni tygodnia, dni miesiąca i miesiące roku
+• Pora dnia dla nawyków, z przypomnieniem przed nią
+• Pytanie o czas wykonania przy oznaczaniu nawyku jako wykonanego
+• Kalendarze w tygodniach, miesiącach i latach dla nawyków tygodniowych, miesięcznych i rocznych
+• Szablony gotowych nawyków i zadań do wyboru
+• Alarm po zakończeniu timera i przyciemniony ekran w trakcie jego działania
+• Ulepszony import z Google Keep, Loop, HabitNow, Habitica i Habitify

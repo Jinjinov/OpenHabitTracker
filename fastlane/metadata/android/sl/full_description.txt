@@ -9,6 +9,7 @@ ZAPISKI, NALOGE IN NAVADE NA ENEM MESTU
 • Zapiski s polno podporo za Markdown
 • Naloge z načrtovanimi datumi, trajanjem in merjenjem časa
 • Navade s prilagodljivimi intervali ponavljanja ali na izbrane dneve - beleži ponovitve, čas ali količino
+• Štoparice, ki lahko ob izteku zazvonijo in med tekom zatemnijo zaslon
 • Kontrolni seznami s podtočkami pri nalogah in navadah
 • Predloge pripravljenih navad in nalog za izbiro
 • Kategorije, barve, prioritete, iskanje, filtri in razvrščanje - za zapiske, naloge in navade

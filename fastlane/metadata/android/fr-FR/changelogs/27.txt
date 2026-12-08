@@ -1,0 +1,7 @@
+• Habitudes aux jours de semaine, jours du mois et mois choisis
+• Heure de la journée pour les habitudes, avec un rappel avant
+• Demande de l'heure d'achèvement d'une habitude marquée comme faite
+• Calendriers en semaines, mois et années pour les habitudes hebdomadaires, mensuelles et annuelles
+• Modèles d'habitudes et de tâches prêts à l'emploi
+• Alarme à la fin d'un minuteur et écran assombri pendant qu'il tourne
+• Import amélioré depuis Google Keep, Loop, HabitNow, Habitica et Habitify

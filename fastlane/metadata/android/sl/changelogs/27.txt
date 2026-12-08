@@ -1,0 +1,7 @@
+• Navade na izbrane dneve v tednu, dneve v mesecu in mesece v letu
+• Čas dneva za navade z opomnikom pred njim
+• Vprašanje za čas izvedbe, ko navado označiš kot opravljeno
+• Koledarji v tednih, mesecih in letih za tedenske, mesečne in letne navade
+• Predloge pripravljenih navad in nalog za izbiro
+• Alarm ob izteku štoparice in zatemnjen zaslon, medtem ko teče
+• Izboljšan uvoz iz aplikacij Google Keep, Loop, HabitNow, Habitica in Habitify

@@ -1,0 +1,7 @@
+• Vanor på valda veckodagar, dagar i månaden och månader på året
+• En tid på dagen för vanor, med en påminnelse innan
+• Fråga efter tidpunkten när en vana markeras som utförd
+• Kalendrar i veckor, månader och år för vanor varje vecka, månad och år
+• Mallar med färdiga vanor och uppgifter att välja bland
+• Larm när en timer tar slut och dämpad skärm medan den går
+• Förbättrad import från Google Keep, Loop, HabitNow, Habitica och Habitify

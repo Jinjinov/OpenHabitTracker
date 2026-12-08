@@ -1,0 +1,7 @@
+• Hábitos en los días de la semana, días del mes y meses del año que elijas
+• Hora del día para los hábitos, con un recordatorio antes
+• Pregunta por la hora de realización al marcar un hábito como hecho
+• Calendarios por semanas, meses y años para hábitos semanales, mensuales y anuales
+• Plantillas de hábitos y tareas listos para elegir
+• Alarma al terminar un temporizador y pantalla atenuada mientras corre
+• Importación mejorada desde Google Keep, Loop, HabitNow, Habitica y Habitify

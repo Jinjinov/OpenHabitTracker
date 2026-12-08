@@ -109,6 +109,26 @@
       <li xml:lang="sk">Návyky s flexibilnými intervalmi opakovania alebo vo zvolené dni - zaznamenávané ako opakovania, čas alebo množstvo</li>
       <li xml:lang="hr">Navike s fleksibilnim intervalima ponavljanja ili u odabrane dane - bilježe se kao ponavljanja, vrijeme ili količina</li>
       <li xml:lang="sr">Navike s fleksibilnim intervalima ponavljanja ili u izabrane dane - beleže se kao ponavljanja, vreme ili količina</li>
+      <li>Timers that can ring when they end and dim the screen while they run</li>
+      <li xml:lang="de">Timer, die am Ende klingeln und während des Laufens den Bildschirm abdunkeln können</li>
+      <li xml:lang="es">Temporizadores que pueden sonar al terminar y atenuar la pantalla mientras corren</li>
+      <li xml:lang="sl">Štoparice, ki lahko ob izteku zazvonijo in med tekom zatemnijo zaslon</li>
+      <li xml:lang="fr">Minuteurs qui peuvent sonner à la fin et assombrir l'écran pendant qu'ils tournent</li>
+      <li xml:lang="pt">Temporizadores que podem tocar no fim e escurecer o ecrã enquanto correm</li>
+      <li xml:lang="it">Timer che possono suonare alla fine e oscurare lo schermo mentre sono attivi</li>
+      <li xml:lang="ja">終了時に鳴らせて、作動中は画面を暗くできるタイマー</li>
+      <li xml:lang="zh_CN">结束时可响铃、运行期间可调暗屏幕的计时器</li>
+      <li xml:lang="ko">끝나면 알림음을 울리고 작동 중에는 화면을 어둡게 할 수 있는 타이머</li>
+      <li xml:lang="nl">Timers die kunnen rinkelen wanneer ze aflopen en het scherm dimmen terwijl ze lopen</li>
+      <li xml:lang="da">Timere, der kan ringe, når de slutter, og dæmpe skærmen, mens de kører</li>
+      <li xml:lang="no">Tidtakere som kan ringe når de er ferdige, og dempe skjermen mens de går</li>
+      <li xml:lang="sv">Timrar som kan ringa när de tar slut och dämpa skärmen medan de går</li>
+      <li xml:lang="fi">Ajastimet, jotka voivat hälyttää päättyessään ja himmentää näytön käydessään</li>
+      <li xml:lang="pl">Timery, które mogą zadzwonić na koniec i przyciemnić ekran w trakcie działania</li>
+      <li xml:lang="cs">Časovače, které mohou na konci zazvonit a během běhu ztlumit obrazovku</li>
+      <li xml:lang="sk">Časovače, ktoré môžu na konci zazvoniť a počas behu stlmiť obrazovku</li>
+      <li xml:lang="hr">Tajmeri koji mogu zazvoniti kad završe i zatamniti zaslon dok rade</li>
+      <li xml:lang="sr">Tajmeri koji mogu da zazvone kad završe i da zatamne ekran dok rade</li>
       <li>Checklist sub-items on both tasks and habits</li>
       <li xml:lang="de">Checklisten-Unterpunkte für Aufgaben und Gewohnheiten</li>
       <li xml:lang="es">Sublistas de verificación en tareas y hábitos</li>

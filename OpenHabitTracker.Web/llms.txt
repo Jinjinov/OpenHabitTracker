@@ -29,7 +29,7 @@ Search covers note bodies and checklist items, not only titles, and highlights m
 The done-date range can be inverted to show what was not completed in a window.
 
 Customization.
-32 settings on one screen, 26 themes plus dark mode, 20 languages, 12 item colors, 6 priority
+40 settings on one screen, 26 themes plus dark mode, 20 languages, 12 item colors, 6 priority
 levels.
 Settings decide which page and which sidebar open at start, what each list row shows, which
 calendars appear, how filters render, and how dense the lists are.
@@ -39,8 +39,8 @@ Settings persist, sync, and travel in the JSON and YAML exports.
 
 Notes support Markdown, rendered inline in the list.
 Tasks have a planned date and time, a duration, a checklist and a timer.
-Habits have a repeat rule, a display metric of repetitions, time or quantity, a checklist, a timer,
-a calendar and full completion history.
+Habits have a repeat rule, a display metric of repetitions, time or quantity, a checklist, a timer
+that can ring at its end and dim the screen, a calendar and full completion history.
 Categories group all three and carry a completion rule of all or any.
 Templates of ready-made habits and tasks with checklists can be picked from and added.
 

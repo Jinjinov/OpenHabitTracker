@@ -9,6 +9,7 @@ NOTER, OPGAVER OG VANER ET SAMLET STED
 • Noter med fuld Markdown-understøttelse
 • Opgaver med planlagte datoer, varighed og tidsregistrering
 • Vaner med fleksible gentagelsesintervaller eller på valgfrie dage - registreret som gentagelser, tid eller mængde
+• Timere, der kan ringe, når de slutter, og dæmpe skærmen, mens de kører
 • Tjekliste-underpunkter på både opgaver og vaner
 • Skabeloner med færdige vaner og opgaver at vælge imellem
 • Kategorier, farver, prioriteter, søgning, filtre og sortering - for noter, opgaver og vaner

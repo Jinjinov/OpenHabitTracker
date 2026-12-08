@@ -9,6 +9,7 @@ NOTIZEN, AUFGABEN UND GEWOHNHEITEN AN EINEM ORT
 • Notizen mit voller Markdown-Unterstützung
 • Aufgaben mit Terminen, Dauer und Zeiterfassung
 • Gewohnheiten mit flexiblen Wiederholungsintervallen oder an frei wählbaren Tagen - erfasst als Wiederholungen, Zeit oder Menge
+• Timer, die am Ende klingeln und während des Laufens den Bildschirm abdunkeln können
 • Checklisten-Unterpunkte für Aufgaben und Gewohnheiten
 • Vorlagen mit fertigen Gewohnheiten und Aufgaben zur Auswahl
 • Kategorien, Farben, Prioritäten, Suche, Filter und Sortierung - für Notizen, Aufgaben und Gewohnheiten

@@ -1,7 +1,7 @@
-• Flere brugerkonti med adskilte data på den selvhostede server
-• Import fra Loop, HabitNow, Habitica og Habitify
-• Decimale mængder i vaner
-• Indstillinger for datoformat og tidsformat
-• Hurtigere opstart af appen og hurtigere login til online synkronisering
-• Rettet: datoer og klokkeslæt ignorerede enhedens regionale format
-• Rettet: online synkronisering forbandt først efter genstart, når appen blev åbnet uden forbindelse
+• Vaner på valgte ugedage, dage i måneden og måneder i året
+• Et tidspunkt på dagen for vaner, med en påmindelse før
+• Spørgsmål om tidspunktet, når en vane markeres som udført
+• Kalendere i uger, måneder og år for ugentlige, månedlige og årlige vaner
+• Skabeloner med færdige vaner og opgaver at vælge imellem
+• Alarm, når en timer slutter, og dæmpet skærm, mens den kører
+• Forbedret import fra Google Keep, Loop, HabitNow, Habitica og Habitify

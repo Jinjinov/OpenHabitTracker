@@ -9,6 +9,7 @@ NOTAS, TAREAS Y HÁBITOS EN UN SOLO LUGAR
 • Notas con soporte completo de Markdown
 • Tareas con fechas planificadas, duración y registro de tiempo
 • Hábitos con intervalos de repetición flexibles o en los días que elijas - registra repeticiones, tiempo o cantidad
+• Temporizadores que pueden sonar al terminar y atenuar la pantalla mientras corren
 • Sublistas de verificación en tareas y hábitos
 • Plantillas de hábitos y tareas listos para elegir
 • Categorías, colores, prioridades, búsqueda, filtros y ordenación - para notas, tareas y hábitos

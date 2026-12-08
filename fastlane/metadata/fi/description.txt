@@ -9,6 +9,7 @@ MUISTIINPANOT, TEHTÄVÄT JA TAVAT YHDESSÄ PAIKASSA
 • Muistiinpanot täydellä Markdown-tuella
 • Tehtävät suunnitelluilla päivillä, kestolla ja ajanseurannalla
 • Tavat joustavilla toistoväleillä tai valituille päiville - kirjaa toistoina, aikana tai määränä
+• Ajastimet, jotka voivat hälyttää päättyessään ja himmentää näytön käydessään
 • Tarkistuslistan alakohdat sekä tehtävissä että tavoissa
 • Mallit valmiista tavoista ja tehtävistä valittavaksi
 • Kategoriat, värit, prioriteetit, haku, suodattimet ja lajittelu - muistiinpanoille, tehtäville ja tavoille

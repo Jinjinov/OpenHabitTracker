@@ -1,0 +1,7 @@
+• Gewoontes op gekozen weekdagen, dagen van de maand en maanden
+• Een tijdstip voor gewoontes, met een herinnering vooraf
+• Vragen naar het tijdstip bij het afvinken van een gewoonte
+• Kalenders in weken, maanden en jaren voor wekelijkse, maandelijkse en jaarlijkse gewoontes
+• Sjablonen met kant-en-klare gewoontes en taken om uit te kiezen
+• Alarm wanneer een timer afloopt en een gedimd scherm terwijl hij loopt
+• Verbeterd importeren uit Google Keep, Loop, HabitNow, Habitica en Habitify

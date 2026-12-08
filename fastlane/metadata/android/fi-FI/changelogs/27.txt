@@ -1,0 +1,7 @@
+• Tavat valittuina viikonpäivinä, kuukauden päivinä ja vuoden kuukausina
+• Kellonaika tavoille ja muistutus ennen sitä
+• Suoritusajan kysyminen, kun tapa merkitään tehdyksi
+• Viikko-, kuukausi- ja vuosikalenterit viikoittaisille, kuukausittaisille ja vuosittaisille tavoille
+• Valmiita tapoja ja tehtäviä malleina valittavaksi
+• Hälytys ajastimen päättyessä ja näytön himmennys sen käydessä
+• Parannettu tuonti Google Keepistä, Loopista, HabitNow'sta, Habiticasta ja Habitifysta

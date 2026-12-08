@@ -1,0 +1,7 @@
+• Abitudini nei giorni della settimana, del mese e nei mesi scelti
+• Orario del giorno per le abitudini, con un promemoria prima
+• Richiesta dell'ora di completamento di un'abitudine segnata come fatta
+• Calendari in settimane, mesi e anni per abitudini settimanali, mensili e annuali
+• Modelli di abitudini e compiti pronti tra cui scegliere
+• Allarme alla fine di un timer e schermo oscurato mentre è attivo
+• Importazione migliorata da Google Keep, Loop, HabitNow, Habitica e Habitify

@@ -1,0 +1,7 @@
+• Návyky vo zvolené dni v týždni, dni v mesiaci a mesiace v roku
+• Čas dňa pri návykoch s pripomenutím vopred
+• Otázka na čas dokončenia pri označení návyku ako hotového
+• Kalendáre v týždňoch, mesiacoch a rokoch pre týždenné, mesačné a ročné návyky
+• Šablóny hotových návykov a úloh na výber
+• Zvonenie na konci časovača a stlmená obrazovka počas jeho behu
+• Vylepšený import z Google Keep, Loop, HabitNow, Habitica a Habitify

@@ -1,0 +1,7 @@
+• Navike u izabrane dane u nedelji, dane u mesecu i mesece u godini
+• Vreme u danu za navike, sa podsetnikom pre njega
+• Pitanje za vreme završetka kad se navika označi kao obavljena
+• Kalendari u nedeljama, mesecima i godinama za nedeljne, mesečne i godišnje navike
+• Šabloni gotovih navika i zadataka za izbor
+• Alarm kad tajmer završi i zatamnjen ekran dok radi
+• Poboljšan uvoz iz aplikacija Google Keep, Loop, HabitNow, Habitica i Habitify

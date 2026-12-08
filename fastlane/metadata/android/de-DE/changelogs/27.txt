@@ -1,0 +1,7 @@
+• Gewohnheiten an gewählten Wochentagen, Monatstagen und Monaten
+• Uhrzeit für Gewohnheiten, mit einer Erinnerung davor
+• Abfrage der Uhrzeit beim Abhaken einer Gewohnheit
+• Kalender in Wochen, Monaten und Jahren für wöchentliche, monatliche und jährliche Gewohnheiten
+• Vorlagen mit fertigen Gewohnheiten und Aufgaben zur Auswahl
+• Alarm am Ende eines Timers und abgedunkelter Bildschirm, während er läuft
+• Verbesserter Import aus Google Keep, Loop, HabitNow, Habitica und Habitify

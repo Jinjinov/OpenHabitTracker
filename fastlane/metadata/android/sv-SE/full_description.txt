@@ -9,6 +9,7 @@ ANTECKNINGAR, UPPGIFTER OCH VANOR PÅ ETT STÄLLE
 • Anteckningar med fullt Markdown-stöd
 • Uppgifter med planerade datum, varaktighet och tidsregistrering
 • Vanor med flexibla upprepningsintervall eller på valfria dagar - registrerade som repetitioner, tid eller mängd
+• Timrar som kan ringa när de tar slut och dämpa skärmen medan de går
 • Checklistor med delmoment på både uppgifter och vanor
 • Mallar med färdiga vanor och uppgifter att välja bland
 • Kategorier, färger, prioriteter, sökning, filter och sortering - för anteckningar, uppgifter och vanor

@@ -1,7 +1,7 @@
-• Varias cuentas de usuario con datos separados en el servidor autoalojado
-• Importación desde Loop, HabitNow, Habitica y Habitify
-• Cantidades decimales en los hábitos
-• Ajustes de formato de fecha y formato de hora
-• Inicio de la app e inicio de sesión de la sincronización en línea más rápidos
-• Corregido: fechas y horas que ignoraban el formato regional del dispositivo
-• Corregido: la sincronización en línea no se conectaba hasta reiniciar si la app se abría sin conexión
+• Hábitos en los días de la semana, días del mes y meses del año que elijas
+• Hora del día para los hábitos, con un recordatorio antes
+• Pregunta por la hora de realización al marcar un hábito como hecho
+• Calendarios por semanas, meses y años para hábitos semanales, mensuales y anuales
+• Plantillas de hábitos y tareas listos para elegir
+• Alarma al terminar un temporizador y pantalla atenuada mientras corre
+• Importación mejorada desde Google Keep, Loop, HabitNow, Habitica y Habitify

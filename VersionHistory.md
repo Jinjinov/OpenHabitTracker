@@ -5,6 +5,7 @@
 - Added asking for the time a habit was done when it is marked done
 - Added calendars in weeks, months and years for weekly, monthly and yearly habits
 - Added templates of ready-made habits and tasks to choose from
+- Added an alarm when a timer ends, and screen dimming while it runs
 - Improved import from Google Keep, Loop, HabitNow, Habitica and Habitify
 
 # 1.2.6 - Nov 11, 2026

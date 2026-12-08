@@ -9,6 +9,7 @@ POZNÁMKY, ÚLOHY A NÁVYKY NA JEDNOM MIESTE
 • Poznámky s plnou podporou Markdownu
 • Úlohy s plánovanými dátumami, trvaním a meraním času
 • Návyky s flexibilnými intervalmi opakovania alebo vo zvolené dni - zaznamenávané ako opakovania, čas alebo množstvo
+• Časovače, ktoré môžu na konci zazvoniť a počas behu stlmiť obrazovku
 • Podúlohy (checklisty) pri úlohách aj návykoch
 • Šablóny hotových návykov a úloh na výber
 • Kategórie, farby, priority, hľadanie, filtre a triedenie - pre poznámky, úlohy aj návyky

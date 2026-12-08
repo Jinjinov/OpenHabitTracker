@@ -1,7 +1,7 @@
-• Mehrere Benutzerkonten mit getrennten Daten auf dem selbst gehosteten Server
-• Import aus Loop, HabitNow, Habitica und Habitify
-• Dezimale Mengen bei Gewohnheiten
-• Einstellungen für Datumsformat und Zeitformat
-• Schnellerer App-Start und schnellere Anmeldung bei der Online-Synchronisation
-• Behoben: Datum und Uhrzeit ignorierten das Regionalformat des Geräts
-• Behoben: Online-Synchronisation verband sich nach einem Start ohne Verbindung erst nach einem Neustart
+• Gewohnheiten an gewählten Wochentagen, Monatstagen und Monaten
+• Uhrzeit für Gewohnheiten, mit einer Erinnerung davor
+• Abfrage der Uhrzeit beim Abhaken einer Gewohnheit
+• Kalender in Wochen, Monaten und Jahren für wöchentliche, monatliche und jährliche Gewohnheiten
+• Vorlagen mit fertigen Gewohnheiten und Aufgaben zur Auswahl
+• Alarm am Ende eines Timers und abgedunkelter Bildschirm, während er läuft
+• Verbesserter Import aus Google Keep, Loop, HabitNow, Habitica und Habitify

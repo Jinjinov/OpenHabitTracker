@@ -1,0 +1,7 @@
+• Nawyki w wybrane dni tygodnia, dni miesiąca i miesiące roku
+• Pora dnia dla nawyków, z przypomnieniem przed nią
+• Pytanie o czas wykonania przy oznaczaniu nawyku jako wykonanego
+• Kalendarze w tygodniach, miesiącach i latach dla nawyków tygodniowych, miesięcznych i rocznych
+• Szablony gotowych nawyków i zadań do wyboru
+• Alarm po zakończeniu timera i przyciemniony ekran w trakcie jego działania
+• Ulepszony import z Google Keep, Loop, HabitNow, Habitica i Habitify

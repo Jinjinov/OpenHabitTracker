@@ -9,6 +9,7 @@ NOTES, TÂCHES ET HABITUDES AU MÊME ENDROIT
 • Notes avec prise en charge complète de Markdown
 • Tâches avec dates planifiées, durée et suivi du temps
 • Habitudes avec intervalles de répétition flexibles ou aux jours de votre choix - suivies en répétitions, temps ou quantité
+• Minuteurs qui peuvent sonner à la fin et assombrir l'écran pendant qu'ils tournent
 • Sous-éléments de type checklist pour les tâches et les habitudes
 • Modèles d'habitudes et de tâches tout prêts, au choix
 • Catégories, couleurs, priorités, recherche, filtres et tri - pour les notes, les tâches et les habitudes

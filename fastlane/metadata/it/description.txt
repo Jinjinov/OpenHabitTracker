@@ -9,6 +9,7 @@ NOTE, COMPITI E ABITUDINI IN UN UNICO POSTO
 • Note con pieno supporto Markdown
 • Compiti con date pianificate, durata e tracciamento del tempo
 • Abitudini con intervalli di ripetizione flessibili o in giorni a scelta - registrate come ripetizioni, tempo o quantità
+• Timer che possono suonare alla fine e oscurare lo schermo mentre sono attivi
 • Sotto-elementi checklist per compiti e abitudini
 • Modelli di abitudini e compiti pronti da scegliere
 • Categorie, colori, priorità, ricerca, filtri e ordinamento - per note, compiti e abitudini

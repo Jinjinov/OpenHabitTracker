@@ -1,0 +1,7 @@
+• Hábitos nos dias da semana, dias do mês e meses do ano à escolha
+• Hora do dia para os hábitos, com um lembrete antes
+• Pergunta pelo horário de conclusão ao marcar um hábito como feito
+• Calendários em semanas, meses e anos para hábitos semanais, mensais e anuais
+• Modelos de hábitos e tarefas prontos a escolher
+• Alarme no fim de um temporizador e ecrã escurecido enquanto corre
+• Importação melhorada do Google Keep, Loop, HabitNow, Habitica e Habitify

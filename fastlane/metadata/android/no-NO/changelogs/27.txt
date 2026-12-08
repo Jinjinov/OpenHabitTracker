@@ -1,0 +1,7 @@
+• Vaner på valgte ukedager, dager i måneden og måneder i året
+• Et tidspunkt på dagen for vaner, med en påminnelse før
+• Spørsmål om tidspunktet når en vane markeres som utført
+• Kalendere i uker, måneder og år for ukentlige, månedlige og årlige vaner
+• Maler med ferdige vaner og oppgaver å velge mellom
+• Alarm når en tidtaker er ferdig, og dempet skjerm mens den går
+• Forbedret import fra Google Keep, Loop, HabitNow, Habitica og Habitify

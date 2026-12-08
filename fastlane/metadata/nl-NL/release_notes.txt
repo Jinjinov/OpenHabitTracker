@@ -1,7 +1,7 @@
-• Meerdere gebruikersaccounts met gescheiden gegevens op de zelf gehoste server
-• Importeren uit Loop, HabitNow, Habitica en Habitify
-• Decimale hoeveelheden bij gewoontes
-• Instellingen voor datumnotatie en tijdnotatie
-• Snellere start van de app en snellere aanmelding bij online synchronisatie
-• Opgelost: datums en tijden negeerden de regionale notatie van het apparaat
-• Opgelost: online synchronisatie verbond pas na een herstart als de app zonder verbinding was geopend
+• Gewoontes op gekozen weekdagen, dagen van de maand en maanden
+• Een tijdstip voor gewoontes, met een herinnering vooraf
+• Vragen naar het tijdstip bij het afvinken van een gewoonte
+• Kalenders in weken, maanden en jaren voor wekelijkse, maandelijkse en jaarlijkse gewoontes
+• Sjablonen met kant-en-klare gewoontes en taken om uit te kiezen
+• Alarm wanneer een timer afloopt en een gedimd scherm terwijl hij loopt
+• Verbeterd importeren uit Google Keep, Loop, HabitNow, Habitica en Habitify

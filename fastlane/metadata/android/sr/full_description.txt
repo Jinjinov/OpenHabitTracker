@@ -9,6 +9,7 @@ BELEŠKE, ZADACI I NAVIKE NA JEDNOM MESTU
 • Beleške s punom podrškom za Markdown
 • Zadaci s planiranim datumima, trajanjem i praćenjem vremena
 • Navike s fleksibilnim intervalima ponavljanja ili u izabrane dane - beleže se kao ponavljanja, vreme ili količina
+• Tajmeri koji mogu da zazvone kad završe i da zatamne ekran dok rade
 • Podstavke liste (čekliste) na zadacima i navikama
 • Šabloni gotovih navika i zadataka za izbor
 • Kategorije, boje, prioriteti, pretraga, filteri i sortiranje - za beleške, zadatke i navike

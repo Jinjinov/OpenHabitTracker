@@ -9,6 +9,7 @@ NOTITIES, TAKEN EN GEWOONTES OP ÉÉN PLEK
 • Notities met volledige Markdown-ondersteuning
 • Taken met geplande datums, duur en tijdregistratie
 • Gewoontes met flexibele herhaalintervallen of op dagen naar keuze - bijgehouden als herhalingen, tijd of hoeveelheid
+• Timers die kunnen rinkelen wanneer ze aflopen en het scherm dimmen terwijl ze lopen
 • Checklist-subitems voor taken én gewoontes
 • Sjablonen met kant-en-klare gewoontes en taken om uit te kiezen
 • Categorieën, kleuren, prioriteiten, zoeken, filters en sorteren - voor notities, taken en gewoontes
