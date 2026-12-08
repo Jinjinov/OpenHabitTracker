@@ -9,6 +9,8 @@
     <AssemblyName>OpenHT</AssemblyName>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- Lets restore and build run on macOS and Linux; without it NETSDK1100 fails the whole solution restore. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationIcon>favicon.ico</ApplicationIcon>
 
     <!-- WebView reads assets from disk; it never serves the .br/.gz precompressed copies. Stop emitting them. -->
