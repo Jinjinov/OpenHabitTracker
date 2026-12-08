@@ -34,7 +34,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/Jinjinov/OpenHabitTracker.git
-        tag: 1.2.6
+        tag: 1.2.7
         commit: ff8cf9e46e410d1317b4767cf58e506b11579bbf
       - ./nuget-sources.json
     build-options:

@@ -451,6 +451,17 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.7" date="2026-12-12">
+      <description>
+        <p>Added habits on chosen weekdays, days of the month and months of the year</p>
+        <p>Added a time of day for habits, with a reminder before it</p>
+        <p>Added asking for the time a habit was done when it is marked done</p>
+        <p>Added calendars in weeks, months and years for weekly, monthly and yearly habits</p>
+        <p>Added templates of ready-made habits and tasks to choose from</p>
+        <p>Added an alarm when a timer ends, and screen dimming while it runs</p>
+        <p>Improved import from Google Keep, Loop, HabitNow, Habitica and Habitify</p>
+      </description>
+    </release>
     <release version="1.2.6" date="2026-11-11">
       <description>
         <p>Added multiple user accounts with separate data on the self-hosted server</p>
