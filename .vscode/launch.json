@@ -10,9 +10,24 @@
     },
     {
       "name": "WASM (Blazor WebAssembly)",
-      "type": "dotnet",
+      "type": "coreclr",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/OpenHabitTracker.Blazor.Wasm/OpenHabitTracker.Blazor.Wasm.csproj",
+      "program": "dotnet",
+      "args": [ "run", "--launch-profile", "http" ],
+      "cwd": "${workspaceFolder}/OpenHabitTracker.Blazor.Wasm",
+      "serverReadyAction": {
+        "action": "startDebugging",
+        "pattern": "\\bNow listening on:\\s+https?://\\S+",
+        "killOnServerStop": true,
+        "config": {
+          "name": "WASM browser",
+          "type": "pwa-msedge",
+          "request": "launch",
+          "url": "http://localhost:5173",
+          "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}",
+          "webRoot": "${workspaceFolder}/OpenHabitTracker.Blazor.Wasm"
+        }
+      },
       "presentation": { "group": "1-cross-platform", "order": 2 }
     },
     {
