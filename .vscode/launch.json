@@ -57,10 +57,19 @@
       "name": "MAUI Windows",
       "type": "maui",
       "request": "launch",
-      "preLaunchTask": "maui: Build Windows",
-      "project": "E:\\Jinjinov\\OpenHabitTracker-dev\\OpenHabitTracker\\OpenHabitTracker.Blazor.Maui\\OpenHabitTracker.Blazor.Maui.csproj",
+      "preLaunchTask": "maui: Build",
+      "platform": "windows",
       "targetFramework": "net10.0-windows10.0.19041.0",
       "device": "windowsmachine"
+    },
+    {
+      "name": "MAUI Android",
+      "type": "maui",
+      "request": "launch",
+      "preLaunchTask": "maui: Build",
+      "platform": "android",
+      "targetFramework": "net10.0-android",
+      "device": "emulator-5554"
     }
   ]
 }
