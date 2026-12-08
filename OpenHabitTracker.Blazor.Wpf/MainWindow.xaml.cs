@@ -13,6 +13,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace OpenHabitTracker.Blazor.Wpf;
 
@@ -67,6 +68,9 @@ public partial class MainWindow : Window
         Resources.Add("services", serviceProvider);
 
         InitializeComponent();
+
+        // Toast activation starts the exe with system32 as the working directory.
+        Icon = BitmapFrame.Create(new Uri(Path.Combine(AppContext.BaseDirectory, "favicon.ico")));
 
         WindowSettings? saved = WindowSettings.Load(_windowSettingsPath);
 
