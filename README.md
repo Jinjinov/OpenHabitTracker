@@ -190,11 +190,12 @@ Choose the platform where you want to host the OpenHabitTracker server:
 #### Synology NAS
 
 1. Open **Package Center** and install **Container Manager**
-2. Open **Container Manager** → **Project** → **Create**
-3. Set the project name to `openhabittracker`
-4. Paste the `docker-compose.yml` content, replacing `${APPSETTINGS_...}` placeholders with your actual values
-5. Click **Next** → **Done** — the container starts automatically
-6. Find your NAS IP: **Control Panel** → **Network** → **Network Interface**
+2. Open **File Station**, create the folder `docker/openhabittracker`, and inside it the folder `.OpenHabitTracker`
+3. Open **Container Manager** → **Project** → **Create**
+4. Set the project name to `openhabittracker` and the path to the `docker/openhabittracker` folder
+5. Choose **Create docker-compose.yml** and paste the `docker-compose.yml` content, replacing `${APPSETTINGS_...}` placeholders with your actual values
+6. Click **Next** → **Done** — the container starts automatically
+7. Find your NAS IP: **Control Panel** → **Network** → **Network Interface**
 
 ### Enable sync in OpenHabitTracker
 
