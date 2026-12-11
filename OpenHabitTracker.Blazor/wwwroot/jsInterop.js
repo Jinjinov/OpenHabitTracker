@@ -341,6 +341,8 @@ function unlockAlarm() {
         return;
     }
 
+    // The element stays muted after this play: a pause stops it producing sound, but what it already handed to the audio output
+    // still plays, with the mute applied as it plays, so only setAlarm unmutes it, right before the alarm plays.
     alarm.muted = true;
 
     alarm.play().then(() => {
@@ -352,8 +354,6 @@ function unlockAlarm() {
         }
     }).catch(() => {
         // Not a gesture this browser counts, so the next tap or key tries again.
-    }).finally(() => {
-        alarm.muted = false;
     });
 }
 

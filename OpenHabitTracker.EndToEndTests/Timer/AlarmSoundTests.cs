@@ -113,8 +113,18 @@ public class AlarmSoundTests : BaseTest
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(await Recorded(), Is.EqualTo(new[] { "play muted", "pause" }));
-            Assert.That((element.Paused, element.Muted, element.Loop, element.Time), Is.EqualTo((true, false, true, 0.0)));
+            Assert.That((element.Paused, element.Loop, element.Time), Is.EqualTo((true, true, 0.0)));
         });
+    }
+
+    // A pause stops the element producing sound, but what it already handed to the audio output still plays,
+    // and the mute applies when that is played, not when it was produced: unmuted after the pause, the unlock can sound the start of the first beep.
+    [Test]
+    public async Task FirstClick_LeavesTheElementMutedUntilTheAlarmRings()
+    {
+        await FirstClick();
+
+        Assert.That((await Element()).Muted, Is.True);
     }
 
     [Test]
