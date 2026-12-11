@@ -359,7 +359,7 @@ public class QueryExtensionsTests
     }
 
     [Test]
-    public void FilterTasks_SortByPlannedAt_OrdersUnplannedFirstThenByTime()
+    public void FilterTasks_SortByPlannedAt_OrdersByTimeThenUnplannedLast()
     {
         List<TaskModel> tasks =
         [
@@ -369,7 +369,42 @@ public class QueryExtensionsTests
             TestData.Task(4, "d", plannedAt: _day.Date.AddHours(9))
         ];
 
-        Assert.That(tasks.FilterTasks(Parameters(Sort.PlannedAt)).Select(x => x.Id), Is.EqualTo(new[] { 3L, 4L, 2L, 1L }));
+        Assert.That(tasks.FilterTasks(Parameters(Sort.PlannedAt)).Select(x => x.Id), Is.EqualTo(new[] { 4L, 2L, 1L, 3L }));
+    }
+
+    [Test]
+    public void FilterTasks_SortByPlannedAtWithUnplannedBetweenPlanned_KeepsTheUnplannedInTheirStoredOrderAtTheEnd()
+    {
+        List<TaskModel> tasks =
+        [
+            TestData.Task(1, "a", plannedAt: null),
+            TestData.Task(2, "b", plannedAt: _day.AddDays(2)),
+            TestData.Task(3, "c", plannedAt: null),
+            TestData.Task(4, "d", plannedAt: _day)
+        ];
+
+        Assert.That(tasks.FilterTasks(Parameters(Sort.PlannedAt)).Select(x => x.Id), Is.EqualTo(new[] { 4L, 2L, 1L, 3L }));
+    }
+
+    [Test]
+    public void FilterTasks_SortByPlannedAtWithNothingPlanned_KeepsTheStoredOrder()
+    {
+        List<TaskModel> tasks = [TestData.Task(3, "c", plannedAt: null), TestData.Task(1, "a", plannedAt: null), TestData.Task(2, "b", plannedAt: null)];
+
+        Assert.That(tasks.FilterTasks(Parameters(Sort.PlannedAt)).Select(x => x.Id), Is.EqualTo(new[] { 3L, 1L, 2L }));
+    }
+
+    [Test]
+    public void FilterTasks_SortByPlannedAtWithTheSameMoment_KeepsTheStoredOrderOfTheTie()
+    {
+        List<TaskModel> tasks =
+        [
+            TestData.Task(1, "a", plannedAt: _day.AddDays(1)),
+            TestData.Task(2, "b", plannedAt: _day),
+            TestData.Task(3, "c", plannedAt: _day)
+        ];
+
+        Assert.That(tasks.FilterTasks(Parameters(Sort.PlannedAt)).Select(x => x.Id), Is.EqualTo(new[] { 2L, 3L, 1L }));
     }
 
     [Test]

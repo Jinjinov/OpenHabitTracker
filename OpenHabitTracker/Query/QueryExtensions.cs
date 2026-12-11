@@ -130,7 +130,7 @@ public static class QueryExtensions
             Sort.Title => tasks.OrderBy(x => x.Title),
             Sort.Duration => tasks.OrderBy(x => x.Duration),
             Sort.ElapsedTime => tasks.OrderBy(x => x.CompletedAt),
-            Sort.PlannedAt => tasks.OrderBy(x => x.PlannedAt),
+            Sort.PlannedAt => tasks.OrderBy(x => x.PlannedAt is null).ThenBy(x => x.PlannedAt),
             Sort.TimeSpent => tasks.OrderBy(x => x.TimeSpent),
             _ => tasks
         };
