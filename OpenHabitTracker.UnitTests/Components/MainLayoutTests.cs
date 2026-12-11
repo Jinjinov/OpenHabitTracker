@@ -87,6 +87,20 @@ public class MainLayoutTests
     }
 
     [Test]
+    public void Start_StoreCannotBeOpened_TextsComeFromTheLanguageFile()
+    {
+        _app.Translate("The local database could not be opened.", "Details");
+
+        IRenderedComponent<Main> cut = RenderMain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("p[role='alert']").TextContent, Is.EqualTo("translated The local database could not be opened."));
+            Assert.That(cut.Find("details summary").TextContent, Is.EqualTo("translated Details"));
+        });
+    }
+
+    [Test]
     public async Task Start_FirstRun_AddsTheWelcomeNote()
     {
         await _app.Store.Initialize();

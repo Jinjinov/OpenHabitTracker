@@ -1,4 +1,5 @@
-﻿@inject IAssemblyProvider AssemblyProvider
+@inject IAssemblyProvider AssemblyProvider
+@inject IStringLocalizer Loc
 
 <Router AppAssembly="@AssemblyProvider.AppAssembly" AdditionalAssemblies="@AssemblyProvider.AdditionalAssemblies">
     <Found Context="routeData">
@@ -12,7 +13,7 @@
         </ErrorBoundary>
     </Found>
     <NotFound>
-        <p role="alert">Sorry, there's nothing at this address.</p>
+        <p role="alert">@Loc["Sorry, there's nothing at this address."]</p>
     </NotFound>
 </Router>
 

@@ -390,5 +390,13 @@
   "Last": "Laatste",
   "Next scheduled day": "Volgende geplande dag",
   "scheduled": "gepland",
-  "Days of the month": "Dagen van de maand"
+  "Days of the month": "Dagen van de maand",
+  "Signed out.": "Afgemeld.",
+  "Cannot reach the server.": "Kan de server niet bereiken.",
+  "Something went wrong.": "Er is iets misgegaan.",
+  "Details": "Details",
+  "Retry": "Opnieuw proberen",
+  "Reload": "Opnieuw laden",
+  "The local database could not be opened.": "De lokale database kon niet worden geopend.",
+  "Sorry, there's nothing at this address.": "Sorry, er is niets op dit adres."
 }

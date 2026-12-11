@@ -4,6 +4,8 @@
 @using OpenHabitTracker.Blazor.Layout
 @using OpenHabitTracker.Blazor.Wasm.Layout
 
+@inject Microsoft.Extensions.Localization.IStringLocalizer Loc
+
 @* <CascadingAuthenticationState> *@
     <Router AppAssembly="@typeof(App).Assembly" AdditionalAssemblies="new[] { typeof(OpenHabitTracker.Blazor.Pages.Home).Assembly }">
         <Found Context="routeData">
@@ -24,7 +26,7 @@
         <NotFound>
             <PageTitle>OpenHabitTracker - Not found</PageTitle>
             <LayoutView Layout="@typeof(MainLayout)">
-                <p role="alert">Sorry, there's nothing at this address.</p>
+                <p role="alert">@Loc["Sorry, there's nothing at this address."]</p>
             </LayoutView>
         </NotFound>
     </Router>

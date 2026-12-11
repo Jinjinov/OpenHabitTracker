@@ -390,5 +390,13 @@
   "Last": "Sista",
   "Next scheduled day": "Nästa planerade dag",
   "scheduled": "planerad",
-  "Days of the month": "Dagar i månaden"
+  "Days of the month": "Dagar i månaden",
+  "Signed out.": "Utloggad.",
+  "Cannot reach the server.": "Kan inte nå servern.",
+  "Something went wrong.": "Något gick fel.",
+  "Details": "Detaljer",
+  "Retry": "Försök igen",
+  "Reload": "Ladda om",
+  "The local database could not be opened.": "Den lokala databasen kunde inte öppnas.",
+  "Sorry, there's nothing at this address.": "Tyvärr finns det inget på den här adressen."
 }

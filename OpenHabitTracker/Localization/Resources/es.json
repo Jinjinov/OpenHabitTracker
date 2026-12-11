@@ -390,5 +390,13 @@
   "Last": "Último",
   "Next scheduled day": "Próximo día programado",
   "scheduled": "programado",
-  "Days of the month": "Días del mes"
+  "Days of the month": "Días del mes",
+  "Signed out.": "Sesión cerrada.",
+  "Cannot reach the server.": "No se puede conectar con el servidor.",
+  "Something went wrong.": "Algo salió mal.",
+  "Details": "Detalles",
+  "Retry": "Reintentar",
+  "Reload": "Recargar",
+  "The local database could not be opened.": "No se pudo abrir la base de datos local.",
+  "Sorry, there's nothing at this address.": "Lo sentimos, no hay nada en esta dirección."
 }

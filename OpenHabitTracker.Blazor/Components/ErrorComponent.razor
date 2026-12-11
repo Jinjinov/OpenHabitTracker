@@ -3,27 +3,28 @@
 
 @inject NavigationManager NavigationManager
 @inject RemoteDataSync RemoteDataSync
+@inject IStringLocalizer Loc
 
 @if (Exception is SignedOutException)
 {
-    <p role="alert">Signed out.</p>
+    <p role="alert">@Loc["Signed out."]</p>
 }
 else if (IsServerError)
 {
-    <p role="alert">Cannot reach the server.</p>
+    <p role="alert">@Loc["Cannot reach the server."]</p>
 }
 else
 {
-    <p role="alert">Something went wrong.</p>
+    <p role="alert">@Loc["Something went wrong."]</p>
 
     <details>
-        <summary>Details</summary>
+        <summary>@Loc["Details"]</summary>
         <pre>@Exception.ToString()</pre>
     </details>
 }
 
-<button class="btn btn-primary me-1" @onclick="OnRetry">Retry</button>
-<button class="btn btn-outline-primary" @onclick="Reload">Reload</button>
+<button class="btn btn-primary me-1" @onclick="OnRetry">@Loc["Retry"]</button>
+<button class="btn btn-outline-primary" @onclick="Reload">@Loc["Reload"]</button>
 
 @code {
     [Parameter]

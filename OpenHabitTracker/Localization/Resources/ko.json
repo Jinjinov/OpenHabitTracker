@@ -390,5 +390,13 @@
   "Last": "마지막",
   "Next scheduled day": "다음 예정일",
   "scheduled": "예정일",
-  "Days of the month": "날짜"
+  "Days of the month": "날짜",
+  "Signed out.": "로그아웃되었습니다.",
+  "Cannot reach the server.": "서버에 연결할 수 없습니다.",
+  "Something went wrong.": "문제가 발생했습니다.",
+  "Details": "세부 정보",
+  "Retry": "다시 시도",
+  "Reload": "새로고침",
+  "The local database could not be opened.": "로컬 데이터베이스를 열 수 없습니다.",
+  "Sorry, there's nothing at this address.": "죄송합니다. 이 주소에는 아무것도 없습니다."
 }

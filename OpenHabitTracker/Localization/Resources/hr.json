@@ -390,5 +390,13 @@
   "Last": "Zadnji",
   "Next scheduled day": "Sljedeći planirani dan",
   "scheduled": "planiran",
-  "Days of the month": "Dani u mjesecu"
+  "Days of the month": "Dani u mjesecu",
+  "Signed out.": "Odjavljeni ste.",
+  "Cannot reach the server.": "Poslužitelj nije dostupan.",
+  "Something went wrong.": "Nešto je pošlo po zlu.",
+  "Details": "Pojedinosti",
+  "Retry": "Pokušaj ponovno",
+  "Reload": "Ponovno učitaj",
+  "The local database could not be opened.": "Lokalnu bazu podataka nije moguće otvoriti.",
+  "Sorry, there's nothing at this address.": "Nažalost, na ovoj adresi nema ničega."
 }

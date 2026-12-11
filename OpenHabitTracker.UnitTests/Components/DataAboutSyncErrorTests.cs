@@ -427,6 +427,38 @@ public class DataAboutSyncErrorTests
     }
 
     [Test]
+    public async Task Error_EveryText_ComesFromTheLanguageFile()
+    {
+        _app.Translate("Signed out.", "Cannot reach the server.", "Something went wrong.", "Details", "Retry", "Reload");
+        await _app.Start();
+
+        IRenderedComponent<ErrorComponent> generic = _app.Ctx.Render<ErrorComponent>(parameters => parameters.Add(p => p.Exception, new InvalidOperationException("boom")));
+        IRenderedComponent<ErrorComponent> server = _app.Ctx.Render<ErrorComponent>(parameters => parameters.Add(p => p.Exception, new HttpRequestException("no route")));
+        IRenderedComponent<ErrorComponent> signedOut = _app.Ctx.Render<ErrorComponent>(parameters => parameters.Add(p => p.Exception, new SignedOutException()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(generic.Find("p[role='alert']").TextContent, Is.EqualTo("translated Something went wrong."));
+            Assert.That(generic.Find("details summary").TextContent, Is.EqualTo("translated Details"));
+            Assert.That(generic.FindAll("button").Select(x => x.TextContent), Is.EqualTo(new[] { "translated Retry", "translated Reload" }));
+            Assert.That(server.Find("p[role='alert']").TextContent, Is.EqualTo("translated Cannot reach the server."));
+            Assert.That(signedOut.Find("p[role='alert']").TextContent, Is.EqualTo("translated Signed out."));
+        });
+    }
+
+    [Test]
+    public void Routes_AnAddressWithNoPage_SaysSoInTheTextOfTheLanguageFile()
+    {
+        _app.Ctx.Services.AddSingleton<IAssemblyProvider>(new AssemblyProvider());
+        _app.Translate("Sorry, there's nothing at this address.");
+        _app.Get<NavigationManager>().NavigateTo("/no-such-page");
+
+        IRenderedComponent<OpenHabitTracker.Blazor.Routes> cut = _app.Ctx.Render<OpenHabitTracker.Blazor.Routes>();
+
+        Assert.That(cut.Find("p[role='alert']").TextContent, Is.EqualTo("translated Sorry, there's nothing at this address."));
+    }
+
+    [Test]
     public async Task Error_RetryAndReload_RetryOrReloadThePage()
     {
         await _app.Start();

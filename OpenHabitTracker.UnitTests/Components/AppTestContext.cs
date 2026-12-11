@@ -80,10 +80,18 @@ internal sealed class AppTestContext : IDisposable
         Ctx.Services.AddSingleton(CultureTarget);
 
         // The key is the text, so a test can find what it renders without a language file.
-        IStringLocalizer loc = Substitute.For<IStringLocalizer>();
-        loc[Arg.Any<string>()].Returns(callInfo => new LocalizedString(callInfo.RequiredArg<string>(), callInfo.RequiredArg<string>()));
-        loc[Arg.Any<string>(), Arg.Any<object[]>()].Returns(callInfo => new LocalizedString(callInfo.ArgAt<string>(0), string.Format(callInfo.ArgAt<string>(0), callInfo.ArgAt<object[]>(1))));
-        Ctx.Services.AddSingleton(loc);
+        Loc[Arg.Any<string>()].Returns(callInfo => new LocalizedString(callInfo.RequiredArg<string>(), callInfo.RequiredArg<string>()));
+        Loc[Arg.Any<string>(), Arg.Any<object[]>()].Returns(callInfo => new LocalizedString(callInfo.ArgAt<string>(0), string.Format(callInfo.ArgAt<string>(0), callInfo.ArgAt<object[]>(1))));
+        Ctx.Services.AddSingleton(Loc);
+    }
+
+    public IStringLocalizer Loc { get; } = Substitute.For<IStringLocalizer>();
+
+    // Gives each key a text of its own, so a test sees whether a component reads the key or carries the English text itself.
+    public void Translate(params string[] keys)
+    {
+        foreach (string key in keys)
+            Loc[key].Returns(new LocalizedString(key, $"translated {key}"));
     }
 
     // Called before Start: the calls the intercept takes over never reach the store.

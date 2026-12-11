@@ -390,5 +390,13 @@
   "Last": "最后一个",
   "Next scheduled day": "下一个计划日",
   "scheduled": "计划日",
-  "Days of the month": "日期"
+  "Days of the month": "日期",
+  "Signed out.": "已退出登录。",
+  "Cannot reach the server.": "无法连接到服务器。",
+  "Something went wrong.": "出错了。",
+  "Details": "详细信息",
+  "Retry": "重试",
+  "Reload": "重新加载",
+  "The local database could not be opened.": "无法打开本地数据库。",
+  "Sorry, there's nothing at this address.": "抱歉,此地址没有任何内容。"
 }

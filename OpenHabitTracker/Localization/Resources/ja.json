@@ -390,5 +390,13 @@
   "Last": "最終",
   "Next scheduled day": "次の予定日",
   "scheduled": "予定日",
-  "Days of the month": "日付"
+  "Days of the month": "日付",
+  "Signed out.": "ログアウトされました。",
+  "Cannot reach the server.": "サーバーに接続できません。",
+  "Something went wrong.": "問題が発生しました。",
+  "Details": "詳細",
+  "Retry": "再試行",
+  "Reload": "再読み込み",
+  "The local database could not be opened.": "ローカルデータベースを開けませんでした。",
+  "Sorry, there's nothing at this address.": "申し訳ありませんが、このアドレスには何もありません。"
 }

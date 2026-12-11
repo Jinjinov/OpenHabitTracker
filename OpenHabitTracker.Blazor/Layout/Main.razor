@@ -77,10 +77,10 @@
 
     @if (_startupError is not null)
     {
-        <p role="alert">The local database could not be opened.</p>
+        <p role="alert">@Loc["The local database could not be opened."]</p>
 
         <details>
-            <summary>Details</summary>
+            <summary>@Loc["Details"]</summary>
             <pre>@_startupError.ToString()</pre>
         </details>
     }

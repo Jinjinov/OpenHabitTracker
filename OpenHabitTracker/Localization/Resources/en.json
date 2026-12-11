@@ -390,5 +390,13 @@
   "Last": "Last",
   "Next scheduled day": "Next scheduled day",
   "scheduled": "scheduled",
-  "Days of the month": "Days of the month"
+  "Days of the month": "Days of the month",
+  "Signed out.": "Signed out.",
+  "Cannot reach the server.": "Cannot reach the server.",
+  "Something went wrong.": "Something went wrong.",
+  "Details": "Details",
+  "Retry": "Retry",
+  "Reload": "Reload",
+  "The local database could not be opened.": "The local database could not be opened.",
+  "Sorry, there's nothing at this address.": "Sorry, there's nothing at this address."
 }

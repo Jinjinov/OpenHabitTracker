@@ -390,5 +390,13 @@
   "Last": "Viimeinen",
   "Next scheduled day": "Seuraava suunniteltu päivä",
   "scheduled": "suunniteltu",
-  "Days of the month": "Kuukauden päivät"
+  "Days of the month": "Kuukauden päivät",
+  "Signed out.": "Kirjauduttu ulos.",
+  "Cannot reach the server.": "Palvelimeen ei saada yhteyttä.",
+  "Something went wrong.": "Jokin meni vikaan.",
+  "Details": "Tiedot",
+  "Retry": "Yritä uudelleen",
+  "Reload": "Lataa uudelleen",
+  "The local database could not be opened.": "Paikallista tietokantaa ei voitu avata.",
+  "Sorry, there's nothing at this address.": "Tässä osoitteessa ei valitettavasti ole mitään."
 }

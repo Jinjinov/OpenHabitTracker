@@ -390,5 +390,13 @@
   "Last": "Posledný",
   "Next scheduled day": "Ďalší naplánovaný deň",
   "scheduled": "naplánovaný",
-  "Days of the month": "Dni v mesiaci"
+  "Days of the month": "Dni v mesiaci",
+  "Signed out.": "Odhlásené.",
+  "Cannot reach the server.": "Nedá sa pripojiť k serveru.",
+  "Something went wrong.": "Niečo sa pokazilo.",
+  "Details": "Podrobnosti",
+  "Retry": "Skúsiť znova",
+  "Reload": "Znova načítať",
+  "The local database could not be opened.": "Lokálnu databázu sa nepodarilo otvoriť.",
+  "Sorry, there's nothing at this address.": "Na tejto adrese nič nie je."
 }
