@@ -1,12 +1,12 @@
 # 1.2.8 - Dec, 2026
 
 - Added scrolling to the top on a status bar tap in the iOS app
-- Added the metric and target quantity of habits to the TSV export
-- Improved the calendar colors of weekly, monthly and yearly habits, which now count the calendar week, month or year
+- Added habit metric and target quantity to the TSV export
+- Improved calendar colors of weekly, monthly and yearly habits
 - Improved error messages, now in every language
-- Fixed tasks without a planned date sorting before the dated ones
-- Fixed the TSV export and import of text with tabs or quotes, and of notes with the same title
-- Fixed trashed notes, tasks and habits in the TSV and Markdown exports
+- Fixed tasks without a planned date sorting first
+- Fixed TSV import of tabs, quotes and notes with the same title
+- Fixed trashed items in the TSV and Markdown exports
 - Fixed a short beep at the first tap after opening the app
 
 # 1.2.7 - Dec 12, 2026
