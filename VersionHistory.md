@@ -1,3 +1,7 @@
+# 1.2.8 - Dec, 2026
+
+- Fixed a short beep at the first tap after opening the app
+
 # 1.2.7 - Dec 12, 2026
 
 - Added habits on chosen weekdays, days of the month and months of the year

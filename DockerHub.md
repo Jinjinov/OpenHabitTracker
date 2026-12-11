@@ -132,19 +132,19 @@ The account from `.env` is the administrator, and its password is the one in `.e
 ### Add a person
 
 1. Log in at http://localhost:5050/login with the account from `.env`
-2. Click the person icon in the top bar, then **Accounts**
-3. Enter a username, an email and an initial password, then click **Create account**
+2. Open the menu and click **Account**
+3. Under **Create account**, enter a username, an email and an initial password, then click **Create account**
 
 ### Change a password
 
-Every account (except the administrator's) changes its password in a browser, on any device, at http://localhost:5050/account, which the person icon opens.
+Every account (except the administrator's) changes its own password on the **Account** page in a browser, or on the **Sync** page of a native app after logging in.
 
 The administrator changes `APPSETTINGS_PASSWORD` in `.env` and runs `docker-compose up -d`.
 
 ### Reset a forgotten password
 
 1. Log in at http://localhost:5050/login with the account from `.env`
-2. Click the person icon in the top bar, then **Accounts**
+2. Open the menu and click **Account**
 3. Under **Reset password**, choose the account, enter a new password, then click **Reset password**
 
 Five wrong passwords lock an account for five minutes, and a reset unlocks it.
@@ -192,9 +192,8 @@ Choose the platform where you want to host the OpenHabitTracker server:
 ### Enable sync in OpenHabitTracker
 
 1. Open OpenHabitTracker on your device
-2. Open the menu and click **Data**
-3. Scroll down to **Online sync**
-4. Enter the **Address**: `http://` + the IP from your scenario above + `:5050` or whichever port you chose (omit the port entirely if you chose `80`)
-5. Enter your **Username** and **Password**
-6. Check **Remember me** to stay logged in across app restarts
-7. Click **Log in**
+2. Open the menu and click **Sync**
+3. Enter the **Address**: `http://` + the IP from your scenario above + `:5050` or whichever port you chose (omit the port entirely if you chose `80`)
+4. Enter your **Username** and **Password**
+5. Check **Remember me** to stay logged in across app restarts
+6. Click **Log in**

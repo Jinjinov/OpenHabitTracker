@@ -1,5 +1,5 @@
 <Container version="2">
-  <Name>openhabittracker</Name>
+  <Name>OpenHabitTracker</Name>
   <Repository>jinjinov/openhabittracker:latest</Repository>
   <Registry>https://hub.docker.com/r/jinjinov/openhabittracker</Registry>
   <Network>bridge</Network>
@@ -11,7 +11,11 @@
   <!-- The port in the WebUI entry always refers to the container port -->
   <WebUI>http://[IP]:[PORT:8080]</WebUI>
 
-  <Overview>Take notes, plan tasks and track habits - free, ad-free, open source, no account, all data on your server. This container is the self-hosted sync server: native apps for Windows, Linux, Android, iOS and macOS log into it and sync. Multiple users; log in at /login with the administrator credentials you set below. Includes a REST API with OpenAPI UI at /scalar/v1. Habits show how overdue you are instead of guilt-driven streaks.</Overview>
+  <Overview>Take notes, plan tasks and track habits - free, ad-free, open source, no account, all data on your server.
+
+Open the WebUI to use the app in your browser. The native apps for Windows, Linux, Android, iOS and macOS sync with this server: on their Sync page, enter http://[your server IP]:[port] and log in. The account you set below is the administrator, and adds accounts for the rest of the household on the Account page. Includes a REST API with OpenAPI UI at /scalar/v1.
+
+Habits show how overdue you are instead of guilt-driven streaks.</Overview>
 
   <Support>https://github.com/Jinjinov/OpenHabitTracker/issues</Support>
   <Project>https://openhabittracker.net</Project>
@@ -20,16 +24,13 @@
   <ReadMe>https://raw.githubusercontent.com/Jinjinov/OpenHabitTracker/main/README.md</ReadMe>
 
   <Category>Productivity:</Category>
-  <ExtraSearchTerms>habit tracker todo task notes markdown journal selfhosted sync</ExtraSearchTerms>
+  <ExtraSearchTerms>habit tracker todo task notes markdown selfhosted sync</ExtraSearchTerms>
   <License>GPLv3</License>
-  <Date>2026-07-06</Date>
-  <MinVer>6.1</MinVer>
 
   <Screenshot>https://raw.githubusercontent.com/Jinjinov/OpenHabitTracker/main/OpenHabitTracker.Web/images/desktop-habits.png</Screenshot>
   <Screenshot>https://raw.githubusercontent.com/Jinjinov/OpenHabitTracker/main/OpenHabitTracker.Web/images/desktop-tasks.png</Screenshot>
   <Screenshot>https://raw.githubusercontent.com/Jinjinov/OpenHabitTracker/main/OpenHabitTracker.Web/images/desktop-notes.png</Screenshot>
-
-  <Requires>A password and a JWT secret must be set before the first start.</Requires>
+  <Screenshot>https://raw.githubusercontent.com/Jinjinov/OpenHabitTracker/main/OpenHabitTracker.Web/images/desktop-sync.png</Screenshot>
 
   <Config Name="WebUI Port" Target="8080" Default="5050" Mode="tcp" Description="Host port for the web interface." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="Appdata" Target="/app/.OpenHabitTracker" Default="/mnt/user/appdata/openhabittracker" Mode="rw" Description="SQLite data: notes, tasks, habits, settings." Type="Path" Display="always" Required="true" Mask="false"/>
@@ -37,5 +38,4 @@
   <Config Name="Email" Target="AppSettings__Email" Default="admin@example.com" Description="Login email for the administrator." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Password" Target="AppSettings__Password" Default="" Description="Login password for the administrator." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="JWT Secret" Target="AppSettings__JwtSecret" Default="" Description="Secret used to sign login tokens. Generate one in the Unraid terminal with: openssl rand -base64 32" Type="Variable" Display="always" Required="true" Mask="true"/>
-  <Config Name="Timezone" Target="TZ" Default="Etc/UTC" Description="tz database name, e.g. Europe/Berlin - sets the day boundary for habit tracking." Type="Variable" Display="always" Required="false" Mask="false"/>
 </Container>
