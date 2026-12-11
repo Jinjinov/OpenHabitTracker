@@ -1,5 +1,6 @@
 # 1.2.8 - Dec, 2026
 
+- Added scrolling to the top on a status bar tap in the iOS app
 - Fixed a short beep at the first tap after opening the app
 
 # 1.2.7 - Dec 12, 2026

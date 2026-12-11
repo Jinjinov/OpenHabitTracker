@@ -22,7 +22,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
 
     private static readonly Uri AppiumServer = new("http://127.0.0.1:4723");
 
-    private static readonly string DeviceName = Environment.GetEnvironmentVariable("OHT_IOS_DEVICE") ?? "iPhone 17";
+    protected virtual string DeviceName => Environment.GetEnvironmentVariable("OHT_IOS_DEVICE") ?? "iPhone 17";
 
     // A first launch runs every migration before the page renders.
     protected static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
