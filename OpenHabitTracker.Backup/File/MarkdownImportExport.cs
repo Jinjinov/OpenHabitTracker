@@ -20,7 +20,7 @@ public class MarkdownImportExport(ClientState clientState)
             stringBuilder.AppendLine($"# {category.Title}");
             stringBuilder.AppendLine();
 
-            foreach (NoteModel note in category.Notes)
+            foreach (NoteModel note in category.Notes.Where(x => !x.IsDeleted))
             {
                 stringBuilder.AppendLine($"## {note.Title}");
                 stringBuilder.AppendLine();
@@ -29,7 +29,7 @@ public class MarkdownImportExport(ClientState clientState)
                 stringBuilder.AppendLine();
             }
 
-            foreach (TaskModel task in category.Tasks)
+            foreach (TaskModel task in category.Tasks.Where(x => !x.IsDeleted))
             {
                 stringBuilder.AppendLine($"## {task.Title}");
                 stringBuilder.AppendLine();
@@ -46,7 +46,7 @@ public class MarkdownImportExport(ClientState clientState)
                 }
             }
 
-            foreach (HabitModel habit in category.Habits)
+            foreach (HabitModel habit in category.Habits.Where(x => !x.IsDeleted))
             {
                 stringBuilder.AppendLine($"## {habit.Title}");
                 stringBuilder.AppendLine();

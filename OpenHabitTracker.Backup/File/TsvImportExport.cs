@@ -11,11 +11,10 @@ public class TsvImportExport(ClientState clientState)
 {
     private readonly ClientState _clientState = clientState;
 
+    // A field that holds a tab, a quote or a line break is written in quotes, so it cannot shift the columns.
     private readonly CsvConfiguration _csvConfiguration = new(CultureInfo.InvariantCulture)
     {
-        Delimiter = "\t",
-        Quote = (char)1,
-        Mode = CsvMode.NoEscape
+        Delimiter = "\t"
     };
 
     public async Task<string> GetDataExportFileString()
@@ -28,7 +27,7 @@ public class TsvImportExport(ClientState clientState)
         {
             if (category.Notes.Count > 0)
             {
-                foreach (NoteModel note in category.Notes)
+                foreach (NoteModel note in category.Notes.Where(x => !x.IsDeleted))
                 {
                     foreach (string line in note.Content.Replace("\r", "").Split('\n'))
                     {
@@ -38,14 +37,15 @@ public class TsvImportExport(ClientState clientState)
                             Category = category.Title,
                             Title = note.Title,
                             Content = line,
-                            Priority = note.Priority
+                            Priority = note.Priority,
+                            Id = note.Id
                         });
                     }
                 }
             }
             if (category.Tasks.Count > 0)
             {
-                foreach (TaskModel task in category.Tasks)
+                foreach (TaskModel task in category.Tasks.Where(x => !x.IsDeleted))
                 {
                     if (task.Items?.Count > 0)
                     {
@@ -59,7 +59,8 @@ public class TsvImportExport(ClientState clientState)
                                 Content = item.Title,
                                 Priority = task.Priority,
                                 PlannedAt = task.PlannedAt,
-                                Duration = task.Duration
+                                Duration = task.Duration,
+                                Id = task.Id
                             });
                         }
                     }
@@ -72,14 +73,15 @@ public class TsvImportExport(ClientState clientState)
                             Title = task.Title,
                             Priority = task.Priority,
                             PlannedAt = task.PlannedAt,
-                            Duration = task.Duration
+                            Duration = task.Duration,
+                            Id = task.Id
                         });
                     }
                 }
             }
             if (category.Habits.Count > 0)
             {
-                foreach (HabitModel habit in category.Habits)
+                foreach (HabitModel habit in category.Habits.Where(x => !x.IsDeleted))
                 {
                     if (habit.Items?.Count > 0)
                     {
@@ -95,7 +97,10 @@ public class TsvImportExport(ClientState clientState)
                                 RepeatCount = habit.RepeatCount,
                                 RepeatInterval = habit.RepeatInterval,
                                 RepeatPeriod = habit.RepeatPeriod,
-                                Duration = habit.Duration
+                                Duration = habit.Duration,
+                                DisplayMetric = habit.DisplayMetric,
+                                TargetQuantity = habit.TargetQuantity,
+                                Id = habit.Id
                             });
                         }
                     }
@@ -110,7 +115,10 @@ public class TsvImportExport(ClientState clientState)
                             RepeatCount = habit.RepeatCount,
                             RepeatInterval = habit.RepeatInterval,
                             RepeatPeriod = habit.RepeatPeriod,
-                            Duration = habit.Duration
+                            Duration = habit.Duration,
+                            DisplayMetric = habit.DisplayMetric,
+                            TargetQuantity = habit.TargetQuantity,
+                            Id = habit.Id
                         });
                     }
                 }
@@ -130,6 +138,9 @@ public class TsvImportExport(ClientState clientState)
     public async Task<List<CategoryModel>> ReadDataFile(Stream stream)
     {
         List<CategoryModel> categories = [];
+
+        // The rows of one note, task or habit share its Id.
+        Dictionary<(string Category, ContentType ContentType, long Id), ContentModel> modelsById = [];
 
         using StreamReader reader = new(stream);
 
@@ -152,11 +163,15 @@ public class TsvImportExport(ClientState clientState)
                 categories.Add(category);
             }
 
+            (string, ContentType, long) key = (record.Category, record.ContentType, record.Id);
+
+            ContentModel? existing = modelsById.GetValueOrDefault(key);
+
             ItemsModel? items = null;
 
             if (record.ContentType == ContentType.Note)
             {
-                if (category.Notes.FirstOrDefault(x => x.Title == record.Title) is not NoteModel note)
+                if (existing is not NoteModel note)
                 {
                     note = new()
                     {
@@ -169,17 +184,18 @@ public class TsvImportExport(ClientState clientState)
                     };
 
                     category.Notes.Add(note);
+                    modelsById[key] = note;
                 }
                 else
                 {
-                    note.Content += Environment.NewLine + record.Content;
+                    note.Content += "\n" + record.Content;
                 }
 
                 continue;
             }
             else if (record.ContentType == ContentType.Task)
             {
-                if (category.Tasks.FirstOrDefault(x => x.Title == record.Title) is not TaskModel task)
+                if (existing is not TaskModel task)
                 {
                     task = new()
                     {
@@ -193,28 +209,32 @@ public class TsvImportExport(ClientState clientState)
                     };
 
                     category.Tasks.Add(task);
+                    modelsById[key] = task;
                 }
 
                 items = task;
             }
             else if (record.ContentType == ContentType.Habit)
             {
-                if (category.Habits.FirstOrDefault(x => x.Title == record.Title) is not HabitModel habit)
+                if (existing is not HabitModel habit)
                 {
                     habit = new()
                     {
                         Title = record.Title,
                         Priority = record.Priority,
-                        RepeatCount = record.RepeatCount ?? 0,
-                        RepeatInterval = record.RepeatInterval ?? 0,
+                        RepeatCount = record.RepeatCount ?? 1,
+                        RepeatInterval = record.RepeatInterval ?? 1,
                         RepeatPeriod = record.RepeatPeriod ?? 0,
                         Duration = record.Duration,
+                        DisplayMetric = record.DisplayMetric ?? DisplayMetric.Repetitions,
+                        TargetQuantity = record.TargetQuantity ?? 1,
 
                         CreatedAt = now,
                         UpdatedAt = now
                     };
 
                     category.Habits.Add(habit);
+                    modelsById[key] = habit;
                 }
 
                 items = habit;
@@ -245,5 +265,8 @@ public class TsvImportExport(ClientState clientState)
         public int? RepeatCount { get; set; }
         public int? RepeatInterval { get; set; }
         public Period? RepeatPeriod { get; set; }
+        public DisplayMetric? DisplayMetric { get; set; }
+        public double? TargetQuantity { get; set; }
+        public long Id { get; set; }
     }
 }

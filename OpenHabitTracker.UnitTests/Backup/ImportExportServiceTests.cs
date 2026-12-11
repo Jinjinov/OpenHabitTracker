@@ -61,7 +61,7 @@ public class ImportExportServiceTests
     [Test]
     public async Task Read_TsvBackupWithWrongTypes_IsUnreadable()
     {
-        Assert.That(await Read("backup.tsv", Text("ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\nNotAType\tWork\tIdeas\t\tNone\t\t\t\t\t\n")), Is.EqualTo(ImportResult.UnreadableContent));
+        Assert.That(await Read("backup.tsv", Text("ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\tDisplayMetric\tTargetQuantity\tId\nNotAType\tWork\tIdeas\t\tNone\t\t\t\t\t\t\t\t1\n")), Is.EqualTo(ImportResult.UnreadableContent));
     }
 
     // Every export is detected as its own format again, which is what lets the file be imported.

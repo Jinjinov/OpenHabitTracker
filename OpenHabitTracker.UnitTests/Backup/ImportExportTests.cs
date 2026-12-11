@@ -249,7 +249,7 @@ public class ImportExportTests
         await _sut.LoadSettings();
         _dataAccess.ClearReceivedCalls();
 
-        await Import("backup.tsv", "ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\nNote\tWork\tIdeas\tWrite more tests\tNone\t\t\t\t\t\n");
+        await Import("backup.tsv", "ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\tDisplayMetric\tTargetQuantity\tId\nNote\tWork\tIdeas\tWrite more tests\tNone\t\t\t\t\t\t\t\t1\n");
 
         await _dataAccess.DidNotReceive().AddSettings(Arg.Any<SettingsEntity>());
         await _dataAccess.DidNotReceive().UpdateSettings(Arg.Any<SettingsEntity>());

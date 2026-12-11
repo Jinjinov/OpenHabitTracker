@@ -63,7 +63,7 @@ public class TasksPageTests
 
         IRenderedComponent<Tasks> cut = _app.Ctx.Render<Tasks>();
 
-        Assert.That(Titles(cut), Is.EqualTo(new[] { "Loose", "Sooner", "Later" }));
+        Assert.That(Titles(cut), Is.EqualTo(new[] { "Sooner", "Later", "Loose" }));
     }
 
     [Test]
@@ -75,8 +75,8 @@ public class TasksPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Titles(cut), Is.EqualTo(new[] { "Loose", "Finished", "Sooner", "Later" }));
-            Assert.That(cut.FindAll("[data-tasks-step-4]").Select(x => x.ClassList.Contains("btn-primary")), Is.EqualTo(new[] { false, true, false, false }));
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Finished", "Sooner", "Later", "Loose" }));
+            Assert.That(cut.FindAll("[data-tasks-step-4]").Select(x => x.ClassList.Contains("btn-primary")), Is.EqualTo(new[] { true, false, false, false }));
         });
     }
 
@@ -88,14 +88,14 @@ public class TasksPageTests
 
         IRenderedComponent<Tasks> cut = _app.Ctx.Render<Tasks>();
 
-        await cut.FindAll("[data-tasks-step-4]")[1].ClickAsync(new MouseEventArgs());
+        await cut.FindAll("[data-tasks-step-4]")[Titles(cut).IndexOf("Sooner")].ClickAsync(new MouseEventArgs());
 
         TaskEntity stored = (await _app.Store.GetTask(soonerId))!;
         IReadOnlyList<ItemEntity> items = await _app.Store.GetItems(soonerId);
 
         Assert.Multiple(() =>
         {
-            Assert.That(Titles(cut), Is.EqualTo(new[] { "Loose", "Later" }));
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Later", "Loose" }));
             Assert.That(stored.CompletedAt, Is.Not.Null);
             Assert.That(items.Single().DoneAt, Is.EqualTo(stored.CompletedAt));
         });
@@ -181,7 +181,7 @@ public class TasksPageTests
         Assert.Multiple(() =>
         {
             Assert.That(cut.Find("#task-component input[aria-label='Task title']").GetAttribute("value"), Is.EqualTo("Sooner"));
-            Assert.That(Titles(cut), Is.EqualTo(new[] { "Loose", "Later" }));
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Later", "Loose" }));
             Assert.That(_app.Get<ITaskService>().SelectedTask!.Id, Is.EqualTo(soonerId));
         });
     }
@@ -209,7 +209,7 @@ public class TasksPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Titles(cut), Is.EqualTo(new[] { "Loose", "Sooner" }));
+            Assert.That(Titles(cut), Is.EqualTo(new[] { "Sooner", "Loose" }));
             Assert.That(cut.Find($"#task-item-{IdOf("Loose")}").InnerHtml, Does.Contain("L<mark>oo</mark>se"));
         });
     }
