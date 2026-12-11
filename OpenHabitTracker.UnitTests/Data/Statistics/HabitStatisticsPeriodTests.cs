@@ -392,7 +392,7 @@ public class HabitStatisticsPeriodTests
         Assert.Multiple(() =>
         {
             foreach (DateTime day in new[] { D(2026, 3, 1), D(2026, 3, 2), D(2026, 3, 3), D(2026, 3, 3, 17) })
-                Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, Period.Day, day)), Is.EqualTo(Values(HabitStatistics.GetDayStatus(habit, day))), $"{day:O}");
+                Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, Period.Day, day, DayOfWeek.Monday)), Is.EqualTo(Values(HabitStatistics.GetDayStatus(habit, day, DayOfWeek.Monday))), $"{day:O}");
         });
     }
 
@@ -414,10 +414,10 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, start).Count, Is.EqualTo(2));
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, start).Label, Is.EqualTo("2x"));
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, HabitStatistics.AddPeriods(start, unit, -1)).Count, Is.EqualTo(1));
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, next).Count, Is.EqualTo(1));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, start, DayOfWeek.Monday).Count, Is.EqualTo(2));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, start, DayOfWeek.Monday).Label, Is.EqualTo("2x"));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, HabitStatistics.AddPeriods(start, unit, -1), DayOfWeek.Monday).Count, Is.EqualTo(1));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, unit, next, DayOfWeek.Monday).Count, Is.EqualTo(1));
         });
     }
 
@@ -428,8 +428,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, D(2028, 2, 1)).Count, Is.EqualTo(1));
-            Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, D(2028, 3, 1)).Count, Is.EqualTo(0));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, D(2028, 2, 1), DayOfWeek.Monday).Count, Is.EqualTo(1));
+            Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, D(2028, 3, 1), DayOfWeek.Monday).Count, Is.EqualTo(0));
         });
     }
 
@@ -445,8 +445,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, unit, D(year, month, day))), Is.EqualTo((Success, "1:00", 1, 1.0, TimeSpan.FromHours(1))));
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, unit, next)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, unit, D(year, month, day), DayOfWeek.Monday)), Is.EqualTo((Success, "1:00", 1, 1.0, TimeSpan.FromHours(1))));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(habit, unit, next, DayOfWeek.Monday)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
         });
     }
 
@@ -465,7 +465,7 @@ public class HabitStatisticsPeriodTests
         DateTime start = StartOf(unit);
 
         DayStatus Status(int entries) =>
-            HabitStatistics.GetPeriodStatus(Habit(unit, count: 2, times: [.. Enumerable.Range(0, entries).Select(x => Done(start.AddDays(x).AddHours(8), quantity: 1.5))]), unit, start);
+            HabitStatistics.GetPeriodStatus(Habit(unit, count: 2, times: [.. Enumerable.Range(0, entries).Select(x => Done(start.AddDays(x).AddHours(8), quantity: 1.5))]), unit, start, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -481,7 +481,7 @@ public class HabitStatisticsPeriodTests
     {
         DateTime start = StartOf(unit);
 
-        Assert.That(HabitStatistics.GetPeriodStatus(Habit(unit, count: 0, times: [Done(start.AddHours(8))]), unit, start).Background, Is.EqualTo(Success));
+        Assert.That(HabitStatistics.GetPeriodStatus(Habit(unit, count: 0, times: [Done(start.AddHours(8))]), unit, start, DayOfWeek.Monday).Background, Is.EqualTo(Success));
     }
 
     // The cell shows what happened, so a timer that runs is an entry, and it has no time yet.
@@ -492,8 +492,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit, times: [Running(start.AddHours(8))]), unit, start)), Is.EqualTo((Success, "", 1, 1.0, TimeSpan.Zero)));
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit, DisplayMetric.Time, duration: new TimeOnly(0, 30), times: [Running(start.AddHours(8))]), unit, start)), Is.EqualTo((Warning, "", 1, 1.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit, times: [Running(start.AddHours(8))]), unit, start, DayOfWeek.Monday)), Is.EqualTo((Success, "", 1, 1.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit, DisplayMetric.Time, duration: new TimeOnly(0, 30), times: [Running(start.AddHours(8))]), unit, start, DayOfWeek.Monday)), Is.EqualTo((Warning, "", 1, 1.0, TimeSpan.Zero)));
         });
     }
 
@@ -504,8 +504,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 3, interval: 2, times: [Done(start.AddHours(8))]), Period.Week, start).Background, Is.EqualTo(Warning));
-            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 3, interval: 2, times: [Done(start.AddHours(8)), Done(start.AddDays(2))]), Period.Week, start).Background, Is.EqualTo(Success));
+            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 3, interval: 2, times: [Done(start.AddHours(8))]), Period.Week, start, DayOfWeek.Monday).Background, Is.EqualTo(Warning));
+            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 3, interval: 2, times: [Done(start.AddHours(8)), Done(start.AddDays(2))]), Period.Week, start, DayOfWeek.Monday).Background, Is.EqualTo(Success));
         });
     }
 
@@ -514,7 +514,7 @@ public class HabitStatisticsPeriodTests
     {
         DateTime start = StartOf(Period.Month);
 
-        Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Month, interval: 3, times: [Done(start.AddDays(4))]), Period.Month, start).Background, Is.EqualTo(Success));
+        Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Month, interval: 3, times: [Done(start.AddDays(4))]), Period.Month, start, DayOfWeek.Monday).Background, Is.EqualTo(Success));
     }
 
     // The TSV import can store an interval of 0.
@@ -525,12 +525,12 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 2, interval: 0, times: [Done(start)]), Period.Week, start).Background, Is.EqualTo(Warning));
-            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 2, interval: 0, times: [Done(start), Done(start.AddDays(1))]), Period.Week, start).Background, Is.EqualTo(Success));
+            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 2, interval: 0, times: [Done(start)]), Period.Week, start, DayOfWeek.Monday).Background, Is.EqualTo(Warning));
+            Assert.That(HabitStatistics.GetPeriodStatus(Habit(Period.Week, count: 2, interval: 0, times: [Done(start), Done(start.AddDays(1))]), Period.Week, start, DayOfWeek.Monday).Background, Is.EqualTo(Success));
         });
     }
 
-    // The window of a day cell reaches a week back, so it finds the completion of the week before.
+    // A day cell counts the same calendar week as the week cell that holds it.
     [Test]
     public void GetPeriodStatus_TwiceAWeekDoneOnceAWeek_IsAWarningInEveryWeek()
     {
@@ -540,8 +540,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(wednesdays.Select(x => HabitStatistics.GetPeriodStatus(habit, Period.Week, x.Date.AddDays(-2)).Background), Is.EqualTo(new[] { Warning, Warning, Warning }));
-            Assert.That(wednesdays.Select(x => HabitStatistics.GetDayStatus(habit, x.Date).Background), Is.EqualTo(new[] { Warning, Success, Success }));
+            Assert.That(wednesdays.Select(x => HabitStatistics.GetPeriodStatus(habit, Period.Week, x.Date.AddDays(-2), DayOfWeek.Monday).Background), Is.EqualTo(new[] { Warning, Warning, Warning }));
+            Assert.That(wednesdays.Select(x => HabitStatistics.GetDayStatus(habit, x.Date, DayOfWeek.Monday).Background), Is.EqualTo(new[] { Warning, Warning, Warning }));
         });
     }
 
@@ -551,7 +551,7 @@ public class HabitStatisticsPeriodTests
         DateTime start = StartOf(Period.Week).AddHours(8);
 
         DayStatus Status(int count, TimeOnly? duration, params TimeSpan[] lengths) =>
-            HabitStatistics.GetPeriodStatus(Habit(Period.Week, DisplayMetric.Time, count: count, duration: duration, times: [.. lengths.Select((x, i) => Done(start.AddDays(i), start.AddDays(i) + x))]), Period.Week, StartOf(Period.Week));
+            HabitStatistics.GetPeriodStatus(Habit(Period.Week, DisplayMetric.Time, count: count, duration: duration, times: [.. lengths.Select((x, i) => Done(start.AddDays(i), start.AddDays(i) + x))]), Period.Week, StartOf(Period.Week), DayOfWeek.Monday);
 
         TimeOnly hour = new(1, 0);
 
@@ -573,7 +573,7 @@ public class HabitStatisticsPeriodTests
 
         HabitModel habit = Habit(Period.Month, DisplayMetric.Time, times: [.. Enumerable.Range(0, 5).Select(x => Done(start.AddDays(x), start.AddDays(x).AddHours(20)))]);
 
-        Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, start).Label, Is.EqualTo("100:00"));
+        Assert.That(HabitStatistics.GetPeriodStatus(habit, Period.Month, start, DayOfWeek.Monday).Label, Is.EqualTo("100:00"));
     }
 
     [Test]
@@ -582,7 +582,7 @@ public class HabitStatisticsPeriodTests
         DateTime start = StartOf(Period.Month);
 
         DayStatus Status(int count, int interval, double target, params double[] quantities) =>
-            HabitStatistics.GetPeriodStatus(Habit(Period.Month, DisplayMetric.Quantity, count: count, interval: interval, targetQuantity: target, times: [.. quantities.Select((x, i) => Done(start.AddDays(i), quantity: x))]), Period.Month, start);
+            HabitStatistics.GetPeriodStatus(Habit(Period.Month, DisplayMetric.Quantity, count: count, interval: interval, targetQuantity: target, times: [.. quantities.Select((x, i) => Done(start.AddDays(i), quantity: x))]), Period.Month, start, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -602,7 +602,7 @@ public class HabitStatisticsPeriodTests
         DateTime start = StartOf(Period.Week);
 
         DayStatus Status(double quantity) =>
-            HabitStatistics.GetPeriodStatus(Habit(Period.Week, DisplayMetric.Quantity, interval: 2, targetQuantity: 10, times: [Done(start.AddHours(8), quantity: quantity)]), Period.Week, start);
+            HabitStatistics.GetPeriodStatus(Habit(Period.Week, DisplayMetric.Quantity, interval: 2, targetQuantity: 10, times: [Done(start.AddHours(8), quantity: quantity)]), Period.Week, start, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -618,7 +618,7 @@ public class HabitStatisticsPeriodTests
         DateTime start = StartOf(Period.Week);
 
         DayStatus Status(int entries) =>
-            HabitStatistics.GetPeriodStatus(Habit(Period.Week, weekdays: monWedFri, times: [.. Enumerable.Range(0, entries).Select(x => Done(start.AddDays(x).AddHours(8)))]), Period.Week, start);
+            HabitStatistics.GetPeriodStatus(Habit(Period.Week, weekdays: monWedFri, times: [.. Enumerable.Range(0, entries).Select(x => Done(start.AddDays(x).AddHours(8)))]), Period.Week, start, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -638,9 +638,9 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(on.AddHours(8))), Period.Week, on).Background, Is.EqualTo(Warning));
-            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(on.AddHours(8)), Done(on.AddDays(3))), Period.Week, on).Background, Is.EqualTo(Success));
-            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(off.AddHours(8))), Period.Week, off).Background, Is.EqualTo(Success));
+            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(on.AddHours(8))), Period.Week, on, DayOfWeek.Monday).Background, Is.EqualTo(Warning));
+            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(on.AddHours(8)), Done(on.AddDays(3))), Period.Week, on, DayOfWeek.Monday).Background, Is.EqualTo(Success));
+            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(off.AddHours(8))), Period.Week, off, DayOfWeek.Monday).Background, Is.EqualTo(Success));
         });
     }
 
@@ -653,8 +653,8 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(start.AddHours(8))), Period.Month, start).Background, Is.EqualTo(Warning));
-            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(start.AddHours(8)), Done(start.AddDays(20))), Period.Month, start).Background, Is.EqualTo(Success));
+            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(start.AddHours(8))), Period.Month, start, DayOfWeek.Monday).Background, Is.EqualTo(Warning));
+            Assert.That(HabitStatistics.GetPeriodStatus(Scheduled(Done(start.AddHours(8)), Done(start.AddDays(20))), Period.Month, start, DayOfWeek.Monday).Background, Is.EqualTo(Success));
         });
     }
 
@@ -670,9 +670,9 @@ public class HabitStatisticsPeriodTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit), unit, start)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(neighbors, unit, start)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
-            Assert.That(Values(HabitStatistics.GetPeriodStatus(notLoaded, unit, start)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(Habit(unit), unit, start, DayOfWeek.Monday)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(neighbors, unit, start, DayOfWeek.Monday)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
+            Assert.That(Values(HabitStatistics.GetPeriodStatus(notLoaded, unit, start, DayOfWeek.Monday)), Is.EqualTo((Empty, "", 0, 0.0, TimeSpan.Zero)));
         });
     }
 }

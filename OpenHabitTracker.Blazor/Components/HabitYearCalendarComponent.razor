@@ -47,7 +47,7 @@
                             {
                                 int cellIndex = weekday * _weeks.Count + column;
                                 DateTime date = _weeks[column].AddDays(weekday);
-                                DayStatus status = HabitStatistics.GetDayStatus(Habit, date);
+                                DayStatus status = HabitStatistics.GetDayStatus(Habit, date, ClientState.Settings.FirstDayOfWeek);
 
                                 <div role="gridcell"
                                      tabindex="@(cellIndex == _activeIndex ? 0 : -1)"

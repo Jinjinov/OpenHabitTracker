@@ -264,7 +264,7 @@ public class TemplateServiceTests
         HabitModel habit = clientState.Habits!.Values.Single();
         await _app.Get<IHabitService>().MarkAsDone(habit);
 
-        DayStatus today = HabitStatistics.GetDayStatus(habit, DateTime.Today);
+        DayStatus today = HabitStatistics.GetDayStatus(habit, DateTime.Today, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -286,11 +286,11 @@ public class TemplateServiceTests
         await _app.Get<IHabitService>().AddTimeDone(habit, noon);
 
         TimeModel completion = habit.TimesDone!.Single();
-        DayStatus full = HabitStatistics.GetDayStatus(habit, noon);
+        DayStatus full = HabitStatistics.GetDayStatus(habit, noon, DayOfWeek.Monday);
 
         completion.StartedAt = noon.AddMinutes(-9);
         habit.RefreshTimesDoneByDay();
-        DayStatus shorter = HabitStatistics.GetDayStatus(habit, noon);
+        DayStatus shorter = HabitStatistics.GetDayStatus(habit, noon, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -311,14 +311,14 @@ public class TemplateServiceTests
         DateTime morning = DateTime.Today.AddDays(-1).AddHours(8);
 
         await habitService.AddTimeDone(habit, morning, 1);
-        DayStatus afterOne = HabitStatistics.GetDayStatus(habit, morning);
+        DayStatus afterOne = HabitStatistics.GetDayStatus(habit, morning, DayOfWeek.Monday);
         int? streakAfterOne = habit.CurrentStreak?.Count;
 
         await habitService.AddTimeDone(habit, morning.AddHours(1), 6);
-        DayStatus afterSeven = HabitStatistics.GetDayStatus(habit, morning);
+        DayStatus afterSeven = HabitStatistics.GetDayStatus(habit, morning, DayOfWeek.Monday);
 
         await habitService.AddTimeDone(habit, morning.AddHours(2), 1);
-        DayStatus afterEight = HabitStatistics.GetDayStatus(habit, morning);
+        DayStatus afterEight = HabitStatistics.GetDayStatus(habit, morning, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {

@@ -82,9 +82,8 @@ public static class HabitStatistics
     }
 
     // One day for one habit, as both calendars render it.
-    // The rules are the ones CalendarComponent has always used and are deliberately unchanged:
-    // the count is every entry on the day, a running timer included, because the cell shows what happened.
-    public static DayStatus GetDayStatus(HabitModel habit, DateTime date)
+    // The count is every entry on the day, a running timer included, because the cell shows what happened.
+    public static DayStatus GetDayStatus(HabitModel habit, DateTime date, DayOfWeek firstDayOfWeek)
     {
         List<TimeModel>? times = null;
         habit.TimesDoneByDay?.TryGetValue(date.Date, out times);
@@ -93,25 +92,24 @@ public static class HabitStatistics
             return EmptyStatus();
 
         // A habit with named days asks for one completion on its day, like a daily habit done once a day.
+        // A weekly, monthly or yearly habit reaches its count in the calendar week, month or year that holds the day, as its streaks count it.
+        // One that repeats every 2 or more periods has no such blocks, so it counts a window of its interval on each side of the day.
         bool reached = habit.RepeatPeriod == Period.Day ? times.Count >= habit.RepeatCount
-            : habit.HasSchedule || habit.RepeatCountReached(date);
+            : habit.HasSchedule || (habit.RepeatInterval > 1 ? habit.RepeatCountReached(date) : CountInPeriod(habit, date, firstDayOfWeek) >= habit.RepeatCount);
 
         return GetStatus(habit, times, 1, reached);
     }
 
-    // One week, month or year for one habit, as a calendar drawn in the habit's repeat period renders it,
-    // and one day for Day. The unit is the habit's own period, because a period asks for what the habit
-    // asks of one period: as many completions as it has scheduled days, or the count over the interval.
-    // It never asks for less than one, so a habit done once every 2 weeks asks for one in each week.
-    // The entries are those the day cells of the same days count, a running timer included.
-    public static DayStatus GetPeriodStatus(HabitModel habit, Period unit, DateTime periodStart)
+    private static int CountInPeriod(HabitModel habit, DateTime date, DayOfWeek firstDayOfWeek)
     {
-        if (unit == Period.Day)
-            return GetDayStatus(habit, periodStart);
+        DateTime start = GetBucketStart(date, GetStatisticsPeriod(habit.RepeatPeriod), firstDayOfWeek);
 
-        DateTime start = periodStart.Date;
-        DateTime end = AddPeriods(start, unit, 1);
+        return GetEntries(habit, start, AddPeriods(start, habit.RepeatPeriod, 1)).Count;
+    }
 
+    // The entries of every day from start up to end, a running timer included.
+    private static List<TimeModel> GetEntries(HabitModel habit, DateTime start, DateTime end)
+    {
         List<TimeModel> times = [];
 
         if (habit.TimesDoneByDay is not null)
@@ -122,6 +120,24 @@ public static class HabitStatistics
                     times.AddRange(dayTimes);
             }
         }
+
+        return times;
+    }
+
+    // One week, month or year for one habit, as a calendar drawn in the habit's repeat period renders it,
+    // and one day for Day. The unit is the habit's own period, because a period asks for what the habit
+    // asks of one period: as many completions as it has scheduled days, or the count over the interval.
+    // It never asks for less than one, so a habit done once every 2 weeks asks for one in each week.
+    // The entries are those the day cells of the same days count, a running timer included.
+    public static DayStatus GetPeriodStatus(HabitModel habit, Period unit, DateTime periodStart, DayOfWeek firstDayOfWeek)
+    {
+        if (unit == Period.Day)
+            return GetDayStatus(habit, periodStart, firstDayOfWeek);
+
+        DateTime start = periodStart.Date;
+        DateTime end = AddPeriods(start, unit, 1);
+
+        List<TimeModel> times = GetEntries(habit, start, end);
 
         if (times.Count == 0)
             return EmptyStatus();

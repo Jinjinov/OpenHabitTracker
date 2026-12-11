@@ -179,11 +179,11 @@ public class HabitStatisticsScheduleTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 23)).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 23)).Label), Is.EqualTo(("bg-success-subtle", "")));
-            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 24)).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 24)).Label), Is.EqualTo(("bg-success-subtle", "")));
-            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 25)).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 25)).Label), Is.EqualTo(("bg-success-subtle", "2x")));
-            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 26)).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 26)).Label), Is.EqualTo(("bg-success-subtle", "")));
-            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 27)).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 27)).Count), Is.EqualTo(("bg-body-tertiary", 0)));
+            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 23), DayOfWeek.Monday).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 23), DayOfWeek.Monday).Label), Is.EqualTo(("bg-success-subtle", "")));
+            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 24), DayOfWeek.Monday).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 24), DayOfWeek.Monday).Label), Is.EqualTo(("bg-success-subtle", "")));
+            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 25), DayOfWeek.Monday).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 25), DayOfWeek.Monday).Label), Is.EqualTo(("bg-success-subtle", "2x")));
+            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 26), DayOfWeek.Monday).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 26), DayOfWeek.Monday).Label), Is.EqualTo(("bg-success-subtle", "")));
+            Assert.That((HabitStatistics.GetDayStatus(habit, D(2026, 11, 27), DayOfWeek.Monday).Background, HabitStatistics.GetDayStatus(habit, D(2026, 11, 27), DayOfWeek.Monday).Count), Is.EqualTo(("bg-body-tertiary", 0)));
         });
     }
 
@@ -194,7 +194,7 @@ public class HabitStatisticsScheduleTests
         HabitModel habit = Habit(times: Done(D(2026, 11, 23, 8)));
         habit.RepeatCount = 3;
 
-        Assert.That(HabitStatistics.GetDayStatus(habit, D(2026, 11, 23)).Background, Is.EqualTo("bg-success-subtle"));
+        Assert.That(HabitStatistics.GetDayStatus(habit, D(2026, 11, 23), DayOfWeek.Monday).Background, Is.EqualTo("bg-success-subtle"));
     }
 
     // Without named days, a weekly count of 3 needs three entries around the day.
@@ -204,7 +204,7 @@ public class HabitStatisticsScheduleTests
         HabitModel habit = Habit(Weekdays.None, times: Done(D(2026, 11, 23, 8)));
         habit.RepeatCount = 3;
 
-        Assert.That(HabitStatistics.GetDayStatus(habit, D(2026, 11, 23)).Background, Is.EqualTo("bg-warning-subtle"));
+        Assert.That(HabitStatistics.GetDayStatus(habit, D(2026, 11, 23), DayOfWeek.Monday).Background, Is.EqualTo("bg-warning-subtle"));
     }
 
     [Test]
@@ -215,8 +215,8 @@ public class HabitStatisticsScheduleTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetDayStatus(time, D(2026, 11, 23)).Background, Is.EqualTo("bg-warning-subtle"));
-            Assert.That(HabitStatistics.GetDayStatus(quantity, D(2026, 11, 23)).Background, Is.EqualTo("bg-warning-subtle"));
+            Assert.That(HabitStatistics.GetDayStatus(time, D(2026, 11, 23), DayOfWeek.Monday).Background, Is.EqualTo("bg-warning-subtle"));
+            Assert.That(HabitStatistics.GetDayStatus(quantity, D(2026, 11, 23), DayOfWeek.Monday).Background, Is.EqualTo("bg-warning-subtle"));
         });
     }
 }

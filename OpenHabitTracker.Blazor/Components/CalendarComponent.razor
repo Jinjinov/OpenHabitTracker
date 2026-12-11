@@ -76,7 +76,7 @@
                         List<TimeModel>? list = null;
                         Habit.TimesDoneByDay.TryGetValue(dateTime, out list);
 
-                        DayStatus dayStatus = HabitStatistics.GetDayStatus(Habit, dateTime);
+                        DayStatus dayStatus = HabitStatistics.GetDayStatus(Habit, dateTime, ClientState.Settings.FirstDayOfWeek);
 
                         string ariaLabel = $"{dateTime:dddd, MMMM d} \u2014 {Done(dayStatus)}";
 
@@ -103,7 +103,7 @@
                         string text = _unit == Period.Year || HabitStatistics.GetPeriodYear(_unit, dateTime) == shownYear ? "text-secondary-emphasis" : "text-secondary";
                         string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime == currentPeriodStart ? "border-4 border-primary-subtle" : "";
 
-                        DayStatus periodStatus = HabitStatistics.GetPeriodStatus(Habit, _unit, dateTime);
+                        DayStatus periodStatus = HabitStatistics.GetPeriodStatus(Habit, _unit, dateTime, ClientState.Settings.FirstDayOfWeek);
                         string periodLabel = PeriodLabel(dateTime);
 
                         <button class="@($"border {border} {text} d-flex {periodStatus.Background}")"

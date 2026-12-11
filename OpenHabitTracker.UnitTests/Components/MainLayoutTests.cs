@@ -204,7 +204,9 @@ public class MainLayoutTests
         _app.JsInterop.GetDateTimeParts().Returns(parts);
         _app.Notifications.CanNotify.Returns(true);
 
+        // Replace runs on the thread pool, where no render follows it, so the test waits for the call itself.
         List<string?> timePatternsAtReplace = [];
+        TaskCompletionSource replaced = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _app.Notifications.When(notifications => notifications.Replace(Arg.Any<IReadOnlyList<OpenHabitTracker.Services.NotificationRequest>>())).Do(_ =>
         {
             System.Globalization.CultureInfo? applied = _app.CultureTarget.ReceivedCalls()
@@ -212,13 +214,14 @@ public class MainLayoutTests
                 .Select(call => (System.Globalization.CultureInfo)call.GetArguments()[0]!)
                 .LastOrDefault();
             timePatternsAtReplace.Add(applied?.DateTimeFormat.ShortTimePattern);
+            replaced.TrySetResult();
         });
 
         await _app.Start(settings => settings.NotificationLeadMinutes = 15);
 
         IRenderedComponent<Main> cut = RenderMain();
         cut.WaitForElement("#main-content");
-        cut.WaitForAssertion(() => Assert.That(timePatternsAtReplace, Is.Not.Empty));
+        await replaced.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.That(timePatternsAtReplace, Is.EqualTo(new[] { "HH':'mm" }));
     }

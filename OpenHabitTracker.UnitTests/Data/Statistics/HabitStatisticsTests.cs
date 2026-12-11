@@ -193,7 +193,7 @@ public class HabitStatisticsTests
     {
         HabitModel habit = Habit();
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -208,7 +208,7 @@ public class HabitStatisticsTests
     {
         HabitModel habit = Habit(DisplayMetric.Repetitions, repeatCount: 1, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Background, Is.EqualTo("bg-success-subtle"));
     }
@@ -218,7 +218,7 @@ public class HabitStatisticsTests
     {
         HabitModel habit = Habit(DisplayMetric.Repetitions, repeatCount: 2, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Background, Is.EqualTo("bg-warning-subtle"));
     }
@@ -233,7 +233,7 @@ public class HabitStatisticsTests
             Done(new DateTime(2026, 3, 2, 10, 0, 0))
         ]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Label, Is.EqualTo("3x"));
     }
@@ -247,7 +247,7 @@ public class HabitStatisticsTests
             Done(new DateTime(2026, 3, 2, 9, 0, 0), quantity: 6)
         ]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -262,7 +262,7 @@ public class HabitStatisticsTests
     {
         HabitModel habit = Habit(DisplayMetric.Quantity, targetQuantity: 10, times: [Done(new DateTime(2026, 3, 2), quantity: 4)]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Background, Is.EqualTo("bg-warning-subtle"));
     }
@@ -273,7 +273,7 @@ public class HabitStatisticsTests
         HabitModel habit = Habit(DisplayMetric.Time, times:
             [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 8, 5, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -288,7 +288,7 @@ public class HabitStatisticsTests
         HabitModel habit = Habit(DisplayMetric.Time, duration: new TimeOnly(1, 0), times:
             [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 8, 30, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -303,7 +303,7 @@ public class HabitStatisticsTests
         HabitModel habit = Habit(DisplayMetric.Time, times:
             [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 8, 0, 30))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Label, Is.Empty);
     }
@@ -313,7 +313,7 @@ public class HabitStatisticsTests
     {
         HabitModel habit = Habit(DisplayMetric.Repetitions, repeatCount: 1, times: [Running(new DateTime(2026, 3, 2, 8, 0, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.That(status.Count, Is.EqualTo(1));
     }
@@ -741,8 +741,98 @@ public class HabitStatisticsTests
         Assert.That(expected, Is.EqualTo(6).Within(0.0001));
     }
 
+    private const string Success = "bg-success-subtle";
+    private const string Warning = "bg-warning-subtle";
+
+    private static string[] Backgrounds(HabitModel habit, DayOfWeek firstDayOfWeek, params DateTime[] days) =>
+        days.Select(x => HabitStatistics.GetDayStatus(habit, x, firstDayOfWeek).Background).ToArray();
+
+    // 2026-03-01 is a Sunday, 2026-03-02 a Monday and 2026-03-08 the Sunday after it.
     [Test]
-    public void GetDayStatus_WeeklyHabitWithItsCountInTheWindow_IsSuccess()
+    public void GetDayStatus_WeeklyHabit_CountsTheFirstAndTheLastDayOfItsCalendarWeek()
+    {
+        HabitModel sameWeek = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0)), Done(new DateTime(2026, 3, 8, 22, 0, 0))]);
+        HabitModel twoWeeks = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 1, 22, 0, 0)), Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Backgrounds(sameWeek, DayOfWeek.Monday, new DateTime(2026, 3, 2), new DateTime(2026, 3, 8)), Is.EqualTo(new[] { Success, Success }));
+            Assert.That(Backgrounds(twoWeeks, DayOfWeek.Monday, new DateTime(2026, 3, 1), new DateTime(2026, 3, 2)), Is.EqualTo(new[] { Warning, Warning }));
+        });
+    }
+
+    // Sunday 2026-03-01 and Monday 2026-03-02 are one week from a Sunday or a Saturday start, and two from a Monday start.
+    [TestCase(DayOfWeek.Monday, "bg-warning-subtle")]
+    [TestCase(DayOfWeek.Sunday, "bg-success-subtle")]
+    [TestCase(DayOfWeek.Saturday, "bg-success-subtle")]
+    public void GetDayStatus_WeeklyHabit_CountsTheWeekThatTheWeekStartGives(DayOfWeek firstDayOfWeek, string expected)
+    {
+        HabitModel habit = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 1, 8, 0, 0)), Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
+
+        Assert.That(Backgrounds(habit, firstDayOfWeek, new DateTime(2026, 3, 1), new DateTime(2026, 3, 2)), Is.EqualTo(new[] { expected, expected }));
+    }
+
+    [Test]
+    public void GetDayStatus_MonthlyHabit_CountsItsCalendarMonth()
+    {
+        HabitModel acrossMonths = Habit(repeatCount: 2, repeatPeriod: Period.Month, times: [Done(new DateTime(2026, 1, 31, 8, 0, 0)), Done(new DateTime(2026, 2, 1, 8, 0, 0))]);
+        HabitModel february = Habit(repeatCount: 2, repeatPeriod: Period.Month, times: [Done(new DateTime(2026, 2, 1, 8, 0, 0)), Done(new DateTime(2026, 2, 28, 22, 0, 0))]);
+        HabitModel leapFebruary = Habit(repeatCount: 2, repeatPeriod: Period.Month, times: [Done(new DateTime(2028, 2, 1, 8, 0, 0)), Done(new DateTime(2028, 2, 29, 22, 0, 0)), Done(new DateTime(2028, 3, 1, 8, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Backgrounds(acrossMonths, DayOfWeek.Monday, new DateTime(2026, 1, 31), new DateTime(2026, 2, 1)), Is.EqualTo(new[] { Warning, Warning }));
+            Assert.That(Backgrounds(february, DayOfWeek.Monday, new DateTime(2026, 2, 1), new DateTime(2026, 2, 28)), Is.EqualTo(new[] { Success, Success }));
+            Assert.That(Backgrounds(leapFebruary, DayOfWeek.Monday, new DateTime(2028, 2, 1), new DateTime(2028, 2, 29), new DateTime(2028, 3, 1)), Is.EqualTo(new[] { Success, Success, Warning }));
+        });
+    }
+
+    [Test]
+    public void GetDayStatus_YearlyHabit_CountsItsCalendarYear()
+    {
+        HabitModel acrossYears = Habit(repeatCount: 2, repeatPeriod: Period.Year, times: [Done(new DateTime(2026, 12, 31, 8, 0, 0)), Done(new DateTime(2027, 1, 1, 8, 0, 0))]);
+        HabitModel oneYear = Habit(repeatCount: 2, repeatPeriod: Period.Year, times: [Done(new DateTime(2026, 1, 1, 8, 0, 0)), Done(new DateTime(2026, 12, 31, 22, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Backgrounds(acrossYears, DayOfWeek.Monday, new DateTime(2026, 12, 31), new DateTime(2027, 1, 1)), Is.EqualTo(new[] { Warning, Warning }));
+            Assert.That(Backgrounds(oneYear, DayOfWeek.Monday, new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)), Is.EqualTo(new[] { Success, Success }));
+        });
+    }
+
+    // 2026-11-04 and 2026-11-11 are Wednesdays of two calendar weeks, 7 days apart.
+    [Test]
+    public void GetDayStatus_HabitThatRepeatsEveryTwoWeeks_CountsAWindowOfItsIntervalOnEachSide()
+    {
+        HabitModel habit = Habit(repeatCount: 2, repeatInterval: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 11, 4, 8, 0, 0)), Done(new DateTime(2026, 11, 11, 8, 0, 0))]);
+
+        Assert.That(Backgrounds(habit, DayOfWeek.Monday, new DateTime(2026, 11, 4), new DateTime(2026, 11, 11)), Is.EqualTo(new[] { Success, Success }));
+    }
+
+    // The TSV import can store an interval of 0.
+    [Test]
+    public void GetDayStatus_WeeklyHabitWithAnIntervalOfZero_CountsItsCalendarWeek()
+    {
+        HabitModel once = Habit(repeatCount: 2, repeatInterval: 0, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
+        HabitModel twice = Habit(repeatCount: 2, repeatInterval: 0, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0)), Done(new DateTime(2026, 3, 8, 8, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Backgrounds(once, DayOfWeek.Monday, new DateTime(2026, 3, 2)), Is.EqualTo(new[] { Warning }));
+            Assert.That(Backgrounds(twice, DayOfWeek.Monday, new DateTime(2026, 3, 2)), Is.EqualTo(new[] { Success }));
+        });
+    }
+
+    [Test]
+    public void GetDayStatus_WeeklyHabit_CountsARunningTimerInItsWeek()
+    {
+        HabitModel habit = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0)), Running(new DateTime(2026, 3, 3, 8, 0, 0))]);
+
+        Assert.That(Backgrounds(habit, DayOfWeek.Monday, new DateTime(2026, 3, 2), new DateTime(2026, 3, 3)), Is.EqualTo(new[] { Success, Success }));
+    }
+
+    [Test]
+    public void GetDayStatus_WeeklyHabitWithItsCountInItsCalendarWeek_IsSuccess()
     {
         HabitModel twice = Habit(repeatCount: 2, repeatPeriod: Period.Week, times:
         [
@@ -753,9 +843,9 @@ public class HabitStatisticsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(HabitStatistics.GetDayStatus(twice, new DateTime(2026, 3, 2)).Background, Is.EqualTo("bg-success-subtle"));
-            Assert.That(HabitStatistics.GetDayStatus(once, new DateTime(2026, 3, 2)).Background, Is.EqualTo("bg-warning-subtle"));
-            Assert.That(HabitStatistics.GetDayStatus(once, new DateTime(2026, 3, 2)).Label, Is.Empty);
+            Assert.That(HabitStatistics.GetDayStatus(twice, new DateTime(2026, 3, 2), DayOfWeek.Monday).Background, Is.EqualTo("bg-success-subtle"));
+            Assert.That(HabitStatistics.GetDayStatus(once, new DateTime(2026, 3, 2), DayOfWeek.Monday).Background, Is.EqualTo("bg-warning-subtle"));
+            Assert.That(HabitStatistics.GetDayStatus(once, new DateTime(2026, 3, 2), DayOfWeek.Monday).Label, Is.Empty);
         });
     }
 
@@ -767,7 +857,7 @@ public class HabitStatisticsTests
         habit.TimesDone = [new TimeModel { StartedAt = day, CompletedAt = day, Quantity = 0.7 }, new TimeModel { StartedAt = day, CompletedAt = day, Quantity = 0.1 }];
         habit.RefreshTimesDoneByDay();
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, day);
+        DayStatus status = HabitStatistics.GetDayStatus(habit, day, DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
@@ -782,7 +872,7 @@ public class HabitStatisticsTests
         HabitModel habit = Habit(DisplayMetric.Time, duration: new TimeOnly(1, 0), times:
             [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 9, 5, 0))]);
 
-        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2));
+        DayStatus status = HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday);
 
         Assert.Multiple(() =>
         {
