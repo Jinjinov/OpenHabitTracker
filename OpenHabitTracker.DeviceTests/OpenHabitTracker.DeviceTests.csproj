@@ -30,6 +30,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\TestShared\KeepAwake.cs" Link="KeepAwake.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
     <Using Include="OpenQA.Selenium" />
     <Using Include="OpenQA.Selenium.Appium" />
