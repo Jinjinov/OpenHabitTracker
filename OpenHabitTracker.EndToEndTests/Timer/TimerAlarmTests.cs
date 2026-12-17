@@ -103,6 +103,8 @@ public class TimerAlarmTests : BaseTest
         await Expect(Page.Locator("#habit-component")).ToBeFocusedAsync();
 
         await Page.Keyboard.PressAsync("Escape");
+        // Closing waits for a zero-delay timeout first, which the paused clock fires only when it moves.
+        await Page.Clock.RunForAsync(1);
 
         await Expect(Page.Locator("#habit-component")).ToHaveCountAsync(0);
     }
