@@ -703,8 +703,8 @@ public abstract class DataAccessContractTests
         await Sut.RemoveCategory(category.Id);
         await Sut.RemoveSettings(settings.Id);
 
-        Assert.DoesNotThrowAsync(() => Sut.RemoveHabit(404));
-        Assert.DoesNotThrowAsync(() => Sut.RemoveCategory(404));
+        await Assert.DoesNotThrowAsync(() => Sut.RemoveHabit(404));
+        await Assert.DoesNotThrowAsync(() => Sut.RemoveCategory(404));
 
         await Assert.MultipleAsync(async () =>
         {

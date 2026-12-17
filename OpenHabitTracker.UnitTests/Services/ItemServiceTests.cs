@@ -281,11 +281,11 @@ public class ItemServiceTests
     // --- DeleteItem null-safety test ---
 
     [Test]
-    public void DeleteItem_WhenItemsIsNull_DoesNotThrow()
+    public async Task DeleteItem_WhenItemsIsNull_DoesNotThrow()
     {
         ItemModel item = new() { Id = 5, Title = "Step" };
 
-        Assert.DoesNotThrowAsync(() => _sut.DeleteItem(null, item));
+        await Assert.DoesNotThrowAsync(() => _sut.DeleteItem(null, item));
     }
 
     // --- AddItem lazy-init test ---

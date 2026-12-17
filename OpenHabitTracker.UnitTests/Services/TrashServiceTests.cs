@@ -498,13 +498,13 @@ public class TrashServiceTests
     }
 
     [Test]
-    public void Delete_Habit_WithCategoryId0_DoesNotThrow()
+    public async Task Delete_Habit_WithCategoryId0_DoesNotThrow()
     {
         HabitModel trashed = TestData.Habit(id: 1, isDeleted: true, categoryId: 0);
         _clientState.TrashedHabits = [trashed];
         _clientState.Categories = new();
 
-        Assert.DoesNotThrowAsync(() => _sut.Delete(trashed));
+        await Assert.DoesNotThrowAsync(() => _sut.Delete(trashed));
     }
 
     [Test]
@@ -644,13 +644,13 @@ public class TrashServiceTests
     }
 
     [Test]
-    public void RestoreAll_WhenTrashedListsAreNull_DoesNotThrow()
+    public async Task RestoreAll_WhenTrashedListsAreNull_DoesNotThrow()
     {
         _clientState.TrashedHabits = null;
         _clientState.TrashedNotes = null;
         _clientState.TrashedTasks = null;
 
-        Assert.DoesNotThrowAsync(() => _sut.RestoreAll());
+        await Assert.DoesNotThrowAsync(() => _sut.RestoreAll());
     }
 
     // --- store writes ---

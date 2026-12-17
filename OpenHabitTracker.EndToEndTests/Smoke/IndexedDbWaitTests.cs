@@ -19,7 +19,7 @@ public class IndexedDbWaitTests : BaseTest
     {
         await AddItemAsync("Stored habit");
 
-        Assert.ThrowsAsync<TimeoutException>(() => WaitForIndexedDbAsync("HabitEntity", "habits => false", TimeSpan.FromSeconds(2)));
+        await Assert.ThrowsAsync<TimeoutException>(() => WaitForIndexedDbAsync("HabitEntity", "habits => false", TimeSpan.FromSeconds(2)));
     }
 
     // The habit is added without waiting for its save, so the wait has to hold until the record is there.

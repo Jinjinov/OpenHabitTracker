@@ -32,18 +32,18 @@ public class AlarmSoundTests
 
     // On Blazor Server the stop on closing can come after the circuit is gone.
     [Test]
-    public void SetRinging_AfterTheCircuitIsGone_RaisesNothing()
+    public async Task SetRinging_AfterTheCircuitIsGone_RaisesNothing()
     {
         _jsInterop.SetAlarm(Arg.Any<bool>()).Throws(new JSDisconnectedException("gone"));
 
-        Assert.DoesNotThrowAsync(() => _sut.SetRinging(false));
+        await Assert.DoesNotThrowAsync(() => _sut.SetRinging(false));
     }
 
     [Test]
-    public void SetRinging_AnotherFailure_IsRaised()
+    public async Task SetRinging_AnotherFailure_IsRaised()
     {
         _jsInterop.SetAlarm(Arg.Any<bool>()).Throws(new JSException("broken"));
 
-        Assert.ThrowsAsync<JSException>(() => _sut.SetRinging(true));
+        await Assert.ThrowsAsync<JSException>(() => _sut.SetRinging(true));
     }
 }

@@ -305,13 +305,13 @@ public class TextFormatsTests
     }
 
     [Test]
-    public void Tsv_Read_FileWithoutTheIdColumn_IsRejected()
+    public async Task Tsv_Read_FileWithoutTheIdColumn_IsRejected()
     {
         Stream file = ToStream(
             "ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\tDisplayMetric\tTargetQuantity\n" +
             "Note\tWork\tMeeting\tAgenda\tHigh\t\t\t\t\t\t\t\n");
 
-        Assert.ThrowsAsync<CsvHelper.HeaderValidationException>(() => new TsvImportExport(_clientState).ReadDataFile(file));
+        await Assert.ThrowsAsync<CsvHelper.HeaderValidationException>(() => new TsvImportExport(_clientState).ReadDataFile(file));
     }
 
     [Test]

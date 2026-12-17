@@ -153,10 +153,8 @@ public class RemoteDataAccessContractTests : DataAccessContractTests
 
     // The login fields belong to the device and are never sent to the server.
     [Test]
-    public override Task UpdateLoginSettings_WritesOnlyTheLoginFields()
+    public override async Task UpdateLoginSettings_WritesOnlyTheLoginFields()
     {
-        Assert.ThrowsAsync<NotSupportedException>(() => Sut.UpdateLoginSettings(1, "https://sync.example", "urban", "token"));
-
-        return Task.CompletedTask;
+        await Assert.ThrowsAsync<NotSupportedException>(() => Sut.UpdateLoginSettings(1, "https://sync.example", "urban", "token"));
     }
 }

@@ -268,9 +268,9 @@ public class HabiticaImportTests
     }
 
     [Test]
-    public void NoTasks_IsUnreadable()
+    public async Task NoTasks_IsUnreadable()
     {
-        Assert.ThrowsAsync<InvalidDataException>(() => ReadJson("""{ "preferences": {} }"""));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ReadJson("""{ "preferences": {} }"""));
     }
 
     // At UTC+2 with the day starting at 04:00, 01:00 UTC on the 9th is 03:00 local, still the 8th.

@@ -305,7 +305,7 @@ public class NotificationSchedulerTests
         UseSettings(summaryTime: null, leadMinutes: 15);
         StoreTasks(new TaskEntity { Id = 7, Title = "Call the bank", PlannedAt = DateTime.Today.AddDays(2).AddHours(10) });
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => _sut.Rebuild());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.Rebuild());
 
         await _sut.Rebuild();
 
@@ -355,7 +355,7 @@ public class NotificationSchedulerTests
 
     // Most callers do not wait for the task, so a failure is logged where it happens.
     [Test]
-    public void Rebuild_ReplaceThrows_LogsTheError()
+    public async Task Rebuild_ReplaceThrows_LogsTheError()
     {
         Microsoft.Extensions.Logging.ILogger<NotificationScheduler> logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<NotificationScheduler>>();
         IStringLocalizer loc = Substitute.For<IStringLocalizer>();
@@ -364,7 +364,7 @@ public class NotificationSchedulerTests
         _notifications.Replace(Arg.Any<IReadOnlyList<NotificationRequest>>()).Returns(Task.FromException(refused));
         UseSettings(summaryTime: null, leadMinutes: 15);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => sut.Rebuild());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.Rebuild());
 
         logger.Received(1).Log(Microsoft.Extensions.Logging.LogLevel.Error, Arg.Any<Microsoft.Extensions.Logging.EventId>(), Arg.Any<Arg.AnyType>(), refused, Arg.Any<Func<Arg.AnyType, Exception?, string>>());
     }

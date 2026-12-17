@@ -454,7 +454,7 @@ public class GoogleKeepImportTests
         Assert.Multiple(() =>
         {
             Assert.That(notes.Single(x => x.Title == "Plain note").Priority, Is.EqualTo(Priority.VeryHigh));
-            Assert.That(notes.Where(x => x.Title != "Plain note"), Has.All.Matches<NoteModel>(note => note.Priority == Priority.None));
+            Assert.That(notes.Where(x => x.Title != "Plain note"), Has.All.Matches<NoteModel>(note => note!.Priority == Priority.None));
         });
     }
 
@@ -463,7 +463,7 @@ public class GoogleKeepImportTests
     {
         List<CategoryModel> categories = await ReadTakeout();
 
-        Assert.That(categories.SelectMany(x => x.Notes), Has.All.Matches<NoteModel>(note => note.Color.StartsWith("bg-")));
+        Assert.That(categories.SelectMany(x => x.Notes), Has.All.Matches<NoteModel>(note => note!.Color.StartsWith("bg-")));
     }
 
     [Test]

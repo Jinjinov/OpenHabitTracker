@@ -216,6 +216,6 @@ public class BrowserAccountServiceTests
         await _sut.GetAccount();
         _module.Disconnected = true;
 
-        Assert.DoesNotThrowAsync(async () => await _sut.DisposeAsync());
+        await Assert.DoesNotThrowAsync(async () => await _sut.DisposeAsync());
     }
 }

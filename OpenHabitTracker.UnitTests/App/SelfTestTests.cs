@@ -134,9 +134,9 @@ public class SelfTestTests
     }
 
     [Test]
-    public void DataDirectory_Missing_Fails()
+    public async Task DataDirectory_Missing_Fails()
     {
-        Assert.ThrowsAsync<DirectoryNotFoundException>(() => SelfTestChecks.DataDirectory(Path.Combine(_directory, "missing")).Run());
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => SelfTestChecks.DataDirectory(Path.Combine(_directory, "missing")).Run());
     }
 
     [Test]
@@ -163,9 +163,9 @@ public class SelfTestTests
     }
 
     [Test]
-    public void LogFile_Missing_Fails()
+    public async Task LogFile_Missing_Fails()
     {
-        Assert.ThrowsAsync<DirectoryNotFoundException>(() => SelfTestChecks.LogFile(Path.Combine(_directory, "missing")).Run());
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => SelfTestChecks.LogFile(Path.Combine(_directory, "missing")).Run());
     }
 
     [Test]
@@ -182,16 +182,16 @@ public class SelfTestTests
 
     // The save swallows its error, so the failure is whatever the load and the cleanup report.
     [Test]
-    public void WindowGeometry_DirectoryMissing_Fails()
+    public async Task WindowGeometry_DirectoryMissing_Fails()
     {
-        Assert.CatchAsync<Exception>(() => SelfTestChecks.WindowGeometry(Path.Combine(_directory, "missing")).Run());
+        await Assert.CatchAsync<Exception>(() => SelfTestChecks.WindowGeometry(Path.Combine(_directory, "missing")).Run());
     }
 
     // The cleanup must not replace the check's own failure.
     [Test]
-    public void WindowGeometry_DirectoryMissing_SaysTheGeometryDidNotLoadBack()
+    public async Task WindowGeometry_DirectoryMissing_SaysTheGeometryDidNotLoadBack()
     {
-        InvalidOperationException? exception = Assert.ThrowsAsync<InvalidOperationException>(() => SelfTestChecks.WindowGeometry(Path.Combine(_directory, "missing")).Run());
+        InvalidOperationException? exception = await Assert.ThrowsAsync<InvalidOperationException>(() => SelfTestChecks.WindowGeometry(Path.Combine(_directory, "missing")).Run());
 
         Assert.That(exception?.Message, Is.EqualTo("saved geometry did not load back"));
     }
@@ -213,13 +213,13 @@ public class SelfTestTests
     }
 
     [Test]
-    public void UserDirectory_InsideTheDataDirectory_FailsAsRedirected()
+    public async Task UserDirectory_InsideTheDataDirectory_FailsAsRedirected()
     {
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
         Assume.That(documents, Is.Not.Empty);
 
-        InvalidOperationException? failure = Assert.ThrowsAsync<InvalidOperationException>(() => SelfTestChecks.UserDirectory(Path.GetPathRoot(documents)!).Run());
+        InvalidOperationException? failure = await Assert.ThrowsAsync<InvalidOperationException>(() => SelfTestChecks.UserDirectory(Path.GetPathRoot(documents)!).Run());
 
         Assert.That(failure!.Message, Does.StartWith("redirected into the app's own data directory"));
     }

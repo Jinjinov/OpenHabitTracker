@@ -123,7 +123,7 @@ public class RefreshTokenHandlerTests
 
         HttpClient client = CreateClient();
 
-        Assert.ThrowsAsync<SignedOutException>(async () => await client.GetAsync("data"));
+        await Assert.ThrowsAsync<SignedOutException>(async () => await client.GetAsync("data"));
 
         Assert.That(_inner.Requests, Has.Count.EqualTo(2));
 
@@ -131,14 +131,14 @@ public class RefreshTokenHandlerTests
     }
 
     [Test]
-    public void Send_RenewalRejected_ThrowsSignedOut()
+    public async Task Send_RenewalRejected_ThrowsSignedOut()
     {
         _inner.Enqueue(HttpStatusCode.Unauthorized);
         _tokenRefresher.TryRefresh().Returns<bool>(_ => throw new SignedOutException());
 
         HttpClient client = CreateClient();
 
-        Assert.ThrowsAsync<SignedOutException>(async () => await client.GetAsync("data"));
+        await Assert.ThrowsAsync<SignedOutException>(async () => await client.GetAsync("data"));
     }
 
     [Test]

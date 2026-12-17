@@ -103,12 +103,12 @@ public class TokenRefresherTests
     }
 
     [Test]
-    public void TryRefresh_ServerRejectsTheRefreshToken_ThrowsSignedOut()
+    public async Task TryRefresh_ServerRejectsTheRefreshToken_ThrowsSignedOut()
     {
         _authClient.GetRefreshTokenAsync(Arg.Any<RefreshTokenRequest>())
             .Returns<TokenResponse>(_ => throw new ApiException("Unauthorized", 401, "", new Dictionary<string, IEnumerable<string>>(), null));
 
-        Assert.ThrowsAsync<SignedOutException>(async () => await _sut.TryRefresh());
+        await Assert.ThrowsAsync<SignedOutException>(async () => await _sut.TryRefresh());
     }
 
     [Test]

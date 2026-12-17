@@ -484,7 +484,7 @@ public class TemplateServiceTests
             method.Name == nameof(IDataAccess.AddTasks) ? System.Threading.Tasks.Task.FromException(new InvalidOperationException("store")) : null);
         await _app.Start();
 
-        InvalidOperationException? thrown = Assert.ThrowsAsync<InvalidOperationException>(() => Service.Add([HabitOf("Run")], [TaskOf("Packing list")], createCategories: true));
+        InvalidOperationException? thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => Service.Add([HabitOf("Run")], [TaskOf("Packing list")], createCategories: true));
 
         await Assert.MultipleAsync(async () =>
         {

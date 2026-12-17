@@ -205,7 +205,7 @@ public class UserIsolationTests
         {
             context.Update(new HabitEntity { Id = otherHabitId, UserId = UserA, Title = "hijacked" });
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
         }
 
         using ApplicationDbContext otherContext = CreateContext(UserB);
@@ -284,7 +284,7 @@ public class UserIsolationTests
         {
             context.Remove(new HabitEntity { Id = otherHabitId });
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
         }
 
         using ApplicationDbContext otherContext = CreateContext(UserB);
@@ -293,13 +293,13 @@ public class UserIsolationTests
     }
 
     [Test]
-    public void Write_ContextWithoutUser_Throws()
+    public async Task Write_ContextWithoutUser_Throws()
     {
         using ApplicationDbContext context = CreateContext(0);
 
         context.Add(new HabitEntity { Title = "no owner" });
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await context.SaveChangesAsync());
     }
 
     // --- change detection ---
@@ -372,13 +372,13 @@ public class UserIsolationTests
 
         UserEntity account = new() { UserName = "c", Email = "c@example.com", PasswordHash = "password" };
 
-        Assert.Multiple(() =>
+        await Assert.MultipleAsync(async () =>
         {
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.RemoveUsers());
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.RemoveUser(UserA));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.AddUser(account));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.AddUsers([account]));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.UpdateUser(account));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.RemoveUsers());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.RemoveUser(UserA));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.AddUser(account));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.AddUsers([account]));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await dataAccess.UpdateUser(account));
         });
 
         await userManager.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!);
@@ -504,7 +504,7 @@ public class UserIsolationTests
 
         ApplicationDataAccess dataAccess = CreateDataAccess(UserA);
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await dataAccess.UpdateHabit(new HabitEntity { Id = otherHabitId, UserId = UserA, Title = "hijacked" }));
     }
 }

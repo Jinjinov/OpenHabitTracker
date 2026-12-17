@@ -77,9 +77,9 @@ public class ImportExportServiceTests
     }
 
     [Test]
-    public void GetDataExportFileString_UnknownFormat_Throws()
+    public async Task GetDataExportFileString_UnknownFormat_Throws()
     {
-        Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _service.GetDataExportFileString((FileFormat)9));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _service.GetDataExportFileString((FileFormat)9));
     }
 
     [Test]

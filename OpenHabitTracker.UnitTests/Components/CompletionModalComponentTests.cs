@@ -547,7 +547,7 @@ public class CompletionModalComponentTests
 
         await Record(cut, _habit, _pastDay);
 
-        Assert.ThrowsAsync<HttpRequestException>(() => Ok(cut).ClickAsync(new MouseEventArgs()));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Ok(cut).ClickAsync(new MouseEventArgs()));
 
         Assert.Multiple(() =>
         {

@@ -628,7 +628,7 @@ public class HabitServiceTests
     }
 
     [Test]
-    public void MarkAsDone_WhenUncheckAllItemsEnabledAndItemsIsNull_DoesNotThrow()
+    public async Task MarkAsDone_WhenUncheckAllItemsEnabledAndItemsIsNull_DoesNotThrow()
     {
         HabitModel habit = TestData.Habit(id: 1);
         habit.Items = null;
@@ -638,7 +638,7 @@ public class HabitServiceTests
         _clientState.Settings.UncheckAllItemsOnHabitDone = true;
         _dataAccess.GetHabit(habit.Id).Returns(Task.FromResult<HabitEntity?>(new HabitEntity { Id = habit.Id }));
 
-        Assert.DoesNotThrowAsync(() => _sut.MarkAsDone(habit));
+        await Assert.DoesNotThrowAsync(() => _sut.MarkAsDone(habit));
     }
 
     // --- RemoveTimeDone tests ---

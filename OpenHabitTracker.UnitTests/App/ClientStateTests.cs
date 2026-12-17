@@ -987,7 +987,7 @@ public class ClientStateTests
 
         _dataAccess.GetNotes().Returns(Task.FromException<IReadOnlyList<NoteEntity>>(new HttpRequestException()));
 
-        Assert.ThrowsAsync<HttpRequestException>(() => _sut.RefreshState());
+        await Assert.ThrowsAsync<HttpRequestException>(() => _sut.RefreshState());
 
         Assert.Multiple(() =>
         {
@@ -1274,7 +1274,7 @@ public class ClientStateTests
 
         _dataAccess.GetNotes().Returns(Task.FromException<IReadOnlyList<NoteEntity>>(new HttpRequestException()));
 
-        Assert.ThrowsAsync<HttpRequestException>(() => _sut.RefreshState());
+        await Assert.ThrowsAsync<HttpRequestException>(() => _sut.RefreshState());
 
         Assert.That(_sut.Notes!.Values.Select(x => x.Title), Is.EqualTo(new[] { "Kept" }));
     }

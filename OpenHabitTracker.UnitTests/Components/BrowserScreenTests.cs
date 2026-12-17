@@ -32,19 +32,19 @@ public class BrowserScreenTests
 
     // On Blazor Server the release on closing can come after the circuit is gone.
     [Test]
-    public void KeepAwake_AfterTheCircuitIsGone_RaisesNothing()
+    public async Task KeepAwake_AfterTheCircuitIsGone_RaisesNothing()
     {
         _jsInterop.SetWakeLock(Arg.Any<bool>()).Throws(new JSDisconnectedException("gone"));
 
-        Assert.DoesNotThrowAsync(() => _sut.KeepAwake(false));
+        await Assert.DoesNotThrowAsync(() => _sut.KeepAwake(false));
     }
 
     [Test]
-    public void KeepAwake_AnotherFailure_IsRaised()
+    public async Task KeepAwake_AnotherFailure_IsRaised()
     {
         _jsInterop.SetWakeLock(Arg.Any<bool>()).Throws(new JSException("broken"));
 
-        Assert.ThrowsAsync<JSException>(() => _sut.KeepAwake(true));
+        await Assert.ThrowsAsync<JSException>(() => _sut.KeepAwake(true));
     }
 
     // A web page has no brightness API, so the dim overlay alone dims the screen.

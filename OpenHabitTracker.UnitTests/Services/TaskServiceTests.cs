@@ -486,14 +486,14 @@ public class TaskServiceTests
     // --- DeleteTask additional tests ---
 
     [Test]
-    public void DeleteTask_WhenTrashedTasksIsNull_DoesNotThrow()
+    public async Task DeleteTask_WhenTrashedTasksIsNull_DoesNotThrow()
     {
         TaskModel task = TestData.Task(id: 1);
         _clientState.Tasks = TestData.TaskDict(task);
         _clientState.TrashedTasks = null;
         _dataAccess.GetTask(task.Id).Returns(Task.FromResult<TaskEntity?>(new TaskEntity { Id = task.Id }));
 
-        Assert.DoesNotThrowAsync(() => _sut.DeleteTask(task));
+        await Assert.DoesNotThrowAsync(() => _sut.DeleteTask(task));
     }
 
     // --- Start tests ---

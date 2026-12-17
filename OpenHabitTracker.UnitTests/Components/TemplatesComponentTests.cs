@@ -480,7 +480,7 @@ public class TemplatesComponentTests
         Open(cut, "Sports");
         Tick(cut, "Run");
 
-        Exception? thrown = Assert.CatchAsync(() => AddButton(cut).ClickAsync(new MouseEventArgs()));
+        Exception? thrown = await Assert.CatchAsync(() => AddButton(cut).ClickAsync(new MouseEventArgs()));
 
         Assert.Multiple(() =>
         {

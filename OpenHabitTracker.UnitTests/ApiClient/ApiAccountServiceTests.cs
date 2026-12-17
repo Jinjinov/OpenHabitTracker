@@ -123,11 +123,11 @@ public class ApiAccountServiceTests
 
     // Anything else is a fault in the app, which the error page shows.
     [Test]
-    public void Changes_UnexpectedFault_IsNotSwallowed()
+    public async Task Changes_UnexpectedFault_IsNotSwallowed()
     {
         _accountClient.ResetPasswordAsync(Arg.Any<ResetPasswordRequest>()).ThrowsAsync(new NullReferenceException());
 
-        Assert.ThrowsAsync<NullReferenceException>(() => _sut.ResetPassword("cid", "pw"));
+        await Assert.ThrowsAsync<NullReferenceException>(() => _sut.ResetPassword("cid", "pw"));
     }
 
     [Test]

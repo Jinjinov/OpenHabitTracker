@@ -120,7 +120,7 @@ public class LoginAndAuthFragmentTests
 
         IRenderedComponent<LoginComponent> cut = RenderLogin();
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => cut.Find("button").ClickAsync(new MouseEventArgs()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.Find("button").ClickAsync(new MouseEventArgs()));
         Assert.That(cut.Find("button").HasAttribute("disabled"), Is.False);
     }
 
