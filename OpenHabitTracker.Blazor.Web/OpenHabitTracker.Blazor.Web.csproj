@@ -12,6 +12,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <!-- GHSA-jhxf-6qff-p2jg override: JwtBearer and WatchDog.NET both reach Microsoft.IdentityModel.Tokens 8.19.2,
+         which pins the vulnerable Microsoft.Bcl.Cryptography 10.0.2;
+         remove when Microsoft.IdentityModel.Tokens references a fixed version itself -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
