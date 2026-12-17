@@ -357,6 +357,6 @@ public class SearchFilterServiceTests
         HtmlDocument document = new();
         document.LoadHtml(html);
 
-        return string.Concat(document.DocumentNode.SelectNodes("//text()").Select(x => HtmlEntity.DeEntitize(x.InnerText)));
+        return string.Concat(document.DocumentNode.SelectNodes("//text()")!.Select(x => HtmlEntity.DeEntitize(x.InnerText)));
     }
 }

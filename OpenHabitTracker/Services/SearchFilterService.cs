@@ -91,7 +91,7 @@ public class SearchFilterService : ISearchFilterService
         HtmlDocument htmlDoc = new();
         htmlDoc.LoadHtml(text);
 
-        HtmlNodeCollection coll = htmlDoc.DocumentNode.SelectNodes("//text()");
+        HtmlNodeCollection? coll = htmlDoc.DocumentNode.SelectNodes("//text()");
 
         if (coll is null)
             return text;
