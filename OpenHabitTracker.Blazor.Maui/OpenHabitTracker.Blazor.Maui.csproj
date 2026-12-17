@@ -18,7 +18,7 @@
         <OutputType>Exe</OutputType>
         <RootNamespace>OpenHabitTracker.Blazor.Maui</RootNamespace>
         <UseMaui>true</UseMaui>
-        <MauiVersion>10.0.80</MauiVersion>
+        <MauiVersion>10.0.130</MauiVersion>
         <SingleProject>true</SingleProject>
         <ImplicitUsings>enable</ImplicitUsings>
         <EnableDefaultCssItems>false</EnableDefaultCssItems>
@@ -137,10 +137,9 @@
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Maui.Core" Version="14.2.2" />
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-        <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.10" />
-        <PackageReference Include="Plugin.LocalNotification" Version="14.1.2" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+        <PackageReference Include="Plugin.LocalNotification" Version="14.2.0" />
         <PackageReference Include="Plugin.Maui.AppRating" Version="1.2.3" />
     </ItemGroup>
 
@@ -150,21 +149,7 @@
         <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
         <!-- GHSA-rxg9-xrhp-64gj override: the toolkit pins the vulnerable System.Drawing.Common 4.7.0,
              and 7.1.3 is its last release. -->
-        <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
-    </ItemGroup>
-
-    <!-- CVE-2025-6965 override: EF Core Sqlite still pins the vulnerable 2.1.11 native SQLite builds;
-         one lib pin per platform TFM here, and one per desktop host csproj
-         (never in the shared EFCore project - see the note there);
-         remove when Microsoft.EntityFrameworkCore.Sqlite references 2.1.12+ itself -->
-    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
-        <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.12" />
-    </ItemGroup>
-    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
-        <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.ios" Version="2.1.12" />
-    </ItemGroup>
-    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
-        <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
+        <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
     </ItemGroup>
 
     <ItemGroup>
