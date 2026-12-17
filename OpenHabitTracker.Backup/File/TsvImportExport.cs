@@ -1,21 +1,18 @@
 using CsvHelper;
-using CsvHelper.Configuration;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Models;
-using System.Globalization;
 
 namespace OpenHabitTracker.Backup.File;
 
-public class TsvImportExport(ClientState clientState)
+public partial class TsvImportExport(ClientState clientState)
 {
     private readonly ClientState _clientState = clientState;
 
     // A field that holds a tab, a quote or a line break is written in quotes, so it cannot shift the columns.
-    private readonly CsvConfiguration _csvConfiguration = new(CultureInfo.InvariantCulture)
-    {
-        Delimiter = "\t"
-    };
+    private readonly CsvWriterOptions _writerOptions = new() { Separator = '\t' };
+
+    private readonly CsvReaderOptions _readerOptions = new() { Separator = '\t' };
 
     public async Task<string> GetDataExportFileString()
     {
@@ -127,7 +124,7 @@ public class TsvImportExport(ClientState clientState)
 
         using StringWriter stringWriter = new();
 
-        using (CsvWriter csvWriter = new(stringWriter, _csvConfiguration))
+        using (CsvWriter csvWriter = CsvWriter.Create(stringWriter, _writerOptions))
         {
             csvWriter.WriteRecords(records);
         }
@@ -144,7 +141,12 @@ public class TsvImportExport(ClientState clientState)
 
         using StreamReader reader = new(stream);
 
-        using CsvReader csv = new(reader, _csvConfiguration);
+        using CsvReader csv = CsvReader.Create(reader, _readerOptions);
+
+        await csv.ReadHeaderAsync();
+
+        if (!csv.TryValidateHeader<Record>(out IReadOnlyList<string> missingColumns))
+            throw new InvalidDataException($"The file has no column for {string.Join(", ", missingColumns)}");
 
         // Microsoft.AspNetCore.Components.Forms
         // internal sealed class BrowserFileStream : Stream
@@ -253,14 +255,18 @@ public class TsvImportExport(ClientState clientState)
         return categories;
     }
 
-    class Record
+    [CsvRecord]
+    internal partial class Record
     {
         public ContentType ContentType { get; set; }
         public string Category { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public string Content { get; set; } = string.Empty;
         public Priority Priority { get; set; }
+        // With the seconds: an imported duration can have them, and a planned date without a time is stored as 23:59:59.
+        [CsvFormat("HH:mm:ss")]
         public TimeOnly? Duration { get; set; }
+        [CsvFormat("yyyy-MM-dd HH:mm:ss")]
         public DateTime? PlannedAt { get; set; }
         public int? RepeatCount { get; set; }
         public int? RepeatInterval { get; set; }

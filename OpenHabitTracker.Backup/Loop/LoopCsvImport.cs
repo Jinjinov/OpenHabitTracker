@@ -1,5 +1,4 @@
 using CsvHelper;
-using CsvHelper.Configuration;
 using Microsoft.Extensions.Localization;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Data;
@@ -16,7 +15,7 @@ public class LoopCsvImport(IStringLocalizer loc)
 {
     private readonly IStringLocalizer _loc = loc;
 
-    private readonly CsvConfiguration _csvConfiguration = new(CultureInfo.InvariantCulture);
+    private readonly CsvReaderOptions _csvOptions = new() { Separator = ',' };
 
     public async Task<ImportedData> ReadDataFile(Stream stream)
     {
@@ -39,23 +38,22 @@ public class LoopCsvImport(IStringLocalizer loc)
         List<CategoryModel> categories = [uncategorized];
 
         using (StreamReader streamReader = new(habitsEntry.Open()))
-        using (CsvReader csv = new(streamReader, _csvConfiguration))
+        using (CsvReader csv = CsvReader.Create(streamReader, _csvOptions))
         {
-            await csv.ReadAsync();
-            csv.ReadHeader();
+            await csv.ReadHeaderAsync();
 
-            bool hasCategories = csv.HeaderRecord!.Contains("Category");
+            bool hasCategories = csv.Headers.Contains("Category");
 
             while (await csv.ReadAsync())
             {
-                string position = csv.GetField("Position") ?? string.Empty;
-                string name = (csv.GetField("Name") ?? string.Empty).Trim();
-                bool isNumerical = csv.GetField("Type") == "NUMERICAL";
-                string unit = isNumerical ? (csv.GetField("Unit") ?? string.Empty).Trim() : string.Empty;
+                string position = Field(csv, "Position");
+                string name = Field(csv, "Name").Trim();
+                bool isNumerical = Field(csv, "Type") == "NUMERICAL";
+                string unit = isNumerical ? Field(csv, "Unit").Trim() : string.Empty;
 
                 (int repeatCount, int repeatInterval, Period repeatPeriod) = LoopFormat.Frequency(
-                    ParseInt64(csv.GetField("FrequencyNumerator"), 1),
-                    ParseInt64(csv.GetField("FrequencyDenominator"), 1));
+                    ParseInt64(Field(csv, "FrequencyNumerator"), 1),
+                    ParseInt64(Field(csv, "FrequencyDenominator"), 1));
 
                 HabitModel habit = new()
                 {
@@ -64,7 +62,7 @@ public class LoopCsvImport(IStringLocalizer loc)
                     RepeatInterval = repeatInterval,
                     RepeatPeriod = repeatPeriod,
                     DisplayMetric = isNumerical ? DisplayMetric.Quantity : DisplayMetric.Repetitions,
-                    TargetQuantity = isNumerical && double.TryParse(csv.GetField("Target Value"), NumberStyles.Float, CultureInfo.InvariantCulture, out double target) ? target : 1,
+                    TargetQuantity = isNumerical && double.TryParse(Field(csv, "Target Value"), NumberStyles.Float, CultureInfo.InvariantCulture, out double target) ? target : 1,
                     TimesDone = await ReadCompletions(archive, position, isNumerical),
                     CreatedAt = now,
                     UpdatedAt = now
@@ -72,12 +70,12 @@ public class LoopCsvImport(IStringLocalizer loc)
 
                 habit.LastTimeDoneAt = habit.TimesDone.LastOrDefault()?.CompletedAt;
 
-                if (NearestColor.TryParseHex(csv.GetField("Color"), out string color))
+                if (NearestColor.TryParseHex(Field(csv, "Color"), out string color))
                     habit.Color = color;
 
-                string category = hasCategories ? (csv.GetField("Category") ?? string.Empty).Trim() : string.Empty;
+                string category = hasCategories ? Field(csv, "Category").Trim() : string.Empty;
 
-                if (csv.GetField("Archived?") == "true")
+                if (Field(csv, "Archived?") == "true")
                 {
                     if (archived is null)
                     {
@@ -127,17 +125,16 @@ public class LoopCsvImport(IStringLocalizer loc)
             return times;
 
         using StreamReader streamReader = new(entry.Open());
-        using CsvReader csv = new(streamReader, _csvConfiguration);
+        using CsvReader csv = CsvReader.Create(streamReader, _csvOptions);
 
-        await csv.ReadAsync();
-        csv.ReadHeader();
+        await csv.ReadHeaderAsync();
 
         while (await csv.ReadAsync())
         {
-            if (!DateTime.TryParseExact(csv.GetField("Date"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+            if (!DateTime.TryParseExact(Field(csv, "Date"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
                 continue;
 
-            string value = csv.GetField("Value") ?? string.Empty;
+            string value = Field(csv, "Value");
 
             double quantity;
 
@@ -164,6 +161,11 @@ public class LoopCsvImport(IStringLocalizer loc)
 
         // The file lists the newest day first.
         return times.OrderBy(x => x.StartedAt).ToList();
+    }
+
+    private static string Field(CsvReader csv, string column)
+    {
+        return csv.TryGetFieldIndex(column, out int index) ? csv.GetString(index) : throw new InvalidDataException($"The file has no {column} column");
     }
 
     private static long ParseInt64(string? value, long fallback)

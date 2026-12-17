@@ -138,8 +138,8 @@ public class TextFormatsTests
             TsvHeader,
             "Note\tWork\tMeeting\tAgenda\tHigh\t\t\t\t\t\t\t\t1",
             "Note\tWork\tMeeting\tBudget\tHigh\t\t\t\t\t\t\t\t1",
-            "Task\tWork\tPack\tSocks\tNone\t00:45\t04/01/2026 09:30:00\t\t\t\t\t\t2",
-            "Task\tWork\tPack\tShirt\tNone\t00:45\t04/01/2026 09:30:00\t\t\t\t\t\t2",
+            "Task\tWork\tPack\tSocks\tNone\t00:45:00\t2026-04-01 09:30:00\t\t\t\t\t\t2",
+            "Task\tWork\tPack\tShirt\tNone\t00:45:00\t2026-04-01 09:30:00\t\t\t\t\t\t2",
             "Habit\tWork\tRun\t\tNone\t\t\t3\t1\tWeek\tRepetitions\t0\t3"
         }));
     }
@@ -151,8 +151,8 @@ public class TextFormatsTests
             TsvHeader + "\n" +
             "Note\tWork\tMeeting\tAgenda\tHigh\t\t\t\t\t\t\t\t1\n" +
             "Note\tWork\tMeeting\tBudget\tHigh\t\t\t\t\t\t\t\t1\n" +
-            "Task\tWork\tPack\tSocks\tLow\t00:45:00\t04/01/2026 09:30:00\t\t\t\t\t\t2\n" +
-            "Task\tWork\tPack\tShirt\tLow\t00:45:00\t04/01/2026 09:30:00\t\t\t\t\t\t2\n" +
+            "Task\tWork\tPack\tSocks\tLow\t00:45:00\t2026-04-01 09:30:00\t\t\t\t\t\t2\n" +
+            "Task\tWork\tPack\tShirt\tLow\t00:45:00\t2026-04-01 09:30:00\t\t\t\t\t\t2\n" +
             "Habit\tHealth\tRun\t\tMedium\t\t\t3\t1\tWeek\tRepetitions\t1\t3\n"));
 
         CategoryModel work = categories[0];
@@ -311,7 +311,19 @@ public class TextFormatsTests
             "ContentType\tCategory\tTitle\tContent\tPriority\tDuration\tPlannedAt\tRepeatCount\tRepeatInterval\tRepeatPeriod\tDisplayMetric\tTargetQuantity\n" +
             "Note\tWork\tMeeting\tAgenda\tHigh\t\t\t\t\t\t\t\n");
 
-        await Assert.ThrowsAsync<CsvHelper.HeaderValidationException>(() => new TsvImportExport(_clientState).ReadDataFile(file));
+        await Assert.ThrowsAsync<InvalidDataException>(() => new TsvImportExport(_clientState).ReadDataFile(file));
+    }
+
+    [Test]
+    public async Task Tsv_DurationWithSeconds_ExportsAndReadsBackUnchanged()
+    {
+        StoreWorkCategory(habits: [new HabitEntity { Id = 3, CategoryId = 1, Title = "Long timer", RepeatCount = 1, RepeatInterval = 1, Duration = new TimeOnly(23, 59, 59) }]);
+
+        TsvImportExport tsv = new(_clientState);
+
+        List<CategoryModel> categories = await tsv.ReadDataFile(ToStream(await tsv.GetDataExportFileString()));
+
+        Assert.That(categories.Single().Habits.Single().Duration, Is.EqualTo(new TimeOnly(23, 59, 59)));
     }
 
     [Test]

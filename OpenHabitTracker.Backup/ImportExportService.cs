@@ -102,7 +102,7 @@ public class ImportExportService(ClientState clientState, JsonImportExport jsonI
                     return (ImportResult.UnsupportedFormat, null);
             }
         }
-        catch (Exception exception) when (exception is JsonException or YamlException or CsvHelperException or InvalidDataException or SqliteException)
+        catch (Exception exception) when (exception is JsonException or YamlException or CsvFormatException or InvalidDataException or SqliteException)
         {
             return (ImportResult.UnreadableContent, null);
         }

@@ -44,22 +44,22 @@ Note	Examples	Extended Markdown example	superscript: X^2^	Medium								3
 Note	Work	Meeting Notes	Discuss project milestones	Medium								4
 Note	Work	Meeting Notes	Assign tasks to team members	Medium								4
 Note	Work	Meeting Notes	Review budget allocation	Medium								4
-Task	Work	Prepare Project Report	Collect data from team	High	02:00	02/25/2026 09:35:34						7
-Task	Work	Prepare Project Report	Draft the report	High	02:00	02/25/2026 09:35:34						7
-Task	Work	Prepare Project Report	Review with manager	High	02:00	02/25/2026 09:35:34						7
-Habit	Work	Daily Code Review	Review pull requests	High	00:45		1	1	Day	Repetitions	1	10
-Habit	Work	Daily Code Review	Comment on code quality	High	00:45		1	1	Day	Repetitions	1	10
+Task	Work	Prepare Project Report	Collect data from team	High	02:00:00	2026-02-25 09:35:34						7
+Task	Work	Prepare Project Report	Draft the report	High	02:00:00	2026-02-25 09:35:34						7
+Task	Work	Prepare Project Report	Review with manager	High	02:00:00	2026-02-25 09:35:34						7
+Habit	Work	Daily Code Review	Review pull requests	High	00:45:00		1	1	Day	Repetitions	1	10
+Habit	Work	Daily Code Review	Comment on code quality	High	00:45:00		1	1	Day	Repetitions	1	10
 Note	Personal Development	Book Summary: Atomic Habits	Key concepts: Habit stacking, 1% improvement, Cue-Routine-Reward loop	Low								5
-Task	Personal Development	Complete Online Course	Watch module 1	Medium	01:00	02/27/2026 09:35:34						8
-Task	Personal Development	Complete Online Course	Complete module 1 quiz	Medium	01:00	02/27/2026 09:35:34						8
-Habit	Personal Development	Morning Meditation	Find a quiet place	Medium	00:20		1	1	Day	Repetitions	1	11
-Habit	Personal Development	Morning Meditation	Focus on breathing	Medium	00:20		1	1	Day	Repetitions	1	11
+Task	Personal Development	Complete Online Course	Watch module 1	Medium	01:00:00	2026-02-27 09:35:34						8
+Task	Personal Development	Complete Online Course	Complete module 1 quiz	Medium	01:00:00	2026-02-27 09:35:34						8
+Habit	Personal Development	Morning Meditation	Find a quiet place	Medium	00:20:00		1	1	Day	Repetitions	1	11
+Habit	Personal Development	Morning Meditation	Focus on breathing	Medium	00:20:00		1	1	Day	Repetitions	1	11
 Note	Health & Fitness	Diet Plan	Breakfast: Oatmeal with fruits	Low								6
 Note	Health & Fitness	Diet Plan	Lunch: Grilled chicken with salad	Low								6
 Note	Health & Fitness	Diet Plan	Dinner: Steamed veggies with quinoa	Low								6
-Task	Health & Fitness	Grocery Shopping	Buy fruits and vegetables	Low	01:30	02/26/2026 09:35:34						9
-Task	Health & Fitness	Grocery Shopping	Get whole grains	Low	01:30	02/26/2026 09:35:34						9
-Task	Health & Fitness	Grocery Shopping	Restock on lean proteins	Low	01:30	02/26/2026 09:35:34						9
-Habit	Health & Fitness	Daily Exercise Routine	Warm-up	High	01:00		1	1	Day	Repetitions	1	12
-Habit	Health & Fitness	Daily Exercise Routine	Strength training	High	01:00		1	1	Day	Repetitions	1	12
-Habit	Health & Fitness	Daily Exercise Routine	Cool down	High	01:00		1	1	Day	Repetitions	1	12
+Task	Health & Fitness	Grocery Shopping	Buy fruits and vegetables	Low	01:30:00	2026-02-26 09:35:34						9
+Task	Health & Fitness	Grocery Shopping	Get whole grains	Low	01:30:00	2026-02-26 09:35:34						9
+Task	Health & Fitness	Grocery Shopping	Restock on lean proteins	Low	01:30:00	2026-02-26 09:35:34						9
+Habit	Health & Fitness	Daily Exercise Routine	Warm-up	High	01:00:00		1	1	Day	Repetitions	1	12
+Habit	Health & Fitness	Daily Exercise Routine	Strength training	High	01:00:00		1	1	Day	Repetitions	1	12
+Habit	Health & Fitness	Daily Exercise Routine	Cool down	High	01:00:00		1	1	Day	Repetitions	1	12

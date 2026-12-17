@@ -113,6 +113,23 @@ public class LoopCsvImportTests
     }
 
     [Test]
+    public async Task ExportWithoutTheNameColumn_IsRejected()
+    {
+        MemoryStream zip = new();
+
+        using (ZipArchive archive = new(zip, ZipArchiveMode.Create, leaveOpen: true))
+        using (StreamWriter writer = new(archive.CreateEntry("Habits.csv").Open()))
+        {
+            writer.Write("Position,Type,Question,Description,FrequencyNumerator,FrequencyDenominator,Color,Unit,Target Type,Target Value,Archived?\n" +
+                "001,YES_NO,,,1,1,#FF8F00,,,,false\n");
+        }
+
+        zip.Position = 0;
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => _sut.ReadDataFile(zip));
+    }
+
+    [Test]
     public async Task TableHabitExport_ArchivedAtMostAndFrequencies()
     {
         ImportedData data = await Read("TableHabit/loop_habits_csv_v2.3.1.zip");
