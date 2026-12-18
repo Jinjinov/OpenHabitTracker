@@ -13,6 +13,7 @@ public class StartupTests : BaseTest
     [SetUp]
     public void AttachJsErrorListener()
     {
+        _jsErrors.Clear();
         Page.PageError += (_, error) => _jsErrors.Add(error);
     }
 
@@ -62,6 +63,8 @@ public class StartupTests : BaseTest
     public async Task HomePage_AfterReload_StillLoads_WithoutJsErrors()
     {
         await GotoAsync();
+        // The icon font starts loading when the first icons render, just before the nav shows; a reload cancels it, which is a failed request.
+        await Page.EvaluateAsync("async () => { await document.fonts.ready; }");
         await Page.ReloadAsync();
         await Expect(Page.Locator("nav[aria-label]")).ToBeVisibleAsync();
 

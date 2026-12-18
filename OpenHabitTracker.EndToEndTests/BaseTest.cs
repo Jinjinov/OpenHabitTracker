@@ -22,6 +22,9 @@ public abstract class BaseTest : PlaywrightTest
     [SetUp]
     public async Task BaseSetUp()
     {
+        // NUnit runs every test of a fixture on one instance, so the errors of the test before would fail this one too.
+        _browserErrors.Clear();
+
         Browser = await BrowserType.LaunchAsync(new BrowserTypeLaunchOptions { Headless = Headless });
         Context = await Browser.NewContextAsync(new BrowserNewContextOptions
         {
