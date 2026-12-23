@@ -111,32 +111,21 @@ public class CustomThemeTests
     }
 
     [Test]
-    public async Task Delete_EmptiesWhatItHoldsAndTheStore_WithoutLoading()
-    {
-        await _sut.GetCss();
-        await _sut.Delete();
-
-        string? css = await _sut.GetCss();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That((css, _local.Css), Is.EqualTo(((string?)null, (string?)null)));
-            Assert.That(_local.Loads, Is.EqualTo(1));
-        });
-    }
-
-    [Test]
-    public async Task SaveAndDelete_OnTheServer_ChangeTheRemoteStoreOnly()
+    public async Task Save_OnTheServer_ChangesTheRemoteStoreOnly()
     {
         await _clientState.SetDataLocationAndRefresh(DataLocation.Remote);
 
         await _sut.Save(".server {}");
 
         Assert.That((_local.Css, _remote.Css), Is.EqualTo((".local {}", ".server {}")));
+    }
 
-        await _sut.Delete();
+    [Test]
+    public void ExampleCss_IsTheExampleThemeBesideThemesMd()
+    {
+        string example = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "ExampleTheme.css"));
 
-        Assert.That((_local.Css, _remote.Css), Is.EqualTo((".local {}", (string?)null)));
+        Assert.That(CustomTheme.ExampleCss, Is.EqualTo(example));
     }
 
     // --- What reaches the page ---
@@ -187,9 +176,9 @@ public class CustomThemeTests
     [Test]
     public async Task Apply_CustomWithoutATheme_SetsTheDefaultTheme()
     {
-        await _local.Delete();
+        CustomTheme sut = new([new FakeThemeStore(DataLocation.Local, null), _remote], _clientState, _jsInterop);
 
-        await _sut.Apply(CustomTheme.Name);
+        await sut.Apply(CustomTheme.Name);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -224,7 +213,7 @@ public class CustomThemeTests
     }
 
     [Test]
-    public async Task Apply_TheServersThemeRemovedByAnotherSession_SetsTheDefaultThemeAfterTheNextLogin()
+    public async Task Apply_TheServersThemeFileDeleted_SetsTheDefaultThemeAfterTheNextLogin()
     {
         string folder = Path.Combine(Path.GetTempPath(), "oht-theme-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -233,12 +222,11 @@ public class CustomThemeTests
         await using InProcessServer server = await InProcessServer.Start(services => services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(folder)));
         using HttpClient httpClient = new();
 
-        (CustomTheme other, _, _) = await SessionOf(server.BaseUrl, httpClient);
         (CustomTheme mine, ClientState myState, IJsInterop myPage) = await SessionOf(server.BaseUrl, httpClient);
 
         await mine.Apply(CustomTheme.Name);
 
-        await other.Delete();
+        File.Delete(Path.Combine(folder, CustomThemeFileStore.FileName));
 
         // The next login: out to the device's own data and back to the server.
         await myState.SetDataLocationAndRefresh(DataLocation.Local);

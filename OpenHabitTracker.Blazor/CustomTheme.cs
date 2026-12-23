@@ -42,15 +42,18 @@ public class CustomTheme(IEnumerable<ICustomThemeStore> stores, ClientState clie
         _loadedAfterSwitch = _clientState.DataLocationSwitches;
     }
 
-    public async Task Delete()
+    // The example theme the app carries, from its embedded resource, which reads the same way on every host.
+    public static string ExampleCss => _exampleCss.Value;
+
+    private static readonly Lazy<string> _exampleCss = new(() =>
     {
-        await _stores[_clientState.DataLocation].Delete();
+        using Stream stream = typeof(CustomTheme).Assembly.GetManifestResourceStream("ExampleTheme.css")!;
+        using StreamReader reader = new(stream);
 
-        _css = null;
-        _loadedAfterSwitch = _clientState.DataLocationSwitches;
-    }
+        return reader.ReadToEnd();
+    });
 
-    // The custom theme with no CSS to show, which another device or another user can cause, shows the default theme
+    // The custom theme with no CSS to show, which a backup from another device or a deleted file can cause, shows the default theme
     // and leaves the setting as it is, so the theme comes back once it exists again.
     public async Task Apply(string theme)
     {

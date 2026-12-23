@@ -12,6 +12,7 @@
   "Add a new category.": "新しいカテゴリを追加します。",
 
   "Load example Categories, Notes, Tasks, and Habits.": "カテゴリ、メモ、タスク、習慣のサンプルを読み込みます。",
+  "Load the example custom theme. It replaces the custom theme imported before.": "カスタムテーマのサンプルを読み込みます。前にインポートしたカスタムテーマは置き換えられます。",
   "Choose ready-made habits and tasks to add.": "追加する既製の習慣とタスクを選びます。",
   "Tick a whole category, or open it to tick single habits and tasks.": "カテゴリ全体にチェックを入れるか、開いて個別の習慣とタスクにチェックを入れます。",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "追加する習慣やタスクにチェックを入れます。すでにリストにあるものには印が付いています。",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "HabitNowのバックアップから習慣、タスク、その履歴をインポートします。",
   "Import habits, dailies and to-dos from Habitica.": "Habiticaから習慣、日課、To-Doをインポートします。",
   "Import habits and their history from a Habitify backup.": "Habitifyのバックアップから習慣とその履歴をインポートします。",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "CSSファイルからカスタムテーマをインポートします。前にインポートしたカスタムテーマは置き換えられます。",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "OpenHabitTracker DockerコンテナのアドレスIII、ユーザーIV名、パスワードを使用してログインします。",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "OpenHabitTracker DockerイメージをダウンロードしてサーバーVで実行し、オンライン同期を有効にします。",
   "Change your password and log out.": "パスワードの変更とログアウトができます。",

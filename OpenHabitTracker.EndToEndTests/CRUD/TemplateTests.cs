@@ -20,14 +20,14 @@ public class TemplateTests : BaseTest
 
     private ILocator Disclosure(string category) => Page.Locator($"button[aria-expanded][aria-label='{category}']");
 
-    private ILocator CategoryBox(int index) => Page.Locator("[data-data-step-3]").Nth(index).Locator("input[type='checkbox']");
+    private ILocator CategoryBox(int index) => Page.Locator("[data-data-step-4]").Nth(index).Locator("input[type='checkbox']");
 
-    private ILocator AddButton() => Page.Locator("[data-data-step-6]");
+    private ILocator AddButton() => Page.Locator("[data-data-step-7]");
 
     private async Task OpenTreeAsync()
     {
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Page.Locator("[data-data-step-3]").ClickAsync();
         await Expect(Disclosure("Health")).ToBeVisibleAsync();
     }
 
@@ -117,7 +117,7 @@ public class TemplateTests : BaseTest
     {
         await OpenTreeAsync();
 
-        await Page.Locator("[data-data-step-5] input").UncheckAsync();
+        await Page.Locator("[data-data-step-6] input").UncheckAsync();
         await Disclosure("Sports").ClickAsync();
         await Page.Locator(Run).CheckAsync();
         await AddAsync("1");

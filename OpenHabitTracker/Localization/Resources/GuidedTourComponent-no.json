@@ -12,6 +12,7 @@
   "Add a new category.": "Legg til en ny kategori.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Last inn eksempelkategorier, notater, oppgaver og vaner.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Last inn et eksempel på egendefinert tema. Det erstatter det egendefinerte temaet som ble importert før.",
   "Choose ready-made habits and tasks to add.": "Velg ferdige vaner og oppgaver å legge til.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Kryss av en hel kategori, eller åpne den for å krysse av enkelte vaner og oppgaver.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Kryss av en vane eller en oppgave for å legge den til. De som allerede er i listene dine, er merket.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Importer vaner, oppgaver og historikken deres fra en HabitNow-sikkerhetskopi.",
   "Import habits, dailies and to-dos from Habitica.": "Importer vaner, daglige oppgaver og gjøremål fra Habitica.",
   "Import habits and their history from a Habitify backup.": "Importer vaner og historikken deres fra en Habitify-sikkerhetskopi.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Importer et egendefinert tema fra en CSS-fil. Det erstatter det egendefinerte temaet som ble importert før.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Bruk adressen, brukernavnet og passordet til din OpenHabitTracker Docker-container for å logge inn.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Last ned OpenHabitTracker Docker-image og kjør den på serveren din for å aktivere nettsynkronisering.",
   "Change your password and log out.": "Endre passordet ditt og logg ut.",

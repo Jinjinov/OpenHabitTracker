@@ -65,11 +65,4 @@ public class CustomThemeFileStore(string folder) : ICustomThemeStore
             throw;
         }
     }
-
-    public Task Delete()
-    {
-        File.Delete(FilePath);
-
-        return Task.CompletedTask;
-    }
 }

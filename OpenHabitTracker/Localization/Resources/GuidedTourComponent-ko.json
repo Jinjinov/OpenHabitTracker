@@ -12,6 +12,7 @@
   "Add a new category.": "새 카테고리를 추가합니다.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "카테고리, 메모, 할 일, 습관 예시를 불러옵니다.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "사용자 지정 테마 예시를 불러옵니다. 이전에 가져온 사용자 지정 테마를 대체합니다.",
   "Choose ready-made habits and tasks to add.": "추가할 기본 습관과 할 일을 선택합니다.",
   "Tick a whole category, or open it to tick single habits and tasks.": "카테고리 전체를 선택하거나, 펼쳐서 습관과 할 일을 하나씩 선택합니다.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "추가할 습관이나 할 일을 선택합니다. 이미 목록에 있는 항목은 표시되어 있습니다.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "HabitNow 백업에서 습관, 작업과 기록을 가져옵니다.",
   "Import habits, dailies and to-dos from Habitica.": "Habitica에서 습관, 일일 과제, 할 일을 가져옵니다.",
   "Import habits and their history from a Habitify backup.": "Habitify 백업에서 습관과 기록을 가져옵니다.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "CSS 파일에서 사용자 지정 테마를 가져옵니다. 이전에 가져온 사용자 지정 테마를 대체합니다.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "OpenHabitTracker Docker 컨테이너의 주소, 사용자 이름, 비밀번호로 로그인하세요.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "OpenHabitTracker Docker 이미지를 다운로드하여 서버에서 실행해 온라인 동기화를 활성화하세요.",
   "Change your password and log out.": "비밀번호를 변경하고 로그아웃하세요.",

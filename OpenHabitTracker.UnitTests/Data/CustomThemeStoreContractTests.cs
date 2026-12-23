@@ -41,21 +41,6 @@ public abstract class CustomThemeStoreContractTests
 
         Assert.That(await Sut.Load(), Is.EqualTo(".oht-row { border-radius: 0; }"));
     }
-
-    [Test]
-    public async Task Delete_ThenLoad_IsNull()
-    {
-        await Sut.Save(Theme);
-        await Sut.Delete();
-
-        Assert.That(await Sut.Load(), Is.Null);
-    }
-
-    [Test]
-    public async Task Delete_NoTheme_DoesNotThrow()
-    {
-        await Assert.DoesNotThrowAsync(Sut.Delete);
-    }
 }
 
 [TestFixture]

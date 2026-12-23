@@ -98,6 +98,57 @@ public class CustomThemeStyleTests : BaseTest
         Assert.That(await BodyBackgroundAsync(), Is.Not.EqualTo(ThemeBackground));
     }
 
+    // The setting is written to IndexedDB after the page already shows the theme.
+    private async Task ReloadAsync(string theme)
+    {
+        await WaitForIndexedDbAsync("SettingsEntity", $"settings => settings.some(s => (s.theme ?? s.Theme) === '{theme}')");
+        await Page.ReloadAsync();
+        await Page.WaitForLoadStateAsync(Microsoft.Playwright.LoadState.NetworkIdle);
+        await Expect(Page.Locator("nav[aria-label]")).ToBeVisibleAsync();
+    }
+
+    // The only test that sees the localStorage store keep the theme.
+    [Test]
+    public async Task CustomTheme_ImportedFromACssFile_IsStillAppliedAfterAReload()
+    {
+        await ImportCustomThemeAsync(Theme);
+
+        await ReloadAsync("custom");
+
+        await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
+
+        await OpenSidebarAsync("bi-gear");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Page.Locator("style#custom-theme").TextContentAsync(), Is.EqualTo(Theme));
+            Assert.That(await BodyBackgroundAsync(), Is.EqualTo(ThemeBackground));
+            Assert.That(await Page.Locator("select[aria-label='Theme']").InputValueAsync(), Is.EqualTo("custom"));
+        });
+    }
+
+    // The copy the app carries is the file beside Themes.md, and it is kept like an imported one.
+    [Test]
+    public async Task ExampleTheme_Loaded_IsTheFileBesideThemesMdAndStillAppliedAfterAReload()
+    {
+        string example = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "ExampleTheme.css"));
+
+        await OpenSidebarAsync("bi-database");
+        await Page.Locator("[data-data-step-2]").ClickAsync();
+        await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
+        await CloseSidebarAsync();
+
+        await ReloadAsync("custom");
+
+        await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await Page.Locator("style#custom-theme").TextContentAsync(), Is.EqualTo(example));
+            Assert.That(await Page.EvaluateAsync<string?>("() => localStorage.getItem('CustomTheme')"), Is.EqualTo(example));
+        });
+    }
+
     [Test]
     public async Task CustomTheme_HoldingAClosingStyleTag_StaysText()
     {

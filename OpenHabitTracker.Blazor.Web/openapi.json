@@ -4036,17 +4036,6 @@
             "description": "OK"
           }
         }
-      },
-      "delete": {
-        "tags": [
-          "Theme"
-        ],
-        "operationId": "DeleteTheme",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
       }
     }
   },

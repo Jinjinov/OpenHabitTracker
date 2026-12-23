@@ -1,0 +1,371 @@
+/* "Rounded", an example custom theme for OpenHabitTracker, by ike-sudo404 (https://github.com/ike-sudo404),
+   first made in https://github.com/Jinjinov/OpenHabitTracker/pull/40 and rebuilt here on the oht- classes.
+   The app keeps the default theme loaded under a custom theme, so this file holds only the overrides.
+   app.css squares every corner with !important, so the radius rules below carry !important too. */
+
+/* 1. COLOURS ------------------------------------------------------------ */
+/* Green means done. Everything else stays neutral, so the green stands out. */
+
+[data-bs-theme=dark] {
+    --bs-body-bg: #0e1110;          --bs-body-bg-rgb: 14, 17, 16;
+    --bs-body-color: #e4e9e6;       --bs-body-color-rgb: 228, 233, 230;
+    --bs-secondary-bg: #0e1110;     --bs-secondary-bg-rgb: 14, 17, 16;
+    --bs-tertiary-bg: #252b29;      --bs-tertiary-bg-rgb: 37, 43, 41;
+    --bs-border-color: #2a312e;
+    --bs-secondary-color: #929e99;
+    --bs-success-bg-subtle: #2f755e;
+    --bs-warning-bg-subtle: #6e5119;
+    --bs-danger-bg-subtle: #6b3335;
+    --bs-primary-bg-subtle: #2b3a5a;
+    --bs-info-bg-subtle: #1f4650;
+    --bs-secondary-bg-subtle: #3a413e;
+    --bs-dark-bg-subtle: #1f2523;
+    --bs-light-bg-subtle: #4a524f;
+    --rounded-card: #181d1b;
+    --rounded-field: #232927;
+    --rounded-hover: #2e3633;
+    --rounded-muted: #929e99;
+    --rounded-faint: #7a8580;
+    --rounded-weekend: #c4b183;
+    --rounded-ring: #d3e4db;
+    --rounded-accent: #2f755e;
+    --rounded-accent-text: #8ccbb2;
+    --rounded-ok-bg: #1a2c25;       --rounded-ok-text: #8ccbb2;
+    --rounded-soon-bg: #372b12;     --rounded-soon-text: #e6c27a;
+    --rounded-late-bg: #3d2022;     --rounded-late-text: #f0a6a3;
+}
+
+[data-bs-theme=light] {
+    --bs-body-bg: #eff2f0;          --bs-body-bg-rgb: 239, 242, 240;
+    --bs-body-color: #1d2422;       --bs-body-color-rgb: 29, 36, 34;
+    --bs-secondary-bg: #eff2f0;     --bs-secondary-bg-rgb: 239, 242, 240;
+    --bs-tertiary-bg: #e9edeb;      --bs-tertiary-bg-rgb: 233, 237, 235;
+    --bs-border-color: #d8dfdb;
+    --bs-secondary-color: #5b6762;
+    --bs-success-bg-subtle: #a4d8c2;
+    --bs-warning-bg-subtle: #f1d592;
+    --bs-danger-bg-subtle: #f0bdbb;
+    --bs-primary-bg-subtle: #cddaf5;
+    --bs-info-bg-subtle: #c3e3ea;
+    --bs-secondary-bg-subtle: #d7ddda;
+    --bs-dark-bg-subtle: #c9d0cc;
+    --bs-light-bg-subtle: #f8faf9;
+    --rounded-card: #ffffff;
+    --rounded-field: #eef2f0;
+    --rounded-hover: #e0e7e3;
+    --rounded-muted: #5b6762;
+    --rounded-faint: #66716c;
+    --rounded-weekend: #7d6520;
+    --rounded-ring: #2f755e;
+    --rounded-accent: #2f755e;
+    --rounded-accent-text: #24624e;
+    --rounded-ok-bg: #e0f1ea;       --rounded-ok-text: #24624e;
+    --rounded-soon-bg: #fbedca;     --rounded-soon-text: #76540d;
+    --rounded-late-bg: #fbe1e0;     --rounded-late-text: #96332f;
+}
+
+/* 2. BUTTONS AND FIELDS ------------------------------------------------- */
+
+html body .btn { border-radius: 10px !important; }
+
+.btn-outline-primary {
+    --bs-btn-color: var(--rounded-muted);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--rounded-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--rounded-hover);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-color: var(--rounded-faint);
+    --bs-btn-disabled-border-color: transparent;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--rounded-accent);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-bg: #38896f;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-bg: #286450;
+    --bs-btn-active-border-color: transparent;
+}
+
+html body .form-control:not(.bg-transparent),
+html body .form-select { border-radius: 10px !important; }
+
+.form-control:not(.bg-transparent),
+.form-select:not([class*=bg-]) { background-color: var(--rounded-field); border-color: transparent; }
+
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--rounded-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rounded-accent) 55%, transparent);
+}
+
+.form-check-input { background-color: transparent; border-color: var(--rounded-faint); }
+.form-check-input:checked { background-color: var(--rounded-accent); border-color: var(--rounded-accent); }
+
+html body .oht-add-new {
+    background: var(--rounded-card);
+    border-radius: 14px !important;
+    overflow: hidden;
+}
+
+.oht-add-new .input-group-text { background: none; border: 0; color: var(--rounded-accent-text) !important; }
+
+.oht-nav .nav-link { border-radius: 8px; color: var(--rounded-muted); }
+.oht-nav .nav-link.active { background-color: var(--rounded-hover) !important; color: var(--bs-body-color); }
+
+html body .list-group { border-radius: 14px !important; }
+.list-group-item { background-color: var(--rounded-card); padding-block: 10px; }
+
+/* 3. ROWS: NOTES, TASKS, HABITS ----------------------------------------- */
+/* Each row is a card. The colour the user picked becomes a bar on its left edge. */
+
+.oht-row {
+    margin-block: 8px !important;
+    background: var(--rounded-card);
+    border-radius: 14px;
+}
+
+.oht-habit-row { align-items: center; }
+
+:is(.oht-row-main, .oht-detail) {
+    --rounded-bar: transparent;
+    position: relative;
+    background: none !important;
+}
+
+:is(.oht-row-main, .oht-detail)::before {
+    content: "";
+    position: absolute;
+    inset: 10px auto 10px 0;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--rounded-bar);
+}
+
+:is(.oht-row-main, .oht-detail) {
+    &.oht-color-primary { --rounded-bar: #7093de; }
+    &.oht-color-secondary { --rounded-bar: #87928d; }
+    &.oht-color-success { --rounded-bar: #4bab87; }
+    &.oht-color-danger { --rounded-bar: #d9716c; }
+    &.oht-color-warning { --rounded-bar: #d8a645; }
+    &.oht-color-info { --rounded-bar: #45a5b9; }
+    &.oht-color-light { --rounded-bar: #c3ccc8; }
+    &.oht-color-dark { --rounded-bar: #56615c; }
+}
+
+/* A checklist repeats the colour of its row. */
+.oht-items { background: none !important; }
+
+.oht-row .oht-priority { color: var(--rounded-faint); }
+
+.oht-row :is(.oht-priority, .oht-title, .oht-planned, .oht-content),
+.oht-row .oht-items .input-group-text { border-color: transparent; }
+
+.oht-planned { color: var(--rounded-muted); }
+.oht-content { padding: 0 16px 14px; }
+:is(.oht-task-row, .oht-note-row) > .oht-row-main { padding-block: 4px; }
+.oht-task-row .oht-done-button { margin-inline: 6px !important; }
+
+/* 4. STATUS ------------------------------------------------------------- */
+
+html body .oht-row-header > .oht-status {
+    align-self: center;
+    margin-inline: 8px 12px !important;
+    padding: 3px 12px;
+    border: 0;
+    border-radius: 99px !important;
+}
+
+.oht-status.oht-urgency-ok, .badge.bg-success-subtle { background: var(--rounded-ok-bg) !important; color: var(--rounded-ok-text) !important; }
+.oht-status.oht-urgency-soon, .badge.bg-warning-subtle { background: var(--rounded-soon-bg) !important; color: var(--rounded-soon-text) !important; }
+.oht-status.oht-urgency-late, .badge.bg-danger-subtle { background: var(--rounded-late-bg) !important; color: var(--rounded-late-text) !important; }
+
+/* 5. CALENDAR DAYS ------------------------------------------------------ */
+/* The app lays days out 50px apart, so a 36px circle keeps 7px on each side. */
+
+.oht-row > .oht-row-calendar { padding-inline: 8px; }
+
+:is(.oht-row-calendar, .oht-detail-calendar) .oht-cell {
+    width: 36px !important;
+    height: 36px !important;
+    margin: 7px;
+    border: 0 !important;
+    border-radius: 50%;
+    font-size: 14px;
+}
+
+:is(.oht-row-calendar, .oht-detail-calendar) .oht-cell {
+    &:not(.oht-weekend, .oht-outside) { color: var(--rounded-muted) !important; }
+    &.oht-weekend:not(.oht-outside) { color: var(--rounded-weekend) !important; }
+    &.oht-outside { color: var(--rounded-faint) !important; }
+    &.oht-outside:not(.oht-done, .oht-partial) { background: none !important; }
+    &:is(.oht-done, .oht-partial) { color: var(--bs-body-color) !important; }
+    /* The app marks today and the selected day with a thick border. Show a ring instead. */
+    &:is(.oht-today, .oht-selected) { box-shadow: 0 0 0 2px var(--rounded-card), 0 0 0 4px var(--rounded-ring); }
+    &:focus-visible { outline: 2px solid var(--rounded-ring); outline-offset: 2px; }
+}
+
+.oht-detail-calendar .oht-weekday { height: 32px !important; border: 0 !important; color: var(--rounded-muted); font-size: 14px; }
+.oht-detail-calendar .oht-calendar-weekdays { background: none !important; }
+.oht-detail-calendar :is(.oht-calendar-nav, .oht-calendar-count, .oht-completion) > span.input-group-text { background: none; font-weight: 600; }
+
+/* In the list, a done day shows its value, or a tick when it has none, instead of the date. */
+.oht-row-calendar .oht-cell:is(.oht-done, .oht-partial):has(.oht-cell-value:not(:empty)) .oht-cell-date,
+.oht-row-calendar .oht-cell.oht-done:has(.oht-cell-value:empty) .oht-cell-date { display: none; }
+
+.oht-row-calendar .oht-cell-value { font-size: 12px; font-weight: 600; letter-spacing: -.02em; }
+
+.oht-row-calendar .oht-cell.oht-done:has(.oht-cell-value:empty)::before {
+    content: "\2713";
+    content: "\2713" / "";
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* In the month calendar the date matters, so the value goes below the circle. */
+.oht-detail-calendar .oht-cell { position: relative; margin-bottom: 16px; }
+
+.oht-detail-calendar .oht-cell-value {
+    position: absolute;
+    top: calc(100% + 5px);
+    color: var(--rounded-muted);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* 6. DETAILS: NOTE, TASK, HABIT ----------------------------------------- */
+/* Labels sit above their fields. Only blocks without buttons or fields are
+   reordered, so Tab still moves through the fields in the order they appear. */
+
+.oht-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 24px;
+    align-items: end;
+    padding: 24px 28px 28px;
+    background: var(--rounded-card) !important;
+    border-radius: 18px;
+
+    &::before { inset: 24px auto 24px 0; }
+
+    .input-group-text, .form-control, .form-select { border-color: transparent; }
+    :is(.oht-stat, .oht-created-updated, .oht-chart > *) { border: 0 !important; }
+
+    /* Neighbouring fields get a gap instead of a shared edge. */
+    .form-control + :is(.form-control, .form-select) { margin-left: 8px !important; }
+
+    /* Settings: label on its own line, then the field. */
+    > .oht-field:not(.oht-field-timer, .oht-field-repeat-days, .oht-field-content) {
+        flex-wrap: wrap !important;
+        row-gap: 6px;
+        > .oht-field-label {
+            width: 100%;
+            padding: 0;
+            color: var(--rounded-muted);
+            font-size: 14px;
+        }
+    }
+}
+
+/* Title row, with room on the right for the close button. */
+.oht-detail-header {
+    align-items: center;
+    padding-right: 48px;
+    .oht-title { font-size: 22px; font-weight: 600; }
+    .oht-priority .form-select { background-color: transparent !important; color: var(--rounded-muted); }
+}
+
+/* Close: a cross in the top corner in place of the full-width bar.
+   The button keeps its text for screen readers. */
+.oht-detail-frame { position: relative; container-type: inline-size; }
+
+.oht-detail-close {
+    position: absolute;
+    top: 28px;
+    right: 28px;
+    width: auto;
+    z-index: 2;
+}
+
+.oht-close-button {
+    --bs-btn-bg: var(--rounded-field);
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--rounded-hover);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--rounded-hover);
+    --bs-btn-active-color: var(--bs-body-color);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    font-size: 0;
+    &::before { content: "\2715"; content: "\2715" / ""; font-size: 16px; }
+}
+
+/* The app repeats the item's colour on the category menu. The colour menu is enough. */
+.oht-field-category .form-select { background-color: var(--rounded-field) !important; }
+
+/* Timer: one bar the size of a field. */
+.oht-field-timer { background: var(--rounded-field); border-radius: 10px; }
+
+/* Checklist */
+.oht-detail .oht-items .input-group > :first-child:not(.form-control) { padding-left: 4px; }
+.oht-detail .oht-items .form-control { padding-left: 4px; }
+
+/* Streaks, directly under the title. */
+.oht-habit-detail > .oht-detail-header { order: -2; }
+
+.oht-stat-streaks {
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 40px;
+    padding: 16px 20px !important;
+    background: var(--rounded-field);
+    border-radius: 12px !important;
+    font-size: 18px;
+    font-weight: 600;
+    span { display: block; color: var(--rounded-muted); font-size: 13px; font-weight: 400; }
+}
+
+/* The remaining statistics, last and quieter. */
+.oht-habit-detail > .oht-stat:not(.oht-stat-streaks) {
+    order: 1;
+    align-self: start;
+    padding: 0 !important;
+    color: var(--rounded-muted);
+    font-size: 14px;
+}
+
+.oht-habit-detail > .oht-created-updated { order: 2; }
+.oht-created-updated { padding: 0 !important; color: var(--rounded-muted); }
+
+/* Two columns of settings where the detail itself has room, measured on the frame around it rather than on the window,
+   because from 1280px the detail shares the window with the list. 800px holds two fields of the width one gets on a phone. */
+@container (min-width: 800px) {
+    .oht-detail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        > * { grid-column: 1 / -1; }
+    }
+
+    .oht-habit-detail > :is(.oht-field-start, .oht-field-repeat, .oht-field-planned, .oht-field-duration, .oht-field-display, .oht-field-target,
+                             .oht-stat-time-spent, .oht-stat-elapsed, .oht-stat-repeat-interval, .oht-stat-average-interval,
+                             .oht-field-category, .oht-field-color),
+    .oht-habit-detail > .oht-field-display + .oht-field-timer,
+    .oht-task-detail > :is(.oht-field-duration, .oht-field-timer, .oht-field-started, .oht-field-completed, .oht-field-category, .oht-field-color),
+    .oht-note-detail > :is(.oht-field-category, .oht-field-color) { grid-column: span 1; }
+}
+
+/* Phones: the calendar is 350px wide and needs the room. */
+@media (max-width: 767px) {
+    .oht-detail { padding: 20px 16px 24px; }
+    .oht-detail-close { top: 24px; right: 16px; }
+    .oht-detail-header .oht-title { font-size: 19px; }
+}

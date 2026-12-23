@@ -38,12 +38,17 @@ public class SettingsLayoutTests : BaseTest
     {
         await Page.SetViewportSizeAsync(width, 1080);
         await GotoAsync();
+
+        // A theme that changes nothing, so the Custom option of the theme picker is measured too.
+        await ImportCustomThemeAsync("body { }");
+
         await OpenSidebarAsync("bi-gear");
 
         ILocator select = Page.Locator("[data-settings-step-20] select");
         ILocator sidebar = Page.Locator("#sidebar-container");
 
         string[] languages = await select.Locator("option").EvaluateAllAsync<string[]>("options => options.map(x => x.value)");
+        int customListed = await Page.Locator("select[aria-label='Theme'] option[value='custom']").CountAsync();
         string current = await select.InputValueAsync();
         string text = await sidebar.InnerTextAsync();
 
@@ -67,6 +72,7 @@ public class SettingsLayoutTests : BaseTest
         Assert.Multiple(() =>
         {
             Assert.That(languages, Has.Length.EqualTo(20));
+            Assert.That(customListed, Is.EqualTo(1));
             Assert.That(problems, Is.Empty, string.Join(Environment.NewLine, problems));
         });
     }

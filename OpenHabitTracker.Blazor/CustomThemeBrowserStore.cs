@@ -14,6 +14,4 @@ public class CustomThemeBrowserStore(IJsInterop jsInterop) : ICustomThemeStore
     public async Task<string?> Load() => await _jsInterop.GetLocalStorageItem(Key);
 
     public async Task Save(string css) => await _jsInterop.SetLocalStorageItem(Key, css);
-
-    public async Task Delete() => await _jsInterop.SetLocalStorageItem(Key, null);
 }

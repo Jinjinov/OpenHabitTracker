@@ -33,6 +33,34 @@ public class FileDialogTests : AndroidTest
         Assert.That(ConfirmImport(), Does.StartWith(format), "The summary names another format");
     }
 
+    // The theme is read through the system picker, saved beside the database, and applied again on the next launch.
+    [Test]
+    public void ImportTheme_FilePickedInTheSystemPicker_IsAppliedAgainAfterARelaunch()
+    {
+        PushToDownloads(ThemeFixture, "oht-theme.css");
+
+        ClearApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenSidebar("bi-database");
+        WaitForElement("button:has(i.bi-box-arrow-in-right)").Click();
+
+        Driver.Context = NativeContext;
+        PickFromDownloads("oht-theme.css");
+
+        SwitchToWebView();
+        AssertNoErrorShown();
+        Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The imported theme is not applied");
+
+        Driver.Context = NativeContext;
+        TerminateApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The theme is not applied after the relaunch");
+    }
+
     // The export goes through the system's create-document dialog; the file it writes is pulled back and checked.
     [Test]
     public void ExportJson_SavedInTheSystemSaveDialog_FileHoldsTheData()
@@ -46,7 +74,7 @@ public class FileDialogTests : AndroidTest
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-8]").Click();
+        WaitForElement("[data-data-step-9]").Click();
 
         Driver.Context = NativeContext;
         WaitForNativeElement(By.Id("com.google.android.documentsui:id/container_save"));

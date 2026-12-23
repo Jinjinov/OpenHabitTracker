@@ -21,7 +21,8 @@ public class OpenFile(PhotinoWindow mainWindow) : IOpenFile
         ("Loop Habit Tracker", new string[] { ".db", ".zip" }),
         ("HabitNow", new string[] { ".hn" }),
         ("Habitica", new string[] { ".json" }),
-        ("Habitify", new string[] { ".db" })
+        ("Habitify", new string[] { ".db" }),
+        ("Theme", new string[] { ".css" })
     ];
 
     public RenderFragment OpenFileDialog(string css, string content, Func<string, Stream, Task> onFileOpened)

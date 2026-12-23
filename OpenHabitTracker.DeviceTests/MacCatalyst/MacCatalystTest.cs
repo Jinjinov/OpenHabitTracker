@@ -16,7 +16,7 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
     // Launched by its path, because a build of the same bundle id also sits in the work folder's bin.
     protected static readonly string BuildUnderTest = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenHabitTracker.DeviceTests", "maccatalyst", "debug", "OpenHT.app");
 
-    // The sandbox container's Library, where the app keeps OpenHT.db, Window.yaml and Error.log.
+    // The sandbox container's Library, where the app keeps OpenHT.db, Window.yaml, Error.log and CustomTheme.css.
     protected static readonly string AppLibrary = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Containers", BundleId, "Data", "Library");
 
     // A first launch runs every migration before the page renders.
@@ -67,7 +67,7 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
     {
         TerminateApp();
 
-        foreach (string file in new[] { "OpenHT.db", "OpenHT.db-wal", "OpenHT.db-shm", "Window.yaml", "Error.log" })
+        foreach (string file in new[] { "OpenHT.db", "OpenHT.db-wal", "OpenHT.db-shm", "Window.yaml", "Error.log", "CustomTheme.css" })
             File.Delete(Path.Combine(AppLibrary, file));
 
         string savedState = Path.Combine(AppLibrary, "Saved Application State", $"{BundleId}~iosmac.savedState");
@@ -122,6 +122,48 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
         WaitForNativeElement(SceneWindow);
 
         return Driver.FindElement(SceneWindow).Rect;
+    }
+
+    // The color at the middle of the app's window, from a screenshot of the window.
+    // .NET has no portable PNG decoder, so sips, which ships with macOS, turns the screenshot into a BMP first.
+    protected (int Red, int Green, int Blue) WindowMiddlePixel()
+    {
+        string png = Path.Combine(Path.GetTempPath(), $"oht-window-{Guid.NewGuid():N}.png");
+        string bmp = Path.ChangeExtension(png, ".bmp");
+
+        try
+        {
+            ((ITakesScreenshot)WaitForNativeElement(SceneWindow)).GetScreenshot().SaveAsFile(png);
+
+            using (System.Diagnostics.Process sips = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sips", ["-s", "format", "bmp", png, "--out", bmp]) { UseShellExecute = false, RedirectStandardOutput = true })!)
+            {
+                sips.StandardOutput.ReadToEnd();
+                sips.WaitForExit();
+
+                Assert.That(sips.ExitCode, Is.Zero, "sips did not turn the screenshot into a BMP");
+            }
+
+            byte[] bytes = File.ReadAllBytes(bmp);
+
+            // A BMP header gives where the pixels start, the size, and the bits per pixel; its rows are padded to 4 bytes,
+            // run bottom up when the height is positive, and hold each pixel as blue, green, red.
+            int start = BitConverter.ToInt32(bytes, 10);
+            int width = BitConverter.ToInt32(bytes, 18);
+            int height = BitConverter.ToInt32(bytes, 22);
+            int bitsPerPixel = BitConverter.ToInt16(bytes, 28);
+
+            int rows = Math.Abs(height);
+            int row = height > 0 ? rows - 1 - rows / 2 : rows / 2;
+            int stride = (width * bitsPerPixel + 31) / 32 * 4;
+            int pixel = start + row * stride + width / 2 * (bitsPerPixel / 8);
+
+            return (bytes[pixel + 2], bytes[pixel + 1], bytes[pixel]);
+        }
+        finally
+        {
+            File.Delete(png);
+            File.Delete(bmp);
+        }
     }
 
     // Drags with the mouse, in screen points.

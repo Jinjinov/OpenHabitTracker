@@ -29,6 +29,10 @@
             <small>@Loc["Theme"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Theme"]" Value="_settings.Theme" ValueExpression="() => _settings.Theme" TValue="string" ValueChanged="SaveTheme">
                 <option value="default">default</option>
+                @if (_hasCustomTheme || _settings.Theme == CustomTheme.Name)
+                {
+                    <option value="@CustomTheme.Name">@Loc["Custom"]</option>
+                }
                 <option value="cerulean">cerulean</option>
                 <option value="cosmo">cosmo</option>
                 <option value="cyborg">cyborg</option>
@@ -405,12 +409,15 @@
 
     bool _exactTimingAllowed;
 
+    bool _hasCustomTheme;
+
     DotNetObjectReference<Settings>? _selfReference;
 
     protected override async Task OnInitializedAsync()
     {
         _notificationPermission = await Notifications.GetPermission();
         _exactTimingAllowed = await Notifications.IsExactTimingAllowed();
+        _hasCustomTheme = await CustomTheme.GetCss() is not null;
     }
 
     // Returning from the OS settings page does not reload the app and does not rebuild this

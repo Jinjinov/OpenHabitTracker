@@ -6,7 +6,7 @@ using OpenHabitTracker.Dto;
 
 namespace OpenHabitTracker.Blazor.Web.Controllers;
 
-// The one custom theme of the instance, which every signed-in user can replace or remove,
+// The one custom theme of the instance, which every signed-in user can replace,
 // in the same file the server's own pages load.
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 [ApiController]
@@ -31,15 +31,6 @@ public class ThemeController(IEnumerable<ICustomThemeStore> stores) : Controller
             return BadRequest();
 
         await _store.Save(theme.Css!);
-
-        return Ok();
-    }
-
-    [HttpDelete]
-    [EndpointName("DeleteTheme")]
-    public async Task<ActionResult> DeleteTheme()
-    {
-        await _store.Delete();
 
         return Ok();
     }

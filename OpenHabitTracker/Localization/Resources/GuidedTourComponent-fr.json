@@ -12,6 +12,7 @@
   "Add a new category.": "Ajouter une nouvelle catégorie.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Charger des exemples de catégories, notes, tâches et habitudes.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Charger un exemple de thème personnalisé. Il remplace le thème personnalisé importé auparavant.",
   "Choose ready-made habits and tasks to add.": "Choisir des habitudes et des tâches toutes prêtes à ajouter.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Cocher une catégorie entière, ou l'ouvrir pour cocher des habitudes et des tâches une à une.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Cocher une habitude ou une tâche pour l'ajouter. Celles qui sont déjà dans vos listes sont signalées.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Importe les habitudes, les tâches et leur historique depuis une sauvegarde HabitNow.",
   "Import habits, dailies and to-dos from Habitica.": "Importe les habitudes, les quotidiennes et les tâches depuis Habitica.",
   "Import habits and their history from a Habitify backup.": "Importe les habitudes et leur historique depuis une sauvegarde Habitify.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Importe un thème personnalisé depuis un fichier CSS. Il remplace le thème personnalisé importé auparavant.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Utilise l'adresse, le nom d'utilisateur et le mot de passe de ton conteneur Docker OpenHabitTracker pour te connecter.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Télécharge l'image Docker OpenHabitTracker et exécute-la sur ton serveur pour activer la sync en ligne.",
   "Change your password and log out.": "Change ton mot de passe et déconnecte-toi.",

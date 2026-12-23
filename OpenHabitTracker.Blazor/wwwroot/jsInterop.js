@@ -59,12 +59,8 @@ export function getLocalStorageItem(key) {
     return localStorage.getItem(key);
 }
 
-// A null value removes the item.
 export function setLocalStorageItem(key, value) {
-    if (value === null)
-        localStorage.removeItem(key);
-    else
-        localStorage.setItem(key, value);
+    localStorage.setItem(key, value);
 }
 
 export function focusElement(element) {

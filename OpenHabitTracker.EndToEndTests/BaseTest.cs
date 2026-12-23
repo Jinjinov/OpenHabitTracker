@@ -90,6 +90,25 @@ public abstract class BaseTest : PlaywrightTest
         await CloseSidebarAsync();
     }
 
+    // Imports the CSS as the custom theme through the Data page's file input, which picks and applies it.
+    protected async Task ImportCustomThemeAsync(string css)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"oht-custom-theme-{Guid.NewGuid():N}.css");
+        await File.WriteAllTextAsync(path, css);
+
+        try
+        {
+            await OpenSidebarAsync("bi-database");
+            await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(path);
+            await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
+            await CloseSidebarAsync();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     protected async Task NavigateToAsync(string dataStepSelector)
     {
         await Page.Locator(dataStepSelector).ClickAsync();

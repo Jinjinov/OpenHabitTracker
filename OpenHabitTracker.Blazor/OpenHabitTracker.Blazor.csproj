@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The one copy of the example theme, beside Themes.md, which Load example custom theme reads. -->
+    <EmbeddedResource Include="..\ExampleTheme.css" LogicalName="ExampleTheme.css" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OpenHabitTracker.Backup\OpenHabitTracker.Backup.csproj" />
     <ProjectReference Include="..\OpenHabitTracker\OpenHabitTracker.csproj" />
   </ItemGroup>

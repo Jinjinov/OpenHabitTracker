@@ -24,7 +24,7 @@
             int tickedCount = addable.Count(_ticked.Contains);
 
             <li>
-                <div class="d-flex align-items-center" data-data-step-3>
+                <div class="d-flex align-items-center" data-data-step-4>
                     <button class="btn btn-plain p-0 me-2" aria-expanded="@(isOpen ? "true" : "false")" aria-label="@categoryTitle" @onclick="() => ToggleOpen(category)">
                         <i class="@($"bi {(isOpen ? "bi-chevron-down" : "bi-chevron-right")}")" aria-hidden="true"></i>
                     </button>
@@ -43,7 +43,7 @@
                             bool added = TemplateService.IsAdded(habit, addedHabits);
                             bool ticked = added || _ticked.Contains(habit);
 
-                            <li class="form-check" data-data-step-4>
+                            <li class="form-check" data-data-step-5>
                                 <InputCheckbox id="@id" class="form-check-input" Value="ticked" ValueExpression="() => ticked" ValueChanged="(bool tick) => Tick(habit, tick)" disabled="@added" />
                                 <label for="@id" class="form-check-label">
                                     <i class="bi bi-repeat" aria-hidden="true"></i> @TemplateService.Text(habit.Title)
@@ -62,7 +62,7 @@
                             bool added = TemplateService.IsAdded(task, addedTasks);
                             bool ticked = added || _ticked.Contains(task);
 
-                            <li class="form-check" data-data-step-4>
+                            <li class="form-check" data-data-step-5>
                                 <InputCheckbox id="@id" class="form-check-input" Value="ticked" ValueExpression="() => ticked" ValueChanged="(bool tick) => Tick(task, tick)" disabled="@added" />
                                 <label for="@id" class="form-check-label">
                                     <i class="bi bi-list-task" aria-hidden="true"></i> @TemplateService.Text(task.Title)
@@ -82,11 +82,11 @@
 
     int count = TemplateCatalog.Categories.Sum(x => Addable(x, addedHabits, addedTasks).Count(_ticked.Contains));
 
-    <div data-data-step-5>
+    <div data-data-step-6>
         <CheckBox Checked="_createCategories" CheckedChanged="(bool? create) => _createCategories = create == true">@Loc["Create categories"]</CheckBox>
     </div>
 
-    <button class="btn btn-primary w-100 my-1" disabled="@(count == 0 || _adding)" @onclick="Add" data-data-step-6>@Loc["Add"] (@count)</button>
+    <button class="btn btn-primary w-100 my-1" disabled="@(count == 0 || _adding)" @onclick="Add" data-data-step-7>@Loc["Add"] (@count)</button>
 }
 
 @code {

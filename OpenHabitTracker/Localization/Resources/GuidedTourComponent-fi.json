@@ -12,6 +12,7 @@
   "Add a new category.": "Lisää uusi kategoria.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Lataa esimerkkikategoriat, muistiinpanot, tehtävät ja tavat.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Lataa esimerkki omasta teemasta. Se korvaa aiemmin tuodun oman teeman.",
   "Choose ready-made habits and tasks to add.": "Valitse valmiita tapoja ja tehtäviä lisättäväksi.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Rastita koko kategoria tai avaa se ja rastita yksittäisiä tapoja ja tehtäviä.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Rastita tapa tai tehtävä lisätäksesi sen. Listoissasi jo olevat on merkitty.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Tuo tavat, tehtävät ja niiden historia HabitNow-varmuuskopiosta.",
   "Import habits, dailies and to-dos from Habitica.": "Tuo tavat, päivittäiset tehtävät ja tehtävät sovelluksesta Habitica.",
   "Import habits and their history from a Habitify backup.": "Tuo tavat ja niiden historia Habitify-varmuuskopiosta.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Tuo oma teema CSS-tiedostosta. Se korvaa aiemmin tuodun oman teeman.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Käytä OpenHabitTracker Docker -säilösi osoitetta, käyttäjätunnusta ja salasanaa kirjautuaksesi sisään.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Lataa OpenHabitTracker Docker -image ja suorita se palvelimellasi ottaaksesi online-synkronoinnin käyttöön.",
   "Change your password and log out.": "Vaihda salasanasi ja kirjaudu ulos.",

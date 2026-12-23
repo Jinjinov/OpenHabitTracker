@@ -67,10 +67,10 @@ public class TemplatesComponentTests
     private static void Open(IRenderedComponent<TemplatesComponent> cut, string category) => DisclosureButton(cut, category).Click();
 
     private static IElement CategoryBox(IRenderedComponent<TemplatesComponent> cut, string category) =>
-        cut.FindAll("[data-data-step-3] input[type='checkbox']")[CategoryIndex(category)];
+        cut.FindAll("[data-data-step-4] input[type='checkbox']")[CategoryIndex(category)];
 
     private static string CategoryCount(IRenderedComponent<TemplatesComponent> cut, string category) =>
-        cut.FindAll("[data-data-step-3] label small")[CategoryIndex(category)].TextContent;
+        cut.FindAll("[data-data-step-4] label small")[CategoryIndex(category)].TextContent;
 
     private static IElement Item(IRenderedComponent<TemplatesComponent> cut, string title) => cut.Find($"#{ItemId(title)}");
 
@@ -78,7 +78,7 @@ public class TemplatesComponentTests
     private static string ItemText(IRenderedComponent<TemplatesComponent> cut, string title) =>
         string.Join(" ", cut.Find($"label[for='{ItemId(title)}']").TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-    private static IElement AddButton(IRenderedComponent<TemplatesComponent> cut) => cut.Find("[data-data-step-6]");
+    private static IElement AddButton(IRenderedComponent<TemplatesComponent> cut) => cut.Find("[data-data-step-7]");
 
     private static void Tick(IRenderedComponent<TemplatesComponent> cut, string title, bool tick = true) => Item(cut, title).Change(tick);
 
@@ -319,15 +319,15 @@ public class TemplatesComponentTests
         IRenderedComponent<TemplatesComponent> cut = Render();
         Open(cut, "Sports");
 
-        bool onAtFirst = cut.Find("[data-data-step-5] input").HasAttribute("checked");
+        bool onAtFirst = cut.Find("[data-data-step-6] input").HasAttribute("checked");
 
-        cut.Find("[data-data-step-5] input").Change(false);
+        cut.Find("[data-data-step-6] input").Change(false);
         Tick(cut, "Run");
         await AddButton(cut).ClickAsync(new MouseEventArgs());
 
         long runCategory = (await _app.Store.GetHabits()).Single().CategoryId;
 
-        cut.Find("[data-data-step-5] input").Change(true);
+        cut.Find("[data-data-step-6] input").Change(true);
         Tick(cut, "Yoga");
         await AddButton(cut).ClickAsync(new MouseEventArgs());
 
@@ -345,9 +345,9 @@ public class TemplatesComponentTests
     {
         await Seed();
 
-        Render().Find("[data-data-step-5] input").Change(false);
+        Render().Find("[data-data-step-6] input").Change(false);
 
-        Assert.That(Render().Find("[data-data-step-5] input").HasAttribute("checked"), Is.True);
+        Assert.That(Render().Find("[data-data-step-6] input").HasAttribute("checked"), Is.True);
     }
 
     [Test]

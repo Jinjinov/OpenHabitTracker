@@ -54,17 +54,18 @@ public class ThemeControllerTests
         Assert.That((await _client.GetThemeAsync()).Css, Is.EqualTo(".oht-row { color: red; } /* ✓ */"));
     }
 
+    // Nothing in the app deletes a theme, so the API offers no way to.
     [Test]
-    public async Task Delete_ThenGet_AnswersANullCss()
+    public async Task Delete_IsNotAllowed_AndKeepsTheTheme()
     {
         await _client.SaveThemeAsync(new CustomThemeDto { Css = ".oht-row { color: red; }" });
 
-        await _client.DeleteThemeAsync();
+        using HttpResponseMessage response = await _httpClient.DeleteAsync($"{_server.BaseUrl.TrimEnd('/')}/api/theme");
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That((await _client.GetThemeAsync()).Css, Is.Null);
-            Assert.That(await Stored(), Is.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.MethodNotAllowed));
+            Assert.That(await Stored(), Is.EqualTo(".oht-row { color: red; }"));
         });
     }
 

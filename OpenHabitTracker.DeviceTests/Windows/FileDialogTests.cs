@@ -51,6 +51,39 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
         Assert.That(ConfirmImport(), Does.StartWith(format), "The summary names another format");
     }
 
+    // The theme is read through the open dialog, saved beside the database, and applied again on the next start.
+    [Test]
+    public void ImportTheme_FileChosenInTheOpenDialog_IsAppliedAgainAfterARestart()
+    {
+        string path = Path.Combine(_folder, "oht-theme.css");
+        File.Copy(ThemeFixture, path);
+
+        ClearData();
+        AfterTest(() => File.Delete(Path.Combine(DataFolder, "CustomTheme.css")));
+
+        StartApp();
+        SwitchToWebView();
+
+        OpenSidebar("bi-database");
+        WaitForElement("button:has(i.bi-box-arrow-in-right)").Click();
+
+        ChooseInDialog(OpenFileNameBox, _ => path);
+
+        SwitchToWebView();
+        AssertNoErrorShown();
+        Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The imported theme is not applied");
+
+        CloseApp();
+        StartApp();
+        SwitchToWebView();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The theme is not applied after the restart");
+            Assert.That(File.ReadAllText(Path.Combine(DataFolder, "CustomTheme.css")), Is.EqualTo(File.ReadAllText(ThemeFixture)), "The data folder does not hold the theme");
+        });
+    }
+
     // The save dialog proposes the export's file name; the file it writes is read back.
     [Test]
     public void ExportJson_SavedInTheSaveDialog_FileHoldsTheData()
@@ -64,7 +97,7 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-8]").Click();
+        WaitForElement("[data-data-step-9]").Click();
 
         string proposed = ChooseInDialog(SaveFileNameBox, fileName => Path.Combine(_folder, fileName));
         Assert.That(proposed, Does.StartWith("OpenHabitTracker.").And.EndWith(".json"));

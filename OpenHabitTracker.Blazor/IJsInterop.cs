@@ -12,7 +12,7 @@ public interface IJsInterop
     ValueTask SetTheme(string theme);
     ValueTask SetCustomTheme(string css);
     ValueTask<string?> GetLocalStorageItem(string key);
-    ValueTask SetLocalStorageItem(string key, string? value);
+    ValueTask SetLocalStorageItem(string key, string value);
     ValueTask FocusElement(ElementReference element);
     ValueTask FocusElementById(string id);
     ValueTask FocusAndClick(ElementReference element);

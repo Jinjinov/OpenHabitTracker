@@ -12,6 +12,7 @@
   "Add a new category.": "Přidat novou kategorii.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Načíst ukázkové kategorie, poznámky, úkoly a návyky.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Načíst ukázkový vlastní motiv. Nahradí dříve importovaný vlastní motiv.",
   "Choose ready-made habits and tasks to add.": "Zvolit hotové návyky a úkoly k přidání.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Zaškrtnout celou kategorii, nebo ji otevřít a zaškrtnout jednotlivé návyky a úkoly.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Zaškrtnout návyk nebo úkol k přidání. Ty, které už v seznamech máte, jsou označené.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Importujte návyky, úkoly a jejich historii ze zálohy HabitNow.",
   "Import habits, dailies and to-dos from Habitica.": "Importujte návyky, denní úkoly a úkoly z Habitica.",
   "Import habits and their history from a Habitify backup.": "Importujte návyky a jejich historii ze zálohy Habitify.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Importujte vlastní motiv ze souboru CSS. Nahradí dříve importovaný vlastní motiv.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Použijte adresu, uživatelské jméno a heslo svého kontejneru Docker OpenHabitTracker pro přihlášení.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Stáhněte obraz Docker OpenHabitTracker a spusťte ho na svém serveru pro povolení online synchronizace.",
   "Change your password and log out.": "Změňte heslo a odhlaste se.",

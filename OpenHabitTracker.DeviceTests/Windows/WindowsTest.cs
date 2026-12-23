@@ -73,7 +73,7 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
 
     protected WindowsHost Host { get; } = host;
 
-    // Where the host keeps OpenHT.db, Window.yaml and Error.log.
+    // Where the host keeps OpenHT.db, Window.yaml, Error.log and CustomTheme.css.
     protected string DataFolder => Host == WindowsHost.Msix
         ? Path.Combine(LocalAppData, "Packages", PackageFamilyName, "LocalState")
         : Path.Combine(LocalAppData, "OpenHabitTracker");
@@ -406,14 +406,14 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         Assert.That(WaitUntil(() => Process.GetProcessesByName(ProcessName).Length == 0, TimeSpan.FromMinutes(1)), Is.True, "The app's process did not end");
     }
 
-    // The next start is a first start with an empty database and no saved window or log.
+    // The next start is a first start with an empty database and no saved window, log or theme.
     protected void ClearData()
     {
         StopApp();
 
         Directory.CreateDirectory(DataFolder);
 
-        foreach (string file in new[] { "OpenHT.db", "OpenHT.db-wal", "OpenHT.db-shm", "Window.yaml", "Error.log" })
+        foreach (string file in new[] { "OpenHT.db", "OpenHT.db-wal", "OpenHT.db-shm", "Window.yaml", "Error.log", "CustomTheme.css" })
             File.Delete(Path.Combine(DataFolder, file));
     }
 

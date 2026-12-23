@@ -12,6 +12,7 @@
   "Add a new category.": "Dodaj novo kategorijo.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Naloži primere Kategorij, Zapiskov, Nalog in Navad.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Naloži primer teme po meri. Nadomesti prej uvoženo temo po meri.",
   "Choose ready-made habits and tasks to add.": "Izberi pripravljene navade in naloge za dodajanje.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Označi celo kategorijo ali jo odpri in označi posamezne navade in naloge.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Označi navado ali nalogo, da jo dodaš. Tiste, ki so že na tvojih seznamih, so označene.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Uvozi navade, opravila in njihovo zgodovino iz varnostne kopije HabitNow.",
   "Import habits, dailies and to-dos from Habitica.": "Uvozi navade, dnevne naloge in opravila iz aplikacije Habitica.",
   "Import habits and their history from a Habitify backup.": "Uvozi navade in njihovo zgodovino iz varnostne kopije Habitify.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Uvozi temo po meri iz datoteke CSS. Nadomesti prej uvoženo temo po meri.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Za prijavo uporabi naslov, uporabniško ime in geslo svojega vsebnika Docker OpenHabitTracker.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Prenesi sliko Docker OpenHabitTracker in jo zaženi na svojem strežniku, da omogočiš spletno sinhronizacijo.",
   "Change your password and log out.": "Spremeni geslo in se odjavi.",

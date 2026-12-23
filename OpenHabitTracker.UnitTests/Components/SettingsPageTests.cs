@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor;
@@ -109,6 +110,44 @@ public class SettingsPageTests
 
         Assert.That((await Stored()).Theme, Is.EqualTo("darkly"));
         await _app.JsInterop.Received(1).SetTheme("darkly");
+    }
+
+    // A theme in the store, or the setting carried over from a device that has one.
+    [TestCase(true, false, true)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, true)]
+    [TestCase(false, false, false)]
+    public async Task Theme_CustomIsListedSecondWhileAThemeExistsOrIsPicked(bool hasTheme, bool picked, bool listed)
+    {
+        _app.Translate("Custom");
+        _app.Ctx.Services.AddSingleton<ICustomThemeStore>(new FakeThemeStore(DataLocation.Local, hasTheme ? ".a {}" : null));
+
+        await _app.Start(settings => settings.Theme = picked ? CustomTheme.Name : "default");
+
+        IRenderedComponent<Settings> cut = _app.Ctx.Render<Settings>(parameters => parameters.Add(p => p.StateChanged, new Ref<bool>()));
+
+        List<(string? Value, string Text)> options = [.. cut.FindAll("select[aria-label='Theme'] option").Select(x => (x.GetAttribute("value"), x.TextContent))];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(options[0], Is.EqualTo(("default", "default")));
+            Assert.That(options[1], Is.EqualTo(listed ? (CustomTheme.Name, "translated Custom") : ("cerulean", "cerulean")));
+            Assert.That(options, Has.Count.EqualTo(listed ? 27 : 26));
+        });
+    }
+
+    [Test]
+    public async Task Theme_CustomPicked_AppliesTheStoredCssAndStoresThePick()
+    {
+        _app.Ctx.Services.AddSingleton<ICustomThemeStore>(new FakeThemeStore(DataLocation.Local, ".oht-row { color: red; }"));
+
+        IRenderedComponent<Settings> cut = await Render();
+
+        cut.Find("select[aria-label='Theme']").Change(CustomTheme.Name);
+
+        Assert.That((await Stored()).Theme, Is.EqualTo(CustomTheme.Name));
+        await _app.JsInterop.Received(1).SetCustomTheme(".oht-row { color: red; }");
+        await _app.JsInterop.DidNotReceive().SetTheme(Arg.Any<string>());
     }
 
     [Test]

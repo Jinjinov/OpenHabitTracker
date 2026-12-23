@@ -144,8 +144,8 @@ public class HabitPlannedTimeTests : BaseTest
         await WaitForStoredTimeAsync(Title, "06:45");
     }
 
-    [TestCase("[data-data-step-8]")]
-    [TestCase("[data-data-step-10]")]
+    [TestCase("[data-data-step-9]")]
+    [TestCase("[data-data-step-11]")]
     public async Task Backup_ExportedAndImportedAfterDeleteAllData_KeepsTheTime(string exportButton)
     {
         await AddHabitAsync(Title, "21:05");
@@ -156,7 +156,7 @@ public class HabitPlannedTimeTests : BaseTest
         string exportedFilePath = Path.Combine(Path.GetTempPath(), $"planned-time-{Guid.NewGuid():N}-{download.SuggestedFilename}");
         await download.SaveAsAsync(exportedFilePath);
 
-        await Page.Locator("[data-data-step-7]").ClickAsync();
+        await Page.Locator("[data-data-step-8]").ClickAsync();
         await CloseSidebarAsync();
         await Expect(TitleButton(Title)).ToHaveCountAsync(0);
 

@@ -34,6 +34,34 @@ public class FileDialogTests : IosTest
         Assert.That(ConfirmImport(), Does.StartWith(format), "The summary names another format");
     }
 
+    // The theme is read through the Files picker, saved beside the database, and applied again on the next launch.
+    [Test]
+    public void ImportTheme_FilePickedInTheFilesPicker_IsAppliedAgainAfterARelaunch()
+    {
+        PushToOnMyIPhone(ThemeFixture, "oht-theme.css");
+
+        ReinstallApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenSidebar("bi-database");
+        WaitForElement("button:has(i.bi-box-arrow-in-right)").Click();
+
+        Driver.Context = NativeContext;
+        PickFromOnMyIPhone("oht-theme.css");
+
+        SwitchToWebView();
+        AssertNoErrorShown();
+        Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The imported theme is not applied");
+
+        Driver.Context = NativeContext;
+        TerminateApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        Assert.That(PageBackground(), Is.EqualTo(ThemeFixtureColor), "The theme is not applied after the relaunch");
+    }
+
     // The export goes through the Files save dialog into On My iPhone; the file it writes is read back and checked.
     [Test]
     public void ExportJson_SavedInTheFilesSaveDialog_FileHoldsTheData()
@@ -51,7 +79,7 @@ public class FileDialogTests : IosTest
 
         // Export JSON
         OpenSidebar("bi-database");
-        WaitForElement("[data-data-step-8]").Click();
+        WaitForElement("[data-data-step-9]").Click();
 
         // The save dialog's navigation bar ends with its Save button.
         Driver.Context = NativeContext;

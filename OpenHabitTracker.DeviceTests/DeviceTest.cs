@@ -219,6 +219,34 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
         return row;
     }
 
+    // The CSS fixture paints every element, its text and its borders in this one color, so any pixel of the page shows it.
+    protected static string ThemeFixture => Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Themes", "CustomTheme.css");
+
+    protected const string ThemeFixtureColor = "rgb(255, 0, 255)";
+
+    // Web context only: the page's background color once it is the theme fixture's, or the color it has when the wait runs out.
+    protected string PageBackground()
+    {
+        string background = string.Empty;
+
+        WaitUntil(() => (background = RunScript("return getComputedStyle(document.body).backgroundColor;") as string ?? string.Empty) == ThemeFixtureColor, DefaultTimeout);
+
+        return background;
+    }
+
+    // Picks the custom theme in the database of a host that has started once and stopped, as a backup from another device would.
+    // Without pooling the connection closes the file when it is disposed, before the app opens it again.
+    protected static void PickCustomThemeInDatabase(string database)
+    {
+        using Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={database};Pooling=False");
+        connection.Open();
+
+        using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "UPDATE Settings SET Theme = 'custom'";
+
+        Assert.That(command.ExecuteNonQuery(), Is.EqualTo(1), $"{database} has no settings to pick the theme in");
+    }
+
     // Web context only: waits for the import summary, confirms it, and returns the format it named.
     // The summary names the format it recognized, in text that is not localized.
     protected string ConfirmImport()

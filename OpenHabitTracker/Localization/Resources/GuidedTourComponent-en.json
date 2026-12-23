@@ -12,6 +12,7 @@
   "Add a new category.": "Add a new category.",
 
   "Load example Categories, Notes, Tasks, and Habits.": "Load example Categories, Notes, Tasks, and Habits.",
+  "Load the example custom theme. It replaces the custom theme imported before.": "Load the example custom theme. It replaces the custom theme imported before.",
   "Choose ready-made habits and tasks to add.": "Choose ready-made habits and tasks to add.",
   "Tick a whole category, or open it to tick single habits and tasks.": "Tick a whole category, or open it to tick single habits and tasks.",
   "Tick a habit or a task to add it. The ones already in your lists are marked.": "Tick a habit or a task to add it. The ones already in your lists are marked.",
@@ -31,6 +32,7 @@
   "Import habits, tasks and their history from a HabitNow backup.": "Import habits, tasks and their history from a HabitNow backup.",
   "Import habits, dailies and to-dos from Habitica.": "Import habits, dailies and to-dos from Habitica.",
   "Import habits and their history from a Habitify backup.": "Import habits and their history from a Habitify backup.",
+  "Import a custom theme from a CSS file. It replaces the custom theme imported before.": "Import a custom theme from a CSS file. It replaces the custom theme imported before.",
   "Use the address, username and password of your OpenHabitTracker Docker container to log in.": "Use the address, username and password of your OpenHabitTracker Docker container to log in.",
   "Download OpenHabitTracker Docker image and run it on your server to enable online sync.": "Download OpenHabitTracker Docker image and run it on your server to enable online sync.",
   "Change your password and log out.": "Change your password and log out.",

@@ -9,6 +9,4 @@ public interface ICustomThemeStore
     Task<string?> Load();
 
     Task Save(string css);
-
-    Task Delete();
 }

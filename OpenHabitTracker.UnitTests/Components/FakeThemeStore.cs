@@ -39,10 +39,4 @@ internal sealed class FakeThemeStore(DataLocation dataLocation, string? css) : I
         Css = css;
         return Task.CompletedTask;
     }
-
-    public Task Delete()
-    {
-        Css = null;
-        return Task.CompletedTask;
-    }
 }

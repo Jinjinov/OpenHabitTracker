@@ -34,9 +34,4 @@ public class RemoteCustomThemeStore(ThemeClient client, TimeProvider timeProvide
     {
         await _client.SaveThemeAsync(new CustomThemeDto { Css = css });
     }
-
-    public async Task Delete()
-    {
-        await _client.DeleteThemeAsync();
-    }
 }

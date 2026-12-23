@@ -82,7 +82,7 @@ public class DataAboutSyncErrorTests
 
         IRenderedComponent<DataPage> cut = RenderData();
 
-        cut.Find("[data-data-step-7]").Click();
+        cut.Find("[data-data-step-8]").Click();
 
         await Assert.MultipleAsync(async () =>
         {
@@ -102,14 +102,14 @@ public class DataAboutSyncErrorTests
 
         IRenderedComponent<DataPage> cut = RenderData();
 
-        cut.Find("[data-data-step-11]").Click();
+        cut.Find("[data-data-step-12]").Click();
 
         await _saveFile.Received(1).SaveFileDialog(
             Arg.Is<string>(x => x != null && System.Text.RegularExpressions.Regex.IsMatch(x, @"^OpenHabitTracker\.\d{14}\.md$")),
             Arg.Is<string>(x => x != null && x.Contains("# Work") && x.Contains("## Agenda")));
     }
 
-    private static AngleSharp.Dom.IElement TemplatesButton(IRenderedComponent<DataPage> cut) => cut.Find("[data-data-step-2]");
+    private static AngleSharp.Dom.IElement TemplatesButton(IRenderedComponent<DataPage> cut) => cut.Find("[data-data-step-3]");
 
     [Test]
     [SetUICulture("en")]
@@ -125,8 +125,8 @@ public class DataAboutSyncErrorTests
         TemplatesButton(cut).Click();
         string expanded = TemplatesButton(cut).GetAttribute("aria-expanded")!;
 
-        cut.FindAll("[data-data-step-3] input[type='checkbox']")[1].Change(true);
-        string ticked = cut.Find("[data-data-step-6]").TextContent;
+        cut.FindAll("[data-data-step-4] input[type='checkbox']")[1].Change(true);
+        string ticked = cut.Find("[data-data-step-7]").TextContent;
 
         TemplatesButton(cut).Click();
         int treesFolded = cut.FindComponents<TemplatesComponent>().Count;
@@ -140,8 +140,8 @@ public class DataAboutSyncErrorTests
             Assert.That(expanded, Is.EqualTo("true"));
             Assert.That(ticked, Is.EqualTo("Add (7)"));
             Assert.That(treesFolded, Is.EqualTo(0));
-            Assert.That(cut.Find("[data-data-step-6]").TextContent, Is.EqualTo("Add (0)"));
-            Assert.That(cut.FindAll("[data-data-step-2] + .list-group-item [data-data-step-6]"), Has.Count.EqualTo(1));
+            Assert.That(cut.Find("[data-data-step-7]").TextContent, Is.EqualTo("Add (0)"));
+            Assert.That(cut.FindAll("[data-data-step-3] + .list-group-item [data-data-step-7]"), Has.Count.EqualTo(1));
         });
     }
 
@@ -153,9 +153,9 @@ public class DataAboutSyncErrorTests
 
         IRenderedComponent<DataPage> cut = RenderData();
         TemplatesButton(cut).Click();
-        cut.FindAll("[data-data-step-3] input[type='checkbox']")[1].Change(true);
+        cut.FindAll("[data-data-step-4] input[type='checkbox']")[1].Change(true);
 
-        await cut.Find("[data-data-step-6]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await cut.Find("[data-data-step-7]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
         Assert.That(_stateChanges, Is.EqualTo(new[] { true }));
     }
@@ -173,7 +173,7 @@ public class DataAboutSyncErrorTests
 
         bool addedBefore = cut.Find("#template-habit-1-3").HasAttribute("disabled");
 
-        cut.Find("[data-data-step-7]").Click();
+        cut.Find("[data-data-step-8]").Click();
 
         cut.WaitForAssertion(() => Assert.That(cut.Find("#template-habit-1-3").HasAttribute("disabled"), Is.False));
         Assert.That(addedBefore, Is.True);
@@ -218,20 +218,20 @@ public class DataAboutSyncErrorTests
 
         bool Skipped(int step) => cut.FindComponents<GTour.Components.GuidedTourStep>().Single(x => x.Instance.StepName == $"data-step-{step}").Instance.SkipStep;
 
-        int[] treeSteps = [3, 5, 6];
+        int[] treeSteps = [4, 6, 7];
 
-        bool[] folded = [.. treeSteps.Select(Skipped), Skipped(4)];
-        bool buttonFolded = Skipped(2);
+        bool[] folded = [.. treeSteps.Select(Skipped), Skipped(5)];
+        bool buttonFolded = Skipped(3);
 
         TemplatesButton(cut).Click();
         bool[] unfolded = [.. treeSteps.Select(Skipped)];
-        bool itemUnfolded = Skipped(4);
+        bool itemUnfolded = Skipped(5);
 
         cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Mind").Click();
-        bool itemOpen = Skipped(4);
+        bool itemOpen = Skipped(5);
 
         cut.FindAll("button[aria-expanded]").Single(x => x.GetAttribute("aria-label") == "Mind").Click();
-        bool itemClosedAgain = Skipped(4);
+        bool itemClosedAgain = Skipped(5);
 
         Assert.Multiple(() =>
         {
