@@ -5,10 +5,10 @@ A custom theme is one CSS file that restyles OpenHabitTracker, beside the 26 bui
 
 ## Use a theme
 
-- **Data** → **Import** a `.css` file: the app keeps it as the custom theme, picks **Custom** in **Settings** → **Theme**, and applies it.
+- **Data** → **Import** a `.css` file: the app keeps it as the custom theme, picks **custom** in **Settings** → **Theme**, and applies it.
 - **Data** → **Load example custom theme** does the same with `ExampleTheme.css`.
 - There is one custom theme, and importing or loading another replaces it.
-- Picking another theme in **Settings** turns the custom theme off, and **Custom** stays in the list to pick again.
+- Picking another theme in **Settings** turns the custom theme off, and **custom** stays in the list to pick again.
 
 The theme is kept apart from your data, so JSON and YAML backups do not hold it and **Delete all data** keeps it.
 On a new device, import the `.css` file again.

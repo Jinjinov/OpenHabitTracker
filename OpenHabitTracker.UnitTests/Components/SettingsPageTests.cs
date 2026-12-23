@@ -119,7 +119,7 @@ public class SettingsPageTests
     [TestCase(false, false, false)]
     public async Task Theme_CustomIsListedSecondWhileAThemeExistsOrIsPicked(bool hasTheme, bool picked, bool listed)
     {
-        _app.Translate("Custom");
+        _app.Translate("custom");
         _app.Ctx.Services.AddSingleton<ICustomThemeStore>(new FakeThemeStore(DataLocation.Local, hasTheme ? ".a {}" : null));
 
         await _app.Start(settings => settings.Theme = picked ? CustomTheme.Name : "default");
@@ -131,7 +131,7 @@ public class SettingsPageTests
         Assert.Multiple(() =>
         {
             Assert.That(options[0], Is.EqualTo(("default", "default")));
-            Assert.That(options[1], Is.EqualTo(listed ? (CustomTheme.Name, "translated Custom") : ("cerulean", "cerulean")));
+            Assert.That(options[1], Is.EqualTo(listed ? (CustomTheme.Name, "translated custom") : ("cerulean", "cerulean")));
             Assert.That(options, Has.Count.EqualTo(listed ? 27 : 26));
         });
     }

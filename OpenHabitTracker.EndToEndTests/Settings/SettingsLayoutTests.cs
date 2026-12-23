@@ -39,7 +39,7 @@ public class SettingsLayoutTests : BaseTest
         await Page.SetViewportSizeAsync(width, 1080);
         await GotoAsync();
 
-        // A theme that changes nothing, so the Custom option of the theme picker is measured too.
+        // A theme that changes nothing, so the custom option of the theme picker is measured too.
         await ImportCustomThemeAsync("body { }");
 
         await OpenSidebarAsync("bi-gear");
