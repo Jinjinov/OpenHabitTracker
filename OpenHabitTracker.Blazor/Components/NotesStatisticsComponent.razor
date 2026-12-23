@@ -18,7 +18,7 @@
 
     @if (total > 0)
     {
-    <div class="p-2">
+    <div class="p-2 oht-list-stats oht-notes-stats">
         @foreach (var group in groups)
         {
             DateTime? latestCreated = group.Notes.Max(n => (DateTime?)n.CreatedAt);

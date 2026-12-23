@@ -10,48 +10,50 @@
 @inject MarkdownToHtml MarkdownToHtml
 @inject IGTourService GTourService
 
-<div id="note-component" class="@Note.Color" role="region" aria-label="@Loc["Edit note"]" tabindex="-1" @onkeydown="HandleKeyDown">
-    <div class="input-group flex-nowrap" data-notes-step-5>
-        @if (ClientState.Settings.ShowPriorityDropdown)
+<div class="oht-detail-frame">
+    <div id="note-component" class="@($"{Note.Color} oht-detail oht-note-detail {ThemeColor.ClassOf(Note.Color)}")" role="region" aria-label="@Loc["Edit note"]" tabindex="-1" @onkeydown="HandleKeyDown">
+        <div class="input-group flex-nowrap oht-detail-header" data-notes-step-5>
+            @if (ClientState.Settings.ShowPriorityDropdown)
+            {
+                <div class="oht-priority" data-notes-step-4>
+                    <PriorityComponent Model="Note" OnChange="SaveModel" />
+                </div>
+            }
+            <InputText class="form-control bg-transparent oht-title" aria-label="@Loc["Note title"]" Value="@Note.Title" ValueExpression="() => Note.Title" ValueChanged="(string title) => SaveTitle(Note, title)" />
+            <button class="btn btn-outline-primary oht-delete-button" aria-label="@Loc["Delete"]" @onclick="async () => { await NoteService.DeleteNote(Note); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-notes-step-6><i class="bi bi-trash"></i></button>
+        </div>
+
+        <div class="oht-field oht-field-content" data-notes-step-8>
+            <InputTextArea @ref="_inputTextAreaReference" class="form-control bg-transparent" style="resize:none;field-sizing:content" Value="@Note.Content" ValueExpression="() => Note.Content" ValueChanged="(string content) => SaveContent(Note, content)" placeholder="Add note text" aria-label="@Loc["Add note text"]" />
+        </div>
+
+        @if (ClientState.Settings.ShowCategory)
         {
-            <div data-notes-step-4>
-                <PriorityComponent Model="Note" OnChange="SaveModel" />
+            <div class="input-group flex-nowrap oht-field oht-field-category" data-notes-step-9>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Category"]</span>
+                <CategoryComponent Model="Note" OnChange="SaveModel" />
             </div>
         }
-        <InputText class="form-control bg-transparent" aria-label="@Loc["Note title"]" Value="@Note.Title" ValueExpression="() => Note.Title" ValueChanged="(string title) => SaveTitle(Note, title)" />
-        <button class="btn btn-outline-primary" aria-label="@Loc["Delete"]" @onclick="async () => { await NoteService.DeleteNote(Note); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-notes-step-6><i class="bi bi-trash"></i></button>
+
+        @if (ClientState.Settings.ShowColor)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-color" data-notes-step-10>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Color"]</span>
+                <ColorComponent Model="Note" OnChange="SaveModel" />
+            </div>
+        }
+
+        @if (ClientState.Settings.ShowCreatedUpdated)
+        {
+            <div class="p-1 border rounded-0 oht-created-updated" data-notes-step-11>
+                <small class="d-inline-block mx-1">@Loc["Created"]: @Note.CreatedAt</small>
+                <small class="d-inline-block mx-1">@Loc["Updated"]: @Note.UpdatedAt</small>
+            </div>
+        }
     </div>
-
-    <div data-notes-step-8>
-        <InputTextArea @ref="_inputTextAreaReference" class="form-control bg-transparent" style="resize:none;field-sizing:content" Value="@Note.Content" ValueExpression="() => Note.Content" ValueChanged="(string content) => SaveContent(Note, content)" placeholder="Add note text" aria-label="@Loc["Add note text"]" />
+    <div class="input-group oht-detail-close">
+        <button class="btn btn-primary flex-grow-1 oht-close-button" @onclick="async () => await CloseSelected.InvokeAsync()" data-notes-step-7>@Loc["Close"]</button>
     </div>
-
-    @if (ClientState.Settings.ShowCategory)
-    {
-        <div class="input-group flex-nowrap" data-notes-step-9>
-            <span class="input-group-text bg-transparent col-4">@Loc["Category"]</span>
-            <CategoryComponent Model="Note" OnChange="SaveModel" />
-        </div>
-    }
-
-    @if (ClientState.Settings.ShowColor)
-    {
-        <div class="input-group flex-nowrap" data-notes-step-10>
-            <span class="input-group-text bg-transparent col-4">@Loc["Color"]</span>
-            <ColorComponent Model="Note" OnChange="SaveModel" />
-        </div>
-    }
-
-    @if (ClientState.Settings.ShowCreatedUpdated)
-    {
-        <div class="p-1 border rounded-0" data-notes-step-11>
-            <small class="d-inline-block mx-1">@Loc["Created"]: @Note.CreatedAt</small>
-            <small class="d-inline-block mx-1">@Loc["Updated"]: @Note.UpdatedAt</small>
-        </div>
-    }
-</div>
-<div class="input-group">
-    <button class="btn btn-primary flex-grow-1" @onclick="async () => await CloseSelected.InvokeAsync()" data-notes-step-7>@Loc["Close"]</button>
 </div>
 
 @if (ClientState.Settings.ShowHelp)

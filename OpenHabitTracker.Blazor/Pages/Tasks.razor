@@ -27,7 +27,7 @@
 
     @if (TaskService.NewTask is null)
     {
-        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0" @onclick="AddNew">
+        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0 oht-add-new" @onclick="AddNew">
             <span class="input-group-text fw-bold text-primary flex-grow-1">@Loc["Add new task"]</span>
 
             <span class="btn btn-outline-primary"><i class="bi bi-plus-square" aria-hidden="true"></i></span>
@@ -35,7 +35,7 @@
     }
     @if (TaskService.NewTask is not null)
     {
-        <div class="@($"my-1 {TaskService.NewTask.Color}")">
+        <div class="@($"my-1 {TaskService.NewTask.Color} oht-new-form {ThemeColor.ClassOf(TaskService.NewTask.Color)}")">
             <div class="input-group">
                 @if (ClientState.Settings.ShowPriorityDropdown)
                 {
@@ -94,7 +94,7 @@
 
     @if (TaskService.Tasks is not null)
     {
-        <div class="d-grid align-items-center" style="grid-template-columns: 1fr auto 1fr;">
+        <div class="d-grid align-items-center oht-page-header" style="grid-template-columns: 1fr auto 1fr;">
             <div></div>
 
             <div class="m-2 fs-4"><i class="bi bi-list-task" aria-hidden="true"></i> @Loc["Tasks"]</div>
@@ -122,7 +122,7 @@
             {
                 string categoryTitle = group.Category?.Title ?? Loc["Uncategorized"];
                 string? foldIcon = group.Category == null ? null : group.Category.IsCollapsed ? "bi-chevron-right" : "bi-chevron-down";
-                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100" @onclick="() => OnToggleCollapsed(group.Category)">
+                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100 oht-group-header" @onclick="() => OnToggleCollapsed(group.Category)">
                     <small><i class="bi bi-tag" aria-hidden="true"></i> @categoryTitle@if (foldIcon != null) {<i class="@($"bi {foldIcon} mx-1")" aria-hidden="true"></i>}</small>
                 </button>
             }
@@ -131,27 +131,30 @@
             {
             foreach (TaskModel task in group.Tasks)
             {
-                <div class="@($"my-{ClientState.Settings.VerticalMargin}")">
-                    @if (!_showSecondColumn && task.Id == Id && TaskService.NewTask is null)
+                bool showTaskComponent = !_showSecondColumn && task.Id == Id && TaskService.NewTask is null;
+                string done = task.CompletedAt is null ? "" : "oht-done";
+
+                <div class="@($"my-{ClientState.Settings.VerticalMargin} {(showTaskComponent ? "" : $"oht-row oht-task-row {done}")}")">
+                    @if (showTaskComponent)
                     {
                         <TaskComponent Task="task" CloseSelected="CloseSelected" />
                     }
                     else
                     {
-                        <div class="@task.Color">
-                            <div class="input-group flex-nowrap">
+                        <div class="@($"{task.Color} oht-row-main {ThemeColor.ClassOf(task.Color)}")">
+                            <div class="input-group flex-nowrap oht-row-header">
 
                                 @if (ClientState.Settings.ShowPriorityDropdown)
                                 {
-                                    <span class="input-group-text bg-transparent" data-tasks-step-1>@PriorityService.GetPriorityTitle(task.Priority)</span>
+                                    <span class="input-group-text bg-transparent oht-priority" data-tasks-step-1>@PriorityService.GetPriorityTitle(task.Priority)</span>
                                 }
 
-                                <button id="task-item-@task.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center" title="@task.Title" @onclick="() => OpenSelected(task.Id)" data-tasks-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(task.Title))</span></button>
+                                <button id="task-item-@task.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center oht-title" title="@task.Title" @onclick="() => OpenSelected(task.Id)" data-tasks-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(task.Title))</span></button>
                                 @if (task.PlannedAt is not null)
                                 {
-                                    <small class="input-group-text bg-transparent" data-tasks-step-3>@(task.IsPlannedDateOnly ? task.PlannedAt.Value.ToShortDateString() : task.PlannedAt.Value.Date == DateTime.Now.Date ? task.PlannedAt.Value.ToShortTimeString() : task.PlannedAt.Value.ToShortDateString())</small>
+                                    <small class="input-group-text bg-transparent oht-planned" data-tasks-step-3>@(task.IsPlannedDateOnly ? task.PlannedAt.Value.ToShortDateString() : task.PlannedAt.Value.Date == DateTime.Now.Date ? task.PlannedAt.Value.ToShortTimeString() : task.PlannedAt.Value.ToShortDateString())</small>
                                 }
-                                <button class="@($"btn {(task.CompletedAt is null ? "btn-outline-primary" : "btn-primary")}")" aria-label="@Loc["Mark as done"]" @onclick="() => OnMarkAsDone(task)" data-tasks-step-4><i class="bi bi-check-square"></i></button>
+                                <button class="@($"btn {(task.CompletedAt is null ? "btn-outline-primary" : "btn-primary")} oht-done-button {done}")" aria-label="@Loc["Mark as done"]" @onclick="() => OnMarkAsDone(task)" data-tasks-step-4><i class="bi bi-check-square"></i></button>
                             </div>
 
                             @if (ClientState.Settings.ShowItemList)

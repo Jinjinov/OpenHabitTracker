@@ -14,120 +14,122 @@
 @inject TimeProvider TimeProvider
 @inject ScreenState ScreenState
 
-<div id="task-component" class="@Task.Color" role="region" aria-label="@Loc["Edit task"]" tabindex="-1" @onkeydown="HandleKeyDown">
-    <div class="input-group flex-nowrap" data-tasks-step-7>
-        @if (ClientState.Settings.ShowPriorityDropdown)
-        {
-            <div data-tasks-step-6>
-                <PriorityComponent Model="Task" OnChange="SaveModel" />
-            </div>
-        }
-        <InputText class="form-control bg-transparent" aria-label="@Loc["Task title"]" Value="@Task.Title" ValueExpression="() => Task.Title" ValueChanged="(string title) => SaveTitle(Task, title)" />
-        <button class="@($"btn {(Task.CompletedAt is null ? "btn-outline-primary" : "btn-primary")}")" aria-label="@Loc["Mark as done"]" @onclick="OnMarkAsDoneClicked" data-tasks-step-8><i class="bi bi-check-square"></i></button>
-        <button class="btn btn-outline-primary" aria-label="@Loc["Delete"]" @onclick="async () => { await TaskService.DeleteTask(Task); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-tasks-step-9><i class="bi bi-trash"></i></button>
-    </div>
-
-    <div data-tasks-step-11>
-        <ItemsComponent Items=Task />
-    </div>
-
-    <div class="input-group" data-tasks-step-12>
-        <span class="input-group-text bg-transparent col-4">@Loc["Planned at"]</span>
-        <InputDate class="form-control" Type="InputDateType.Date" aria-label="@Loc["Planned at"]" Value="Task.PlannedDate" ValueExpression="() => Task.PlannedDate" ValueChanged="(DateTime? plannedDate) => SavePlannedDate(Task, plannedDate)" />
-        <InputDate class="form-control w-auto flex-grow-0" Type="InputDateType.Time" aria-label="@Loc["Time"]" Value="Task.PlannedTime" ValueExpression="() => Task.PlannedTime" ValueChanged="(TimeOnly? plannedTime) => SavePlannedTime(Task, plannedTime)" />
-    </div>
-
-    <div class="input-group" data-tasks-step-13>
-        <span class="input-group-text bg-transparent">@Loc["Duration"]</span>
-
-        <InputSelect class="form-select" aria-label="@Loc["Duration hours"]" Value="Task.DurationHour" ValueExpression="() => Task.DurationHour" TValue="int" ValueChanged="(int hour) => SaveDuration(Task, hour, Task.DurationMinute)">
-            @for (int i = 0; i <= 23; i++)
+<div class="oht-detail-frame">
+    <div id="task-component" class="@($"{Task.Color} oht-detail oht-task-detail {ThemeColor.ClassOf(Task.Color)} {(Task.CompletedAt is null ? "" : "oht-done")}")" role="region" aria-label="@Loc["Edit task"]" tabindex="-1" @onkeydown="HandleKeyDown">
+        <div class="input-group flex-nowrap oht-detail-header" data-tasks-step-7>
+            @if (ClientState.Settings.ShowPriorityDropdown)
             {
-                <option value="@i">@i</option>
+                <div class="oht-priority" data-tasks-step-6>
+                    <PriorityComponent Model="Task" OnChange="SaveModel" />
+                </div>
             }
-        </InputSelect>
-        <span class="input-group-text bg-transparent">h</span>
+            <InputText class="form-control bg-transparent oht-title" aria-label="@Loc["Task title"]" Value="@Task.Title" ValueExpression="() => Task.Title" ValueChanged="(string title) => SaveTitle(Task, title)" />
+            <button class="@($"btn {(Task.CompletedAt is null ? "btn-outline-primary" : "btn-primary oht-done")} oht-done-button")" aria-label="@Loc["Mark as done"]" @onclick="OnMarkAsDoneClicked" data-tasks-step-8><i class="bi bi-check-square"></i></button>
+            <button class="btn btn-outline-primary oht-delete-button" aria-label="@Loc["Delete"]" @onclick="async () => { await TaskService.DeleteTask(Task); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-tasks-step-9><i class="bi bi-trash"></i></button>
+        </div>
 
-        <InputSelect class="form-select" aria-label="@Loc["Duration minutes"]" Value="Task.DurationMinute" ValueExpression="() => Task.DurationMinute" TValue="int" ValueChanged="(int minute) => SaveDuration(Task, Task.DurationHour, minute)">
-            @for (int i = 0; i <= 59; i++)
-            {
-                <option value="@i">@i</option>
-            }
-        </InputSelect>
-        <span class="input-group-text bg-transparent">min</span>
-    </div>
+        <div data-tasks-step-11>
+            <ItemsComponent Items=Task />
+        </div>
 
-    @if (Task.CompletedAt is null)
-    {
-        <div class="input-group flex-nowrap" data-tasks-step-14>
-            @if (_session is not TimerSession session || session.State == TimerState.Ended)
-            {
-                <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
-                <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
-            }
-            else
-            {
-                <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
-                <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
-                if (session.State == TimerState.Paused)
+        <div class="input-group oht-field oht-field-planned" data-tasks-step-12>
+            <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Planned at"]</span>
+            <InputDate class="form-control" Type="InputDateType.Date" aria-label="@Loc["Planned at"]" Value="Task.PlannedDate" ValueExpression="() => Task.PlannedDate" ValueChanged="(DateTime? plannedDate) => SavePlannedDate(Task, plannedDate)" />
+            <InputDate class="form-control w-auto flex-grow-0" Type="InputDateType.Time" aria-label="@Loc["Time"]" Value="Task.PlannedTime" ValueExpression="() => Task.PlannedTime" ValueChanged="(TimeOnly? plannedTime) => SavePlannedTime(Task, plannedTime)" />
+        </div>
+
+        <div class="input-group oht-field oht-field-duration" data-tasks-step-13>
+            <span class="input-group-text bg-transparent oht-field-label">@Loc["Duration"]</span>
+
+            <InputSelect class="form-select" aria-label="@Loc["Duration hours"]" Value="Task.DurationHour" ValueExpression="() => Task.DurationHour" TValue="int" ValueChanged="(int hour) => SaveDuration(Task, hour, Task.DurationMinute)">
+                @for (int i = 0; i <= 23; i++)
                 {
-                    <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
+                    <option value="@i">@i</option>
+                }
+            </InputSelect>
+            <span class="input-group-text bg-transparent">h</span>
+
+            <InputSelect class="form-select" aria-label="@Loc["Duration minutes"]" Value="Task.DurationMinute" ValueExpression="() => Task.DurationMinute" TValue="int" ValueChanged="(int minute) => SaveDuration(Task, Task.DurationHour, minute)">
+                @for (int i = 0; i <= 59; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </InputSelect>
+            <span class="input-group-text bg-transparent">min</span>
+        </div>
+
+        @if (Task.CompletedAt is null)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-timer" data-tasks-step-14>
+                @if (_session is not TimerSession session || session.State == TimerState.Ended)
+                {
+                    <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
+                    <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
                 }
                 else
                 {
-                    <button class="btn btn-outline-primary" aria-label="@Loc["Pause"]" @onclick="PauseTimer"><i class="bi bi-pause"></i></button>
+                    <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
+                    <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    if (session.State == TimerState.Paused)
+                    {
+                        <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-primary" aria-label="@Loc["Pause"]" @onclick="PauseTimer"><i class="bi bi-pause"></i></button>
+                    }
+                    <button class="btn btn-outline-primary" aria-label="@Loc["Stop"]" @onclick="StopTimer"><i class="bi bi-stop"></i></button>
                 }
-                <button class="btn btn-outline-primary" aria-label="@Loc["Stop"]" @onclick="StopTimer"><i class="bi bi-stop"></i></button>
-            }
-        </div>
-    }
-
-    @if (!TimerShown && Task.StartedAt is not null && Task.CompletedAt is not null)
-    {
-        @if (Task.StartedAt != Task.CompletedAt && Task.TimeSpent is TimeSpan timeSpent)
-        {
-            <div class="p-1 border rounded-0" data-tasks-step-15>
-                <div>@Loc["Time spent"]: @(timeSpent.Days > 0 ? $"{timeSpent.Days}.{timeSpent:hh\\:mm\\:ss}" : timeSpent.ToString(@"hh\:mm\:ss"))</div>
             </div>
         }
 
-        <div class="input-group" data-tasks-step-16>
-            <span class="input-group-text bg-transparent col-4">@Loc["Started"]</span>
-            <InputDate class="form-control" Type="InputDateType.DateTimeLocal" Value="Task.StartedAt" ValueExpression="() => Task.StartedAt" ValueChanged="(DateTime? startedAt) => SaveStartedAt(Task, startedAt)" />
-        </div>
+        @if (!TimerShown && Task.StartedAt is not null && Task.CompletedAt is not null)
+        {
+            @if (Task.StartedAt != Task.CompletedAt && Task.TimeSpent is TimeSpan timeSpent)
+            {
+                <div class="p-1 border rounded-0 oht-stat oht-stat-time-spent" data-tasks-step-15>
+                    <div>@Loc["Time spent"]: @(timeSpent.Days > 0 ? $"{timeSpent.Days}.{timeSpent:hh\\:mm\\:ss}" : timeSpent.ToString(@"hh\:mm\:ss"))</div>
+                </div>
+            }
 
-        <div class="input-group" data-tasks-step-17>
-            <span class="input-group-text bg-transparent col-4">@Loc["Completed"]</span>
-            <InputDate class="form-control" Type="InputDateType.DateTimeLocal" Value="Task.CompletedAt" ValueExpression="() => Task.CompletedAt" ValueChanged="(DateTime? completedAt) => SaveCompletedAt(Task, completedAt)" />
-        </div>
-    }
+            <div class="input-group oht-field oht-field-started" data-tasks-step-16>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Started"]</span>
+                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" Value="Task.StartedAt" ValueExpression="() => Task.StartedAt" ValueChanged="(DateTime? startedAt) => SaveStartedAt(Task, startedAt)" />
+            </div>
 
-    @if (ClientState.Settings.ShowCategory)
-    {
-        <div class="input-group flex-nowrap" data-tasks-step-18>
-            <span class="input-group-text bg-transparent col-4">@Loc["Category"]</span>
-            <CategoryComponent Model="Task" OnChange="SaveModel" />
-        </div>
-    }
+            <div class="input-group oht-field oht-field-completed" data-tasks-step-17>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Completed"]</span>
+                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" Value="Task.CompletedAt" ValueExpression="() => Task.CompletedAt" ValueChanged="(DateTime? completedAt) => SaveCompletedAt(Task, completedAt)" />
+            </div>
+        }
 
-    @if (ClientState.Settings.ShowColor)
-    {
-        <div class="input-group flex-nowrap" data-tasks-step-19>
-            <span class="input-group-text bg-transparent col-4">@Loc["Color"]</span>
-            <ColorComponent Model="Task" OnChange="SaveModel" />
-        </div>
-    }
+        @if (ClientState.Settings.ShowCategory)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-category" data-tasks-step-18>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Category"]</span>
+                <CategoryComponent Model="Task" OnChange="SaveModel" />
+            </div>
+        }
 
-    @if (ClientState.Settings.ShowCreatedUpdated)
-    {
-        <div class="p-1 border rounded-0" data-tasks-step-20>
-            <small class="d-inline-block mx-1">@Loc["Created"]: @Task.CreatedAt</small>
-            <small class="d-inline-block mx-1">@Loc["Updated"]: @Task.UpdatedAt</small>
-        </div>
-    }
-</div>
-<div class="input-group">
-    <button class="btn btn-primary flex-grow-1" @onclick="async () => await CloseSelected.InvokeAsync()" data-tasks-step-10>@Loc["Close"]</button>
+        @if (ClientState.Settings.ShowColor)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-color" data-tasks-step-19>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Color"]</span>
+                <ColorComponent Model="Task" OnChange="SaveModel" />
+            </div>
+        }
+
+        @if (ClientState.Settings.ShowCreatedUpdated)
+        {
+            <div class="p-1 border rounded-0 oht-created-updated" data-tasks-step-20>
+                <small class="d-inline-block mx-1">@Loc["Created"]: @Task.CreatedAt</small>
+                <small class="d-inline-block mx-1">@Loc["Updated"]: @Task.UpdatedAt</small>
+            </div>
+        }
+    </div>
+    <div class="input-group oht-detail-close">
+        <button class="btn btn-primary flex-grow-1 oht-close-button" @onclick="async () => await CloseSelected.InvokeAsync()" data-tasks-step-10>@Loc["Close"]</button>
+    </div>
 </div>
 
 @if (ClientState.Settings.ShowHelp)

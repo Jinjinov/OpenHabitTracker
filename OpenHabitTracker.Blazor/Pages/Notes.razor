@@ -26,7 +26,7 @@
 
     @if (NoteService.NewNote is null)
     {
-        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0" @onclick="AddNew">
+        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0 oht-add-new" @onclick="AddNew">
             <span class="input-group-text fw-bold text-primary flex-grow-1">@Loc["Add new note"]</span>
 
             <span class="btn btn-outline-primary"><i class="bi bi-plus-square" aria-hidden="true"></i></span>
@@ -34,7 +34,7 @@
     }
     @if (NoteService.NewNote is not null)
     {
-        <div class="@($"my-1 {NoteService.NewNote.Color}")">
+        <div class="@($"my-1 {NoteService.NewNote.Color} oht-new-form {ThemeColor.ClassOf(NoteService.NewNote.Color)}")">
             <div class="input-group">
                 @if (ClientState.Settings.ShowPriorityDropdown)
                 {
@@ -69,7 +69,7 @@
 
     @if (NoteService.Notes is not null)
     {
-        <div class="d-grid align-items-center" style="grid-template-columns: 1fr auto 1fr;">
+        <div class="d-grid align-items-center oht-page-header" style="grid-template-columns: 1fr auto 1fr;">
             <div></div>
 
             <div class="m-2 fs-4"><i class="bi bi-sticky" aria-hidden="true"></i> @Loc["Notes"]</div>
@@ -97,7 +97,7 @@
             {
                 string categoryTitle = group.Category?.Title ?? Loc["Uncategorized"];
                 string? foldIcon = group.Category == null ? null : group.Category.IsCollapsed ? "bi-chevron-right" : "bi-chevron-down";
-                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100" @onclick="() => OnToggleCollapsed(group.Category)">
+                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100 oht-group-header" @onclick="() => OnToggleCollapsed(group.Category)">
                     <small><i class="bi bi-tag" aria-hidden="true"></i> @categoryTitle@if (foldIcon != null) {<i class="@($"bi {foldIcon} mx-1")" aria-hidden="true"></i>}</small>
                 </button>
             }
@@ -106,31 +106,33 @@
             {
             foreach (NoteModel note in group.Notes)
             {
-                <div class="@($"my-{ClientState.Settings.VerticalMargin}")">
-                    @if (!_showSecondColumn && note.Id == Id && NoteService.NewNote is null)
+                bool showNoteComponent = !_showSecondColumn && note.Id == Id && NoteService.NewNote is null;
+
+                <div class="@($"my-{ClientState.Settings.VerticalMargin} {(showNoteComponent ? "" : "oht-row oht-note-row")}")">
+                    @if (showNoteComponent)
                     {
                         <NoteComponent Note="note" CloseSelected="CloseSelected" />
                     }
                     else
                     {
-                        <div class="@note.Color">
-                            <div class="input-group flex-nowrap">
+                        <div class="@($"{note.Color} oht-row-main {ThemeColor.ClassOf(note.Color)}")">
+                            <div class="input-group flex-nowrap oht-row-header">
 
                                 @if (ClientState.Settings.ShowPriorityDropdown)
                                 {
-                                    <span class="input-group-text bg-transparent" data-notes-step-1>@PriorityService.GetPriorityTitle(note.Priority)</span>
+                                    <span class="input-group-text bg-transparent oht-priority" data-notes-step-1>@PriorityService.GetPriorityTitle(note.Priority)</span>
                                 }
 
-                                <button id="note-item-@note.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center" title="@note.Title" @onclick="() => OpenSelected(note.Id)" data-notes-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(note.Title))</span></button>
+                                <button id="note-item-@note.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center oht-title" title="@note.Title" @onclick="() => OpenSelected(note.Id)" data-notes-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(note.Title))</span></button>
                             </div>
 
                             @if (ClientState.Settings.DisplayNoteContentAsMarkdown)
                             {
-                                <div class="form-control bg-transparent markdown-block-margin" style="min-height: 38px;" data-notes-step-3>@((MarkupString)SearchFilterService.MarkSearchResultsInHtml(note.ContentMarkdown))</div>
+                                <div class="form-control bg-transparent markdown-block-margin oht-content" style="min-height: 38px;" data-notes-step-3>@((MarkupString)SearchFilterService.MarkSearchResultsInHtml(note.ContentMarkdown))</div>
                             }
                             else
                             {
-                                <div class="form-control bg-transparent" style="white-space: pre-wrap; min-height: 38px;" data-notes-step-3>@((MarkupString)SearchFilterService.MarkSearchResults(note.Content))</div>
+                                <div class="form-control bg-transparent oht-content" style="white-space: pre-wrap; min-height: 38px;" data-notes-step-3>@((MarkupString)SearchFilterService.MarkSearchResults(note.Content))</div>
                             }
                         </div>
                     }

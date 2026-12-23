@@ -339,7 +339,7 @@ public class CalendarComponentTests
                 .Add(p => p.Habit, _habit)
                 .Add(p => p.DisplayMonth, true));
 
-        Assert.That(cut.Markup, Does.Contain("<small>2x</small>"));
+        Assert.That(cut.Markup, Does.Contain("<small class=\"oht-cell-value\">2x</small>"));
     }
 
     [Test]
@@ -360,7 +360,7 @@ public class CalendarComponentTests
                 .Add(p => p.Habit, _habit)
                 .Add(p => p.DisplayMonth, true));
 
-        Assert.That(cut.Markup, Does.Contain("<small>0:15</small>"));
+        Assert.That(cut.Markup, Does.Contain("<small class=\"oht-cell-value\">0:15</small>"));
     }
 
     [Test]
@@ -406,6 +406,6 @@ public class CalendarComponentTests
                 .Add(p => p.Habit, _habit)
                 .Add(p => p.DisplayMonth, true));
 
-        Assert.That(cut.Markup, Does.Contain("<small>(15)</small>"));
+        Assert.That(cut.Markup, Does.Contain("<small class=\"oht-cell-value\">(15)</small>"));
     }
 }

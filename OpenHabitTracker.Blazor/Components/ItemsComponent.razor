@@ -5,31 +5,31 @@
 @inject ISearchFilterService SearchFilterService
 @inject IStringLocalizer Loc
 
-<div class="@Items.Color">
+<div class="@($"{Items.Color} oht-items {ThemeColor.ClassOf(Items.Color)}")">
     @if (Items?.Items is not null)
     {
         foreach (ItemModel item in Items.Items)
         {
-            <div class="input-group flex-nowrap">
+            <div class="@($"input-group flex-nowrap oht-item {(item.IsDone ? "oht-done" : "")}")">
                 @if (IsReadOnly)
                 {
-                    <div class="input-group-text bg-transparent">
+                    <div class="input-group-text bg-transparent oht-item-check">
                         <InputCheckbox id="@($"item-{item.Id}")" class="form-check-input mt-0" Value="item.IsDone" ValueExpression="() => item.IsDone" ValueChanged="(bool done) => ItemService.SetIsDone(item, done)" />
                     </div>
-                    <label for="@($"item-{item.Id}")" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable">@((MarkupString)SearchFilterService.MarkSearchResults(item.Title))</label>
+                    <label for="@($"item-{item.Id}")" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable oht-item-title">@((MarkupString)SearchFilterService.MarkSearchResults(item.Title))</label>
                 }
                 else
                 {
-                    <div class="input-group-text bg-transparent">
+                    <div class="input-group-text bg-transparent oht-item-check">
                         <InputCheckbox aria-label="@item.Title" class="form-check-input mt-0" Value="item.IsDone" ValueExpression="() => item.IsDone" ValueChanged="(bool done) => ItemService.SetIsDone(item, done)" />
                     </div>
                     if (item == ItemService.SelectedItem)
                     {
-                        <InputText class="form-control bg-transparent" @ref="inputElement" aria-label="@Loc["Edit item"]" Value="@item.Title" ValueExpression="() => item.Title" ValueChanged="ItemService.UpdateItem" @onfocusout="(args) => ItemService.SelectedItem = null" />
+                        <InputText class="form-control bg-transparent oht-item-title" @ref="inputElement" aria-label="@Loc["Edit item"]" Value="@item.Title" ValueExpression="() => item.Title" ValueChanged="ItemService.UpdateItem" @onfocusout="(args) => ItemService.SelectedItem = null" />
                     }
                     else
                     {
-                        <button class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable" @onclick="() => { ItemService.SelectedItem = item; shouldFocus = true; }">@((MarkupString)SearchFilterService.MarkSearchResults(item.Title))</button>
+                        <button class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable oht-item-title" @onclick="() => { ItemService.SelectedItem = item; shouldFocus = true; }">@((MarkupString)SearchFilterService.MarkSearchResults(item.Title))</button>
                     }
                     <button class="btn btn-outline-primary" aria-label="@Loc["Delete"]" @onclick="() => ItemService.DeleteItem(Items, item)"><i class="bi bi-trash"></i></button>
                 }
@@ -39,7 +39,7 @@
 
     @if (!IsReadOnly && ItemService.NewItem is not null)
     {
-        <form @onsubmit=AddNewItem>
+        <form class="oht-new-item" @onsubmit=AddNewItem>
             <div class="input-group">
                 <InputTextImmediate class="form-control bg-transparent" @bind-Value="ItemService.NewItem.Title" placeholder="@Loc["Add new item"]" aria-label="@Loc["Add new item"]" aria-required="true" />
 

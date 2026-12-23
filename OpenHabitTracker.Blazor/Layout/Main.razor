@@ -25,7 +25,7 @@
 
     @* Header row *@
 
-    <nav class="row flex-shrink-1" aria-label="@Loc["Main navigation"]">
+    <nav class="row flex-shrink-1 oht-nav" aria-label="@Loc["Main navigation"]">
 
         @* Header column *@
 
@@ -88,19 +88,19 @@
     {
         @* Main body row *@
 
-        <main id="main-content" class="row flex-grow-1 parent-row" aria-label="@Loc["Main content"]">
+        <main id="main-content" class="row flex-grow-1 parent-row oht-main" aria-label="@Loc["Main content"]">
 
             @if (_dynamicComponentType is not null)
             {
                 @* Sidebar column *@
 
-                <div id="sidebar-container" class="col-12 col-md-2 child-column px-0 px-md-1" style="min-width: 350px" role="region" aria-label="@Loc[_titleByTypeName[_dynamicComponentType!.Name]]" tabindex="-1" @onkeydown="HandleSidebarKeyDown">
+                <div id="sidebar-container" class="col-12 col-md-2 child-column px-0 px-md-1 oht-sidebar" style="min-width: 350px" role="region" aria-label="@Loc[_titleByTypeName[_dynamicComponentType!.Name]]" tabindex="-1" @onkeydown="HandleSidebarKeyDown">
 
                     @* Sidebar title *@
 
                     @if (_dynamicComponentType != typeof(Menu))
                     {
-                        <div class="input-group flex-nowrap my-1">
+                        <div class="input-group flex-nowrap my-1 oht-sidebar-header">
                             @if (ClientState.Settings.ShowHelp && _dynamicComponentType != typeof(About))
                             {
                                 <button class="input-group-text" aria-label="@Loc["Help"]" @onclick="@(() => StartTour(_guidedTourByTypeName[_dynamicComponentType.Name]))"><i class="bi bi-question-circle"></i></button>

@@ -14,7 +14,7 @@
 {
     @if (DisplayMonth && _unit == Period.Day)
     {
-        <div class="input-group mb-1">
+        <div class="input-group mb-1 oht-calendar-nav">
             <button class="btn btn-outline-primary" aria-label="@Loc["Previous week"]" @onclick="_calendarParams.SetCalendarStartToPreviousWeek"><i class="bi bi-chevron-double-up"></i></button>
             <button class="btn btn-outline-primary" aria-label="@Loc["Previous month"]" @onclick="() => _calendarParams.SetCalendarStartToPreviousMonth(ClientState.Settings.FirstDayOfWeek)"><i class="bi bi-chevron-double-left"></i></button>
             <span class="input-group-text flex-grow-1" style="justify-content: center;">@_calendarParams.FirstDayOfMonth.ToString("MMMM")</span>
@@ -24,7 +24,7 @@
     }
     else if (DisplayMonth)
     {
-        <div class="input-group mb-1" style="width: 350px;">
+        <div class="input-group mb-1 oht-calendar-nav" style="width: 350px;">
             <button class="btn btn-outline-primary" aria-label="@Loc[_unit switch { Period.Week => "Previous 7 weeks", Period.Month => "Previous 4 months", _ => "Previous 4 years" }]" @onclick="() => ShiftGrid(-daysInRow)"><i class="bi bi-chevron-double-up"></i></button>
             <button class="btn btn-outline-primary" aria-label="@Loc[_unit == Period.Year ? "Previous 12 years" : "Previous year"]" @onclick="() => TurnGridPage(-1)"><i class="bi bi-chevron-double-left"></i></button>
             <span class="input-group-text flex-grow-1" style="justify-content: center;">@(_unit == Period.Year ? $"{_calendarParams.CalendarStart.Year} - {_calendarParams.Year}" : _calendarParams.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
@@ -33,15 +33,15 @@
         </div>
     }
 
-    <div role="grid" aria-label="@Loc["Calendar"]" @onkeydown="HandleGridKeyDown" @ref="_gridRef">
+    <div class="@(DisplayMonth ? "oht-calendar oht-calendar-large" : "oht-calendar oht-calendar-small")" role="grid" aria-label="@Loc["Calendar"]" @onkeydown="HandleGridKeyDown" @ref="_gridRef">
         @if (DisplayMonth && _unit == Period.Day)
         {
-            <div class="bg-body d-flex" role="row">
+            <div class="bg-body d-flex oht-calendar-weekdays" role="row">
                 @for (int i = 0; i < 7; i++)
                 {
                     int dayIdx = OpenHabitTracker.Services.CalendarService.GetDayOfWeek(ClientState.Settings.FirstDayOfWeek, i);
                     string day = Loc[OpenHabitTracker.Services.CalendarService.WeekdayKeys[dayIdx]];
-                    <div @key="day" class="border d-flex" role="columnheader" scope="col" style="align-items: center; justify-content: center; height: 50px; width: 50px">@day</div>
+                    <div @key="day" class="border d-flex oht-weekday" role="columnheader" scope="col" style="align-items: center; justify-content: center; height: 50px; width: 50px">@day</div>
                 }
             </div>
         }
@@ -60,7 +60,7 @@
            A day cell and a period cell are different elements, so a change of unit creates the cells again by itself. *@
         @for (int row = 0; row < rowCount; row++)
         {
-            <div @key="(daysInRow, row)" class="d-flex" role="row">
+            <div @key="(daysInRow, row)" class="d-flex oht-calendar-row" role="row">
                 @for (int day = 0; day < daysInRow; day++)
                 {
                     int cellIndex = row * daysInRow + day;
@@ -68,8 +68,10 @@
 
                     if (_unit == Period.Day)
                     {
-                        string text = dateTime.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "text-warning" : "text-secondary";
-                        if (dateTime.Month == _calendarParams.FirstDayOfMonth.Month)
+                        bool weekend = dateTime.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+                        bool outside = dateTime.Month != _calendarParams.FirstDayOfMonth.Month;
+                        string text = weekend ? "text-warning" : "text-secondary";
+                        if (!outside)
                             text += "-emphasis";
                         string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime.Date == DateTime.Today ? "border-4 border-primary-subtle" : "";
 
@@ -80,40 +82,47 @@
 
                         string ariaLabel = $"{dateTime:dddd, MMMM d} \u2014 {Done(dayStatus)}";
 
+                        bool scheduled = HabitSchedule.IsScheduledOn(Habit.Rule, dateTime);
+
                         string weight = "";
-                        if (HabitSchedule.IsScheduledOn(Habit.Rule, dateTime))
+                        if (scheduled)
                         {
                             weight = "fw-bold";
                             ariaLabel += $", {Loc["scheduled"]}";
                         }
 
-                        <button class="@($"border {border} {text} {weight} d-flex {dayStatus.Background}")"
+                        string themeClasses = CellClasses(dayStatus, today: dateTime.Date == DateTime.Today, selected: dateTime == selectedDateTime, scheduled, weekend, outside);
+
+                        <button class="@($"border {border} {text} {weight} d-flex {dayStatus.Background} {themeClasses}")"
                                 role="gridcell"
                                 style="align-items: center; justify-content: center; height: 50px; width: 50px; line-height: normal; flex-direction: column;"
                                 tabindex="@(cellIndex == _activeDayIndex ? 0 : -1)"
                                 @ref="_dayCellRefs[cellIndex]"
                                 aria-label="@ariaLabel"
                                 @onclick="() => DayClicked(dateTime, list, cellIndex)">
-                            @dateTime.Day<small>@dayStatus.Label</small>
+                            <span class="oht-cell-date">@dateTime.Day</span><small class="oht-cell-value">@dayStatus.Label</small>
                         </button>
                     }
                     else
                     {
                         // A period has no weekend, so every cell is text-secondary.
-                        string text = _unit == Period.Year || HabitStatistics.GetPeriodYear(_unit, dateTime) == shownYear ? "text-secondary-emphasis" : "text-secondary";
+                        bool outside = _unit != Period.Year && HabitStatistics.GetPeriodYear(_unit, dateTime) != shownYear;
+                        string text = outside ? "text-secondary" : "text-secondary-emphasis";
                         string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime == currentPeriodStart ? "border-4 border-primary-subtle" : "";
 
                         DayStatus periodStatus = HabitStatistics.GetPeriodStatus(Habit, _unit, dateTime, ClientState.Settings.FirstDayOfWeek);
                         string periodLabel = PeriodLabel(dateTime);
 
-                        <button class="@($"border {border} {text} d-flex {periodStatus.Background}")"
+                        string themeClasses = CellClasses(periodStatus, today: dateTime == currentPeriodStart, selected: dateTime == selectedDateTime, scheduled: false, weekend: false, outside);
+
+                        <button class="@($"border {border} {text} d-flex {periodStatus.Background} {themeClasses}")"
                                 role="gridcell"
                                 style="@($"align-items: center; justify-content: center; height: 50px; width: {cellWidth}; line-height: normal; flex-direction: column;")"
                                 tabindex="@(cellIndex == _activeDayIndex ? 0 : -1)"
                                 @ref="_dayCellRefs[cellIndex]"
                                 aria-label="@PeriodAriaLabel(dateTime, periodStatus)"
                                 @onclick="() => DayClicked(dateTime, null, cellIndex)">
-                            <span style="@FitStyle(periodLabel, cellWidth)">@periodLabel</span><small style="@FitStyle(periodStatus.Label, cellWidth)">@periodStatus.Label</small>
+                            <span class="oht-cell-date" style="@FitStyle(periodLabel, cellWidth)">@periodLabel</span><small class="oht-cell-value" style="@FitStyle(periodStatus.Label, cellWidth)">@periodStatus.Label</small>
                         </button>
                     }
                 }
@@ -125,7 +134,7 @@
     {
         List<TimeModel>? selectedTimes = SelectedTimes();
 
-        <div class="input-group mt-1">
+        <div class="input-group mt-1 oht-calendar-count">
             <button class="btn btn-outline-primary" aria-label="@Loc["Decrease"]" @onclick="RemoveFromSelectedDay"><i class="bi bi-dash"></i></button>
             <span class="input-group-text flex-grow-1" style="justify-content: center;">@(selectedTimes?.Count ?? 0)</span>
             <button class="btn btn-outline-primary" aria-label="@Loc["Increase"]" @onclick="AddToSelectedDay"><i class="bi bi-plus"></i></button>
@@ -138,12 +147,12 @@
                 @* A period spans many days, so each completion shows its own, on a row of its own, because four inputs do not fit in 350 pixels. *@
                 @if (_unit != Period.Day)
                 {
-                    <div class="input-group">
+                    <div class="input-group oht-completion">
                         <span class="input-group-text bg-transparent col-4">@Loc["Date"]</span>
                         <InputDate class="form-control" aria-label="@Loc["Date"]" Type="InputDateType.Date" max="@DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime date) => UpdateDate(time, date)" />
                     </div>
                 }
-                <div class="input-group">
+                <div class="input-group oht-completion">
                     @* <span class="input-group-text">@Loc["From"]</span> *@
                     <InputDate class="form-control" aria-label="@Loc["From"]" Type="InputDateType.Time" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime startedAt) => UpdateStartedAt(time, startedAt)" />
                     <span class="input-group-text">@Loc["to"]</span>
@@ -152,7 +161,7 @@
                 </div>
                 @if (Habit!.DisplayMetric == DisplayMetric.Quantity)
                 {
-                    <div class="input-group mb-1">
+                    <div class="input-group mb-1 oht-completion">
                         <span class="input-group-text bg-transparent col-4">@Loc["Quantity"]</span>
                         <InputNumber class="form-control" aria-label="@Loc["Quantity"]" Value="time.Quantity" ValueExpression="() => time.Quantity" ValueChanged="(double quantity) => UpdateQuantity(time, quantity)" />
                     </div>
@@ -405,6 +414,32 @@
         DisplayMetric.Quantity => $"{status.Quantity:0.##} {Loc["Quantity"]}",
         _ => $"{status.Count} {Loc["times done"]}"
     };
+
+    // The classes a theme styles a cell by: the cell and its unit, and what is true of it.
+    string CellClasses(DayStatus status, bool today, bool selected, bool scheduled, bool weekend, bool outside)
+    {
+        List<string> classes = ["oht-cell", $"oht-cell-{_unit.ToString().ToLowerInvariant()}"];
+
+        if (status.Count > 0)
+            classes.Add(status.Reached ? "oht-done" : "oht-partial");
+
+        if (today)
+            classes.Add("oht-today");
+
+        if (selected)
+            classes.Add("oht-selected");
+
+        if (scheduled)
+            classes.Add("oht-scheduled");
+
+        if (weekend)
+            classes.Add("oht-weekend");
+
+        if (outside)
+            classes.Add("oht-outside");
+
+        return string.Join(' ', classes);
+    }
 
     // What a week, month or year cell shows: "W12" or the language's own short form, the month's short name, or the year.
     string PeriodLabel(DateTime start) => _unit switch

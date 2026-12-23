@@ -866,6 +866,95 @@ public class HabitStatisticsTests
         });
     }
 
+    // Reached
+
+    private static bool Reached(HabitModel habit) => HabitStatistics.GetDayStatus(habit, new DateTime(2026, 3, 2), DayOfWeek.Monday).Reached;
+
+    private static HabitModel QuantityHabit(double target, params double[] quantities)
+    {
+        DateTime day = new(2026, 3, 2, 8, 0, 0);
+
+        HabitModel habit = new()
+        {
+            DisplayMetric = DisplayMetric.Quantity,
+            TargetQuantity = target,
+            TimesDone = [.. quantities.Select(x => new TimeModel { StartedAt = day, CompletedAt = day, Quantity = x })]
+        };
+
+        habit.RefreshTimesDoneByDay();
+
+        return habit;
+    }
+
+    [Test]
+    public void GetDayStatus_NoEntries_IsNotReached()
+    {
+        Assert.That(Reached(Habit()), Is.False);
+    }
+
+    [Test]
+    public void GetDayStatus_RepetitionsBelowAndAtTheCount_IsReachedOnlyAtTheCount()
+    {
+        HabitModel once = Habit(repeatCount: 2, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
+        HabitModel twice = Habit(repeatCount: 2, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0)), Done(new DateTime(2026, 3, 2, 9, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reached(once), Is.False);
+            Assert.That(Reached(twice), Is.True);
+        });
+    }
+
+    [Test]
+    public void GetDayStatus_TimeBelowAndAtTheDuration_IsReachedOnlyAtTheDuration()
+    {
+        HabitModel below = Habit(DisplayMetric.Time, duration: new TimeOnly(1, 0), times: [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 8, 59, 59))]);
+        HabitModel at = Habit(DisplayMetric.Time, duration: new TimeOnly(1, 0), times: [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 9, 0, 0))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reached(below), Is.False);
+            Assert.That(Reached(at), Is.True);
+        });
+    }
+
+    [Test]
+    public void GetDayStatus_TimeWithoutDuration_IsReachedByAnyEntry()
+    {
+        HabitModel habit = Habit(DisplayMetric.Time, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0), new DateTime(2026, 3, 2, 8, 0, 30))]);
+
+        Assert.That(Reached(habit), Is.True);
+    }
+
+    [Test]
+    public void GetDayStatus_QuantityJustBelowAndAtTheTarget_IsReachedOnlyAtTheTarget()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reached(QuantityHabit(0.8, 0.7)), Is.False);
+            Assert.That(Reached(QuantityHabit(0.8, 0.7, 0.09)), Is.False);
+            Assert.That(Reached(QuantityHabit(0.8, 0.7, 0.1)), Is.True);
+        });
+    }
+
+    [Test]
+    public void GetPeriodStatus_ReachedFollowsTheBackground()
+    {
+        HabitModel habit = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0))]);
+        HabitModel done = Habit(repeatCount: 2, repeatPeriod: Period.Week, times: [Done(new DateTime(2026, 3, 2, 8, 0, 0)), Done(new DateTime(2026, 3, 4, 8, 0, 0))]);
+
+        DayStatus partial = HabitStatistics.GetPeriodStatus(habit, Period.Week, new DateTime(2026, 3, 2), DayOfWeek.Monday);
+        DayStatus reached = HabitStatistics.GetPeriodStatus(done, Period.Week, new DateTime(2026, 3, 2), DayOfWeek.Monday);
+        DayStatus empty = HabitStatistics.GetPeriodStatus(done, Period.Week, new DateTime(2026, 3, 9), DayOfWeek.Monday);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((partial.Reached, partial.Background), Is.EqualTo((false, Warning)));
+            Assert.That((reached.Reached, reached.Background), Is.EqualTo((true, Success)));
+            Assert.That((empty.Reached, empty.Background), Is.EqualTo((false, "bg-body-tertiary")));
+        });
+    }
+
     [Test]
     public void GetDayStatus_TimeAtLeastTheDuration_IsSuccessWithAnHourMinuteLabel()
     {

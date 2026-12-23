@@ -26,7 +26,7 @@
 
     @if (HabitService.NewHabit is null)
     {
-        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0" @onclick="AddNew">
+        <button class="btn btn-plain input-group d-flex flex-nowrap my-1 p-0 oht-add-new" @onclick="AddNew">
             <span class="input-group-text fw-bold text-primary flex-grow-1">@Loc["Add new habit"]</span>
 
             <span class="btn btn-outline-primary"><i class="bi bi-plus-square" aria-hidden="true"></i></span>
@@ -34,7 +34,7 @@
     }
     @if (HabitService.NewHabit is not null)
     {
-        <div class="@($"my-1 {HabitService.NewHabit.Color}")">
+        <div class="@($"my-1 {HabitService.NewHabit.Color} oht-new-form {ThemeColor.ClassOf(HabitService.NewHabit.Color)}")">
             <div class="input-group">
                 @if (ClientState.Settings.ShowPriorityDropdown)
                 {
@@ -132,7 +132,7 @@
 
     @if (HabitService.Habits is not null && columnWidth != 0)
     {
-        <div class="d-grid align-items-center" style="grid-template-columns: 1fr auto 1fr;">
+        <div class="d-grid align-items-center oht-page-header" style="grid-template-columns: 1fr auto 1fr;">
             <div></div>
 
             <div class="m-2 fs-4"><i class="bi bi-repeat" aria-hidden="true"></i> @Loc["Habits"]</div>
@@ -167,7 +167,7 @@
                 int habitCount = group.Habits.Count();
                 int doneThisWeek = group.Habits.Count(h => h.TimesDone?.Any(t => t.StartedAt >= weekStart && t.StartedAt < weekEnd) == true);
                 string completionColor = GetCompletionColor(group.Category?.CompletionRule ?? CompletionRule.All, doneThisWeek, habitCount);
-                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100" @onclick="() => OnToggleCollapsed(group.Category)">
+                <button class="btn btn-plain border-0 p-0 text-start my-2 w-100 oht-group-header" @onclick="() => OnToggleCollapsed(group.Category)">
                     <small class="d-block"><i class="bi bi-tag" aria-hidden="true"></i> @categoryTitle@if (foldIcon != null) {<i class="@($"bi {foldIcon} mx-1")" aria-hidden="true"></i>}</small>
                 </button>
                 @if (group.Category is not null)
@@ -186,39 +186,38 @@
             {
                 bool showHabitComponent = !_showSecondColumn && habit.Id == Id && HabitService.NewHabit is null;
 
-                <div class="@($"my-{ClientState.Settings.VerticalMargin} {(showHabitComponent ? "" : "d-flex")}")">
+                (string color, string urgency) = habit.GetRatio(ClientState.Settings.SelectedRatio) switch
+                {
+                    >= 100 => ("bg-danger-subtle", "oht-urgency-late"),
+                    >= 80 => ("bg-warning-subtle", "oht-urgency-soon"),
+                    _ => ("bg-success-subtle", "oht-urgency-ok")
+                };
+
+                <div class="@($"my-{ClientState.Settings.VerticalMargin} {(showHabitComponent ? "" : $"d-flex oht-row oht-habit-row {urgency}")}")">
                     @if (showHabitComponent)
                     {
                         <HabitComponent Habit="habit" CloseSelected="CloseSelected" />
                     }
                     else
                     {
-                        <div class="@($"w-100 {habit.Color}")">
-                            <div class="input-group flex-nowrap" style="@($"{(_displayBasedOnWidth && ClientState.Settings.ShowSmallCalendar ? "height: 50px;" : "")}")">
+                        <div class="@($"w-100 {habit.Color} oht-row-main {ThemeColor.ClassOf(habit.Color)}")">
+                            <div class="input-group flex-nowrap oht-row-header" style="@($"{(_displayBasedOnWidth && ClientState.Settings.ShowSmallCalendar ? "height: 50px;" : "")}")">
 
                                 @if (ClientState.Settings.ShowPriorityDropdown)
                                 {
-                                    <span class="input-group-text bg-transparent" data-habits-step-1>@PriorityService.GetPriorityTitle(habit.Priority)</span>
+                                    <span class="input-group-text bg-transparent oht-priority" data-habits-step-1>@PriorityService.GetPriorityTitle(habit.Priority)</span>
                                 }
 
-                                <button id="habit-item-@habit.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center" title="@habit.Title" @onclick="() => OpenSelected(habit.Id)" data-habits-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(habit.Title))</span></button>
+                                <button id="habit-item-@habit.Id" class="input-group-text bg-transparent flex-grow-1 text-wrap highlightable d-flex align-items-center oht-title" title="@habit.Title" @onclick="() => OpenSelected(habit.Id)" data-habits-step-2><span class="title-clamp">@((MarkupString)SearchFilterService.MarkSearchResults(habit.Title))</span></button>
 
-                                @{
-                                    string color = habit.GetRatio(ClientState.Settings.SelectedRatio) switch
-                                    {
-                                        >= 100 => "bg-danger-subtle",
-                                        >= 80 => "bg-warning-subtle",
-                                        _ => "bg-success-subtle"
-                                    };
-                                }
-                                <small class="@($"input-group-text {color}")" data-habits-step-3>
+                                <small class="@($"input-group-text {color} oht-status {urgency}")" data-habits-step-3>
                                     @(habit.LastTimeDoneAt is not null ? ToHighestValueString(habit.ElapsedTime) : "⊘")
                                     (@habit.GetRatio(ClientState.Settings.SelectedRatio).ToString("N0")%)
                                 </small>
 
                                 @if (!ClientState.Settings.ShowSmallCalendar)
                                 {
-                                    <button class="btn btn-outline-primary" aria-label="@Loc["Mark as done"]" @onclick="() => OnMarkAsDone(habit)" data-habits-step-4><i class="bi bi-check-square"></i></button>
+                                    <button class="btn btn-outline-primary oht-done-button" aria-label="@Loc["Mark as done"]" @onclick="() => OnMarkAsDone(habit)" data-habits-step-4><i class="bi bi-check-square"></i></button>
                                 }
                             </div>
 
@@ -231,7 +230,7 @@
 
                             @if (!_displayBasedOnWidth && ClientState.Settings.ShowSmallCalendar)
                             {
-                                <div class="input-group-text bg-transparent p-0 border-0 rounded-0" data-habits-step-6>
+                                <div class="input-group-text bg-transparent p-0 border-0 rounded-0 oht-row-calendar" data-habits-step-6>
                                     <div class="mx-auto">
                                         <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" />
                                     </div>
@@ -241,7 +240,7 @@
                         </div>
                         if (_displayBasedOnWidth && ClientState.Settings.ShowSmallCalendar)
                         {
-                            <div class="d-flex" data-habits-step-6>
+                            <div class="d-flex oht-row-calendar" data-habits-step-6>
                                 <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" DisplayBasedOnWidth />
                             </div>
                         }

@@ -16,7 +16,7 @@
     bool dateValid = IsDateValid(request);
 
     <div class="modal-backdrop show" style="z-index: 1050;"></div>
-    <div class="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" style="z-index: 1055;" @onkeydown="HandleKeyDown" @onkeydown:stopPropagation @onclick:stopPropagation>
+    <div class="modal show d-block oht-completion-dialog" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" style="z-index: 1055;" @onkeydown="HandleKeyDown" @onkeydown:stopPropagation @onclick:stopPropagation>
         <div id="completion-modal" class="modal-dialog modal-sm" tabindex="-1" @ref="_dialogRef" @onclick:stopPropagation>
             <div class="modal-content rounded-0">
                 <div class="modal-header">

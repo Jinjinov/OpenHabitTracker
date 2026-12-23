@@ -297,7 +297,7 @@ public class NotificationTapTests
         Assert.Multiple(() =>
         {
             Assert.That(OpenTitles(cut, "note-component", "Note title"), Is.EqualTo(new[] { "Target" }));
-            Assert.That(cut.Find("#note-component").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
+            Assert.That(cut.Find(".oht-detail-frame:has(#note-component)").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
         });
     }
 
@@ -313,7 +313,7 @@ public class NotificationTapTests
         Assert.Multiple(() =>
         {
             Assert.That(OpenTitles(cut, "task-component", "Task title"), Is.EqualTo(new[] { "Target" }));
-            Assert.That(cut.Find("#task-component").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
+            Assert.That(cut.Find(".oht-detail-frame:has(#task-component)").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
         });
     }
 
@@ -330,7 +330,7 @@ public class NotificationTapTests
         Assert.Multiple(() =>
         {
             Assert.That(OpenTitles(cut, "habit-component", "Habit title"), Is.EqualTo(new[] { "Target" }));
-            Assert.That(cut.Find("#habit-component").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
+            Assert.That(cut.Find(".oht-detail-frame:has(#habit-component)").ParentElement!.ClassList, Does.Contain("py-1"), "the second column");
         });
     }
 }

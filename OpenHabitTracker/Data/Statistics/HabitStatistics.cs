@@ -151,7 +151,7 @@ public static class HabitStatistics
         return GetStatus(habit, times, asked, times.Count >= asked);
     }
 
-    private static DayStatus EmptyStatus() => new() { Background = "bg-body-tertiary", Label = "", Count = 0, Quantity = 0, TotalTime = TimeSpan.Zero };
+    private static DayStatus EmptyStatus() => new() { Background = "bg-body-tertiary", Reached = false, Label = "", Count = 0, Quantity = 0, TotalTime = TimeSpan.Zero };
 
     // Time asks for the duration and Quantity for the target quantity, each as many times as the cell asks for
     // completions; Repetitions is decided by the caller.
@@ -165,7 +165,7 @@ public static class HabitStatistics
 
             bool reached = habit.Duration is not TimeOnly duration || totalTime.Ticks >= asked * duration.ToTimeSpan().Ticks;
 
-            return new DayStatus { Background = Background(reached), Label = label, Count = times.Count, Quantity = times.Sum(t => t.Quantity), TotalTime = totalTime };
+            return new DayStatus { Background = Background(reached), Reached = reached, Label = label, Count = times.Count, Quantity = times.Sum(t => t.Quantity), TotalTime = totalTime };
         }
 
         if (habit.DisplayMetric == DisplayMetric.Quantity)
@@ -176,12 +176,13 @@ public static class HabitStatistics
 
             bool reached = sum >= Math.Round(asked * habit.TargetQuantity, 9);
 
-            return new DayStatus { Background = Background(reached), Label = $"({sum:0.##})", Count = times.Count, Quantity = sum, TotalTime = TimeSpan.Zero };
+            return new DayStatus { Background = Background(reached), Reached = reached, Label = $"({sum:0.##})", Count = times.Count, Quantity = sum, TotalTime = TimeSpan.Zero };
         }
 
         return new DayStatus
         {
             Background = Background(repetitionsReached),
+            Reached = repetitionsReached,
             Label = times.Count > 1 ? $"{times.Count}x" : "",
             Count = times.Count,
             Quantity = times.Sum(t => t.Quantity),

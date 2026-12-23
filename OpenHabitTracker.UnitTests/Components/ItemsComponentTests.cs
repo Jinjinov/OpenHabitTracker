@@ -44,7 +44,7 @@ public class ItemsComponentTests
     {
         IRenderedComponent<ItemsComponent> cut = Render(isReadOnly: true);
 
-        Assert.That(cut.Find("div").ClassList, Is.EqualTo(new[] { "bg-info-subtle" }));
+        Assert.That(cut.Find("div").ClassList, Is.EqualTo(new[] { "bg-info-subtle", "oht-items", "oht-color-info" }));
     }
 
     [Test]

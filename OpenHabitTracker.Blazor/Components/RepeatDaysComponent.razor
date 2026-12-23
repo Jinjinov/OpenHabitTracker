@@ -10,7 +10,7 @@
 @if (Habit.RepeatPeriod == Period.Week)
 {
     <div class="input-group flex-nowrap">
-        <span class="input-group-text bg-transparent" id="@_labelId">@Loc["Repeat on"]</span>
+        <span class="input-group-text bg-transparent oht-field-label" id="@_labelId">@Loc["Repeat on"]</span>
         <div class="d-flex flex-grow-1" role="group" aria-labelledby="@_labelId">
             @WeekdayButtons("flex-fill px-0", "")
         </div>
@@ -19,7 +19,7 @@
 else if (Habit.RepeatPeriod is Period.Month or Period.Year)
 {
     <div class="input-group flex-nowrap">
-        <span class="input-group-text bg-transparent" id="@_labelId">@Loc["Repeat on"]</span>
+        <span class="input-group-text bg-transparent oht-field-label" id="@_labelId">@Loc["Repeat on"]</span>
         <select class="form-select" aria-labelledby="@_labelId" value="@(_onWeekdays ? "weekdays" : "days")" @onchange="ChooseMonthlyForm">
             <option value="days">@Loc["Days of the month"]</option>
             <option value="weekdays">@Loc["Weekdays"]</option>

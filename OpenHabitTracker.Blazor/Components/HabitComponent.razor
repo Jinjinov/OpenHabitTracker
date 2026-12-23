@@ -15,232 +15,234 @@
 @inject TimeProvider TimeProvider
 @inject ScreenState ScreenState
 
-<div id="habit-component" class="@Habit.Color" role="region" aria-label="@Loc["Edit habit"]" tabindex="-1" @onkeydown="HandleKeyDown">
-    <div class="input-group flex-nowrap" data-habits-step-8>
-        @if (ClientState.Settings.ShowPriorityDropdown)
+<div class="oht-detail-frame">
+    <div id="habit-component" class="@($"{Habit.Color} oht-detail oht-habit-detail {ThemeColor.ClassOf(Habit.Color)}")" role="region" aria-label="@Loc["Edit habit"]" tabindex="-1" @onkeydown="HandleKeyDown">
+        <div class="input-group flex-nowrap oht-detail-header" data-habits-step-8>
+            @if (ClientState.Settings.ShowPriorityDropdown)
+            {
+                <div class="oht-priority" data-habits-step-7>
+                    <PriorityComponent Model="Habit" OnChange="SaveModel" />
+                </div>
+            }
+            <InputText class="form-control bg-transparent oht-title" aria-label="@Loc["Habit title"]" Value="@Habit.Title" ValueExpression="() => Habit.Title" ValueChanged="(string title) => SaveTitle(Habit, title)" />
+            @if (!ClientState.Settings.ShowLargeCalendar)
+            {
+                <button class="btn btn-outline-primary oht-done-button" aria-label="@Loc["Mark as done"]" @onclick="OnMarkAsDoneClicked" data-habits-step-9><i class="bi bi-check-square"></i></button>
+            }
+            <button class="btn btn-outline-primary oht-delete-button" aria-label="@Loc["Delete"]" @onclick="async () => { await HabitService.DeleteHabit(Habit); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-habits-step-10><i class="bi bi-trash"></i></button>
+        </div>
+
+        <div data-habits-step-12>
+            <ItemsComponent Items=Habit />
+        </div>
+
+        @if (ClientState.Settings.ShowLargeCalendar)
         {
-            <div data-habits-step-7>
-                <PriorityComponent Model="Habit" OnChange="SaveModel" />
+            <div class="input-group-text bg-transparent p-0 border-0 rounded-0 oht-detail-calendar" data-habits-step-13>
+                <div class="mx-auto">
+                    <CalendarComponent Habit="Habit" HabitChanged="OnHabitChanged" DisplayMonth DisplayTimeList="!TimerShown" />
+                </div>
             </div>
         }
-        <InputText class="form-control bg-transparent" aria-label="@Loc["Habit title"]" Value="@Habit.Title" ValueExpression="() => Habit.Title" ValueChanged="(string title) => SaveTitle(Habit, title)" />
-        @if (!ClientState.Settings.ShowLargeCalendar)
+
+        <div class="input-group oht-field oht-field-start" data-habits-step-14>
+            <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Start on"]</span>
+            <InputDate class="form-control" Value="Habit.StartAt" ValueExpression="() => Habit.StartAt" ValueChanged="(DateTime? startAt) => SaveStartAt(Habit, startAt)" />
+        </div>
+
+        <div class="input-group oht-field oht-field-repeat" data-habits-step-15>
+            <label class="input-group-text bg-transparent oht-field-label" for="@($"countInput-{Habit.Id}")">@Loc["Repeat"]</label>
+            <InputNumber @key="(nameof(Habit.RepeatCount), _repeatInputsVersion)" class="form-control" id="@($"countInput-{Habit.Id}")" min="1" readonly="@Habit.HasSchedule" Value="Habit.RepeatCount" ValueExpression="() => Habit.RepeatCount" ValueChanged="(int repeatCount) => SaveRepeatCount(Habit, repeatCount)" />
+
+            <label class="input-group-text bg-transparent" for="@($"intervalInput-{Habit.Id}")">@Loc["every"]</label>
+            <InputNumber @key="(nameof(Habit.RepeatInterval), _repeatInputsVersion)" class="form-control" id="@($"intervalInput-{Habit.Id}")" min="1" Value="Habit.RepeatInterval" ValueExpression="() => Habit.RepeatInterval" ValueChanged="(int repeatInterval) => SaveRepeatInterval(Habit, repeatInterval)" />
+
+            <InputSelect class="form-select" aria-label="@Loc["Repeat period"]" Value="Habit.RepeatPeriod" ValueExpression="() => Habit.RepeatPeriod" ValueChanged="(Period repeatPeriod) => SaveRepeatPeriod(Habit, repeatPeriod)">
+                @foreach (Period period in Enum.GetValues<Period>())
+                {
+                    <option value="@period">@Loc[period.ToString()]</option>
+                }
+            </InputSelect>
+        </div>
+
+        @if (RepeatDaysComponent.ShowsDaysFor(Habit.RepeatPeriod))
         {
-            <button class="btn btn-outline-primary" aria-label="@Loc["Mark as done"]" @onclick="OnMarkAsDoneClicked" data-habits-step-9><i class="bi bi-check-square"></i></button>
-        }
-        <button class="btn btn-outline-primary" aria-label="@Loc["Delete"]" @onclick="async () => { await HabitService.DeleteHabit(Habit); await CloseSelected.InvokeAsync(); await ContentDeleted.InvokeAsync(); }" data-habits-step-10><i class="bi bi-trash"></i></button>
-    </div>
-
-    <div data-habits-step-12>
-        <ItemsComponent Items=Habit />
-    </div>
-
-    @if (ClientState.Settings.ShowLargeCalendar)
-    {
-        <div class="input-group-text bg-transparent p-0 border-0 rounded-0" data-habits-step-13>
-            <div class="mx-auto">
-                <CalendarComponent Habit="Habit" HabitChanged="OnHabitChanged" DisplayMonth DisplayTimeList="!TimerShown" />
+            <div class="oht-field oht-field-repeat-days" data-habits-step-16>
+                <RepeatDaysComponent Habit="Habit" OnChange="SaveRepeatRule" />
             </div>
-        </div>
-    }
-
-    <div class="input-group" data-habits-step-14>
-        <span class="input-group-text bg-transparent col-4">@Loc["Start on"]</span>
-        <InputDate class="form-control" Value="Habit.StartAt" ValueExpression="() => Habit.StartAt" ValueChanged="(DateTime? startAt) => SaveStartAt(Habit, startAt)" />
-    </div>
-
-    <div class="input-group" data-habits-step-15>
-        <label class="input-group-text bg-transparent" for="@($"countInput-{Habit.Id}")">@Loc["Repeat"]</label>
-        <InputNumber @key="(nameof(Habit.RepeatCount), _repeatInputsVersion)" class="form-control" id="@($"countInput-{Habit.Id}")" min="1" readonly="@Habit.HasSchedule" Value="Habit.RepeatCount" ValueExpression="() => Habit.RepeatCount" ValueChanged="(int repeatCount) => SaveRepeatCount(Habit, repeatCount)" />
-
-        <label class="input-group-text bg-transparent" for="@($"intervalInput-{Habit.Id}")">@Loc["every"]</label>
-        <InputNumber @key="(nameof(Habit.RepeatInterval), _repeatInputsVersion)" class="form-control" id="@($"intervalInput-{Habit.Id}")" min="1" Value="Habit.RepeatInterval" ValueExpression="() => Habit.RepeatInterval" ValueChanged="(int repeatInterval) => SaveRepeatInterval(Habit, repeatInterval)" />
-
-        <InputSelect class="form-select" aria-label="@Loc["Repeat period"]" Value="Habit.RepeatPeriod" ValueExpression="() => Habit.RepeatPeriod" ValueChanged="(Period repeatPeriod) => SaveRepeatPeriod(Habit, repeatPeriod)">
-            @foreach (Period period in Enum.GetValues<Period>())
-            {
-                <option value="@period">@Loc[period.ToString()]</option>
-            }
-        </InputSelect>
-    </div>
-
-    @if (RepeatDaysComponent.ShowsDaysFor(Habit.RepeatPeriod))
-    {
-        <div data-habits-step-16>
-            <RepeatDaysComponent Habit="Habit" OnChange="SaveRepeatRule" />
-        </div>
-    }
-
-    <div class="input-group" data-habits-step-17>
-        <span class="input-group-text bg-transparent col-4">@Loc["Planned at"]</span>
-        <InputDate class="form-control" Type="InputDateType.Time" aria-label="@Loc["Planned at"]" Value="Habit.PlannedTime" ValueExpression="() => Habit.PlannedTime" ValueChanged="(TimeOnly? plannedTime) => SavePlannedTime(Habit, plannedTime)" />
-    </div>
-
-    <div class="input-group" data-habits-step-18>
-        <span class="input-group-text bg-transparent">@Loc["Duration"]</span>
-
-        <InputSelect class="form-select" aria-label="@Loc["Duration hours"]" Value="Habit.DurationHour" ValueExpression="() => Habit.DurationHour" TValue="int" ValueChanged="(int hour) => SaveDuration(Habit, hour, Habit.DurationMinute)">
-            @for (int i = 0; i <= 23; i++)
-            {
-                <option value="@i">@i</option>
-            }
-        </InputSelect>
-        <span class="input-group-text bg-transparent">h</span>
-
-        <InputSelect class="form-select" aria-label="@Loc["Duration minutes"]" Value="Habit.DurationMinute" ValueExpression="() => Habit.DurationMinute" TValue="int" ValueChanged="(int minute) => SaveDuration(Habit, Habit.DurationHour, minute)">
-            @for (int i = 0; i <= 59; i++)
-            {
-                <option value="@i">@i</option>
-            }
-        </InputSelect>
-        <span class="input-group-text bg-transparent">min</span>
-    </div>
-
-    <div class="input-group" data-habits-step-19>
-        <span class="input-group-text bg-transparent col-4">@Loc["Display"]</span>
-        <InputSelect class="form-select" aria-label="@Loc["Display"]" Value="Habit.DisplayMetric" ValueExpression="() => Habit.DisplayMetric" ValueChanged="(DisplayMetric displayMetric) => SaveDisplayMetric(Habit, displayMetric)">
-            @foreach (DisplayMetric displayMetric in Enum.GetValues<DisplayMetric>())
-            {
-                <option value="@displayMetric">@Loc[displayMetric.ToString()]</option>
-            }
-        </InputSelect>
-    </div>
-
-    @if (Habit.DisplayMetric == DisplayMetric.Quantity)
-    {
-        <div class="input-group" data-habits-step-20>
-            <span class="input-group-text bg-transparent col-4">@Loc["Target quantity"]</span>
-            <InputNumber class="form-control" aria-label="@Loc["Target quantity"]" Value="Habit.TargetQuantity" ValueExpression="() => Habit.TargetQuantity" ValueChanged="(double targetQuantity) => SaveTargetQuantity(Habit, targetQuantity)" />
-        </div>
-    }
-
-    <div class="input-group flex-nowrap" data-habits-step-21>
-        @if (_session is not TimerSession session || session.State == TimerState.Ended)
-        {
-            <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
-            <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
         }
-        else
+
+        <div class="input-group oht-field oht-field-planned" data-habits-step-17>
+            <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Planned at"]</span>
+            <InputDate class="form-control" Type="InputDateType.Time" aria-label="@Loc["Planned at"]" Value="Habit.PlannedTime" ValueExpression="() => Habit.PlannedTime" ValueChanged="(TimeOnly? plannedTime) => SavePlannedTime(Habit, plannedTime)" />
+        </div>
+
+        <div class="input-group oht-field oht-field-duration" data-habits-step-18>
+            <span class="input-group-text bg-transparent oht-field-label">@Loc["Duration"]</span>
+
+            <InputSelect class="form-select" aria-label="@Loc["Duration hours"]" Value="Habit.DurationHour" ValueExpression="() => Habit.DurationHour" TValue="int" ValueChanged="(int hour) => SaveDuration(Habit, hour, Habit.DurationMinute)">
+                @for (int i = 0; i <= 23; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </InputSelect>
+            <span class="input-group-text bg-transparent">h</span>
+
+            <InputSelect class="form-select" aria-label="@Loc["Duration minutes"]" Value="Habit.DurationMinute" ValueExpression="() => Habit.DurationMinute" TValue="int" ValueChanged="(int minute) => SaveDuration(Habit, Habit.DurationHour, minute)">
+                @for (int i = 0; i <= 59; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </InputSelect>
+            <span class="input-group-text bg-transparent">min</span>
+        </div>
+
+        <div class="input-group oht-field oht-field-display" data-habits-step-19>
+            <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Display"]</span>
+            <InputSelect class="form-select" aria-label="@Loc["Display"]" Value="Habit.DisplayMetric" ValueExpression="() => Habit.DisplayMetric" ValueChanged="(DisplayMetric displayMetric) => SaveDisplayMetric(Habit, displayMetric)">
+                @foreach (DisplayMetric displayMetric in Enum.GetValues<DisplayMetric>())
+                {
+                    <option value="@displayMetric">@Loc[displayMetric.ToString()]</option>
+                }
+            </InputSelect>
+        </div>
+
+        @if (Habit.DisplayMetric == DisplayMetric.Quantity)
         {
-            <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
-            <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
-            if (session.State == TimerState.Paused)
+            <div class="input-group oht-field oht-field-target" data-habits-step-20>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Target quantity"]</span>
+                <InputNumber class="form-control" aria-label="@Loc["Target quantity"]" Value="Habit.TargetQuantity" ValueExpression="() => Habit.TargetQuantity" ValueChanged="(double targetQuantity) => SaveTargetQuantity(Habit, targetQuantity)" />
+            </div>
+        }
+
+        <div class="input-group flex-nowrap oht-field oht-field-timer" data-habits-step-21>
+            @if (_session is not TimerSession session || session.State == TimerState.Ended)
             {
-                <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
+                <span class="input-group-text bg-transparent flex-grow-1">@Loc["Start timer"]</span>
+                <button class="btn btn-outline-primary" aria-label="@Loc["Start"]" @onclick="StartTimer"><i class="bi bi-play"></i></button>
             }
             else
             {
-                <button class="btn btn-outline-primary" aria-label="@Loc["Pause"]" @onclick="PauseTimer"><i class="bi bi-pause"></i></button>
+                <span class="input-group-text bg-transparent flex-grow-1">@session.Elapsed.ToString(@"hh\:mm\:ss")</span>
+                <button class="btn btn-outline-primary" aria-label="@Loc["Reset"]" @onclick="ResetTimer"><i class="bi bi-arrow-counterclockwise"></i></button>
+                if (session.State == TimerState.Paused)
+                {
+                    <button class="btn btn-outline-primary" aria-label="@Loc["Resume"]" @onclick="ResumeTimer"><i class="bi bi-play"></i></button>
+                }
+                else
+                {
+                    <button class="btn btn-outline-primary" aria-label="@Loc["Pause"]" @onclick="PauseTimer"><i class="bi bi-pause"></i></button>
+                }
+                <button class="btn btn-outline-primary" aria-label="@Loc["Stop"]" @onclick="StopTimer"><i class="bi bi-stop"></i></button>
             }
-            <button class="btn btn-outline-primary" aria-label="@Loc["Stop"]" @onclick="StopTimer"><i class="bi bi-stop"></i></button>
+        </div>
+
+        @if (ClientState.Settings.ShowHabitStatistics)
+        {
+            <div class="p-1 border rounded-0 oht-stat oht-stat-streaks" data-habits-step-22>
+                <div>
+                    @Loc["Current streak"]: @(Habit.CurrentStreak?.Count ?? 0) @StreakUnit(Habit.CurrentStreak?.Count ?? 0)
+                    @if (Habit.CurrentStreak is not null)
+                    {
+                        <span> (@Habit.CurrentStreak.From.ToShortDateString() - @Habit.CurrentStreak.To.ToShortDateString())</span>
+                    }
+                </div>
+                <div>
+                    @Loc["Best streak"]: @(Habit.BestStreak?.Count ?? 0) @StreakUnit(Habit.BestStreak?.Count ?? 0)
+                    @if (Habit.BestStreak is not null)
+                    {
+                        <span> (@Habit.BestStreak.From.ToShortDateString() - @Habit.BestStreak.To.ToShortDateString())</span>
+                    }
+                </div>
+            </div>
+            <div class="p-1 border rounded-0 oht-stat oht-stat-time-spent" data-habits-step-23>
+                <div>@Loc["Total time spent"]: @ToReadableString(Habit.TotalTimeSpent)</div>
+                <div>@Loc["Average time spent"]: @ToReadableString(Habit.AverageTimeSpent)</div>
+            </div>
+            <div class="p-1 border rounded-0 oht-stat oht-stat-elapsed" data-habits-step-24>
+                <div>@Loc["Elapsed time"]: @ToReadableString(Habit.ElapsedTime)</div>
+            </div>
+            <div class="p-1 border rounded-0 oht-stat oht-stat-repeat-interval" data-habits-step-25>
+                <div>@Loc["Repeat interval"]: @ToReadableString(Habit.DesiredInterval)</div>
+                @if (Habit.GetNextScheduledDay(DateTime.Today) is DateTime nextScheduledDay)
+                {
+                    <div>@Loc["Next scheduled day"]: @nextScheduledDay.ToShortDateString()</div>
+                }
+                <div>@Loc["Elapsed time to repeat interval ratio"]: @Habit.ElapsedTimeToRepeatIntervalRatio.ToString("N0")%</div>
+                @if (Habit.ElapsedTimeToRepeatIntervalRatio > 100.0)
+                {
+                    <div>@Loc["Repeat interval overdue"]: @ToReadableString(Habit.ElapsedTime - Habit.GetIntervalToDue())</div>
+                }
+            </div>
+            <div class="p-1 border rounded-0 oht-stat oht-stat-average-interval" data-habits-step-26>
+                <div>@Loc["Average interval"]: @ToReadableString(Habit.AverageInterval)</div>
+                <div>@Loc["Elapsed time to average interval ratio"]: @Habit.ElapsedTimeToAverageIntervalRatio.ToString("N0")%</div>
+                @if (Habit.ElapsedTimeToAverageIntervalRatio > 100.0)
+                {
+                    <div>@Loc["Average interval overdue"]: @ToReadableString(Habit.ElapsedTime - Habit.AverageInterval)</div>
+                }
+            </div>
+            <div class="p-1 border rounded-0 oht-stat oht-stat-ratio" data-habits-step-27>
+                <div>@Loc["Average interval to repeat interval ratio"]: @Habit.AverageIntervalToRepeatIntervalRatio.ToString("N0")%</div>
+            </div>
+
+            @if (Habit.TimesDone is not null && Habit.LastTimeDoneAt is not null)
+            {
+                <div class="p-1 border rounded-0 oht-stat oht-stat-completed" data-habits-step-28>
+                    <small>@Loc["Completed"] @Habit.TimesDone.Count @Loc["times, last time on"] @Habit.LastTimeDoneAt</small>
+                </div>
+            }
+        }
+
+        @* Independent of ShowHabitStatistics on purpose: both blocks can be on, both off, or either alone. *@
+        @if (ClientState.Settings.ShowHabitCharts)
+        {
+            <div class="oht-chart oht-chart-target" data-habits-step-29>
+                <HabitTargetComponent Habit="Habit" />
+            </div>
+            <div class="oht-chart oht-chart-history" data-habits-step-30>
+                <HabitHistoryComponent Habit="Habit" />
+            </div>
+            <div class="oht-chart oht-chart-year" data-habits-step-31>
+                <HabitYearCalendarComponent Habit="Habit" />
+            </div>
+            <div class="oht-chart oht-chart-streaks" data-habits-step-32>
+                <HabitStreaksComponent Habit="Habit" />
+            </div>
+            <div class="oht-chart oht-chart-frequency" data-habits-step-33>
+                <HabitFrequencyComponent Habit="Habit" />
+            </div>
+        }
+
+        @if (ClientState.Settings.ShowCategory)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-category" data-habits-step-34>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Category"]</span>
+                <CategoryComponent Model="Habit" OnChange="SaveModel" />
+            </div>
+        }
+
+        @if (ClientState.Settings.ShowColor)
+        {
+            <div class="input-group flex-nowrap oht-field oht-field-color" data-habits-step-35>
+                <span class="input-group-text bg-transparent col-4 oht-field-label">@Loc["Color"]</span>
+                <ColorComponent Model="Habit" OnChange="SaveModel" />
+            </div>
+        }
+
+        @if (ClientState.Settings.ShowCreatedUpdated)
+        {
+            <div class="p-1 border rounded-0 oht-created-updated" data-habits-step-36>
+                <small class="d-inline-block mx-1">@Loc["Created"]: @Habit.CreatedAt</small>
+                <small class="d-inline-block mx-1">@Loc["Updated"]: @Habit.UpdatedAt</small>
+            </div>
         }
     </div>
 
-    @if (ClientState.Settings.ShowHabitStatistics)
-    {
-        <div class="p-1 border rounded-0" data-habits-step-22>
-            <div>
-                @Loc["Current streak"]: @(Habit.CurrentStreak?.Count ?? 0) @StreakUnit(Habit.CurrentStreak?.Count ?? 0)
-                @if (Habit.CurrentStreak is not null)
-                {
-                    <span> (@Habit.CurrentStreak.From.ToShortDateString() - @Habit.CurrentStreak.To.ToShortDateString())</span>
-                }
-            </div>
-            <div>
-                @Loc["Best streak"]: @(Habit.BestStreak?.Count ?? 0) @StreakUnit(Habit.BestStreak?.Count ?? 0)
-                @if (Habit.BestStreak is not null)
-                {
-                    <span> (@Habit.BestStreak.From.ToShortDateString() - @Habit.BestStreak.To.ToShortDateString())</span>
-                }
-            </div>
-        </div>
-        <div class="p-1 border rounded-0" data-habits-step-23>
-            <div>@Loc["Total time spent"]: @ToReadableString(Habit.TotalTimeSpent)</div>
-            <div>@Loc["Average time spent"]: @ToReadableString(Habit.AverageTimeSpent)</div>
-        </div>
-        <div class="p-1 border rounded-0" data-habits-step-24>
-            <div>@Loc["Elapsed time"]: @ToReadableString(Habit.ElapsedTime)</div>
-        </div>
-        <div class="p-1 border rounded-0" data-habits-step-25>
-            <div>@Loc["Repeat interval"]: @ToReadableString(Habit.DesiredInterval)</div>
-            @if (Habit.GetNextScheduledDay(DateTime.Today) is DateTime nextScheduledDay)
-            {
-                <div>@Loc["Next scheduled day"]: @nextScheduledDay.ToShortDateString()</div>
-            }
-            <div>@Loc["Elapsed time to repeat interval ratio"]: @Habit.ElapsedTimeToRepeatIntervalRatio.ToString("N0")%</div>
-            @if (Habit.ElapsedTimeToRepeatIntervalRatio > 100.0)
-            {
-                <div>@Loc["Repeat interval overdue"]: @ToReadableString(Habit.ElapsedTime - Habit.GetIntervalToDue())</div>
-            }
-        </div>
-        <div class="p-1 border rounded-0" data-habits-step-26>
-            <div>@Loc["Average interval"]: @ToReadableString(Habit.AverageInterval)</div>
-            <div>@Loc["Elapsed time to average interval ratio"]: @Habit.ElapsedTimeToAverageIntervalRatio.ToString("N0")%</div>
-            @if (Habit.ElapsedTimeToAverageIntervalRatio > 100.0)
-            {
-                <div>@Loc["Average interval overdue"]: @ToReadableString(Habit.ElapsedTime - Habit.AverageInterval)</div>
-            }
-        </div>
-        <div class="p-1 border rounded-0" data-habits-step-27>
-            <div>@Loc["Average interval to repeat interval ratio"]: @Habit.AverageIntervalToRepeatIntervalRatio.ToString("N0")%</div>
-        </div>
-
-        @if (Habit.TimesDone is not null && Habit.LastTimeDoneAt is not null)
-        {
-            <div class="p-1 border rounded-0" data-habits-step-28>
-                <small>@Loc["Completed"] @Habit.TimesDone.Count @Loc["times, last time on"] @Habit.LastTimeDoneAt</small>
-            </div>
-        }
-    }
-
-    @* Independent of ShowHabitStatistics on purpose: both blocks can be on, both off, or either alone. *@
-    @if (ClientState.Settings.ShowHabitCharts)
-    {
-        <div data-habits-step-29>
-            <HabitTargetComponent Habit="Habit" />
-        </div>
-        <div data-habits-step-30>
-            <HabitHistoryComponent Habit="Habit" />
-        </div>
-        <div data-habits-step-31>
-            <HabitYearCalendarComponent Habit="Habit" />
-        </div>
-        <div data-habits-step-32>
-            <HabitStreaksComponent Habit="Habit" />
-        </div>
-        <div data-habits-step-33>
-            <HabitFrequencyComponent Habit="Habit" />
-        </div>
-    }
-
-    @if (ClientState.Settings.ShowCategory)
-    {
-        <div class="input-group flex-nowrap" data-habits-step-34>
-            <span class="input-group-text bg-transparent col-4">@Loc["Category"]</span>
-            <CategoryComponent Model="Habit" OnChange="SaveModel" />
-        </div>
-    }
-
-    @if (ClientState.Settings.ShowColor)
-    {
-        <div class="input-group flex-nowrap" data-habits-step-35>
-            <span class="input-group-text bg-transparent col-4">@Loc["Color"]</span>
-            <ColorComponent Model="Habit" OnChange="SaveModel" />
-        </div>
-    }
-
-    @if (ClientState.Settings.ShowCreatedUpdated)
-    {
-        <div class="p-1 border rounded-0" data-habits-step-36>
-            <small class="d-inline-block mx-1">@Loc["Created"]: @Habit.CreatedAt</small>
-            <small class="d-inline-block mx-1">@Loc["Updated"]: @Habit.UpdatedAt</small>
-        </div>
-    }
-</div>
-
-<CompletionModalComponent @ref="_completion" OnRecorded="OnHabitChanged" />
-<div class="input-group">
-    <button class="btn btn-primary flex-grow-1" @onclick="async () => await CloseSelected.InvokeAsync()" data-habits-step-11>@Loc["Close"]</button>
+    <CompletionModalComponent @ref="_completion" OnRecorded="OnHabitChanged" />
+    <div class="input-group oht-detail-close">
+        <button class="btn btn-primary flex-grow-1 oht-close-button" @onclick="async () => await CloseSelected.InvokeAsync()" data-habits-step-11>@Loc["Close"]</button>
+    </div>
 </div>
 
 @if (ClientState.Settings.ShowHelp)
