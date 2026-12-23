@@ -1,11 +1,10 @@
 # 1.2.8 - Dec, 2026
 
+- Added a custom theme from your own CSS file, with stable class names for theme authors
 - Added scrolling to the top on a status bar tap in the iOS app
-- Added habit metric and target quantity to the TSV export
 - Improved calendar colors of weekly, monthly and yearly habits
 - Improved error messages, now in every language
 - Fixed tasks without a planned date sorting first
-- Fixed TSV import of tabs, quotes and notes with the same title
 - Fixed trashed items in the TSV and Markdown exports
 - Fixed a short beep at the first tap after opening the app
 

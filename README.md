@@ -25,7 +25,7 @@ Key features:
 - Templates: ready-made habits, and tasks with checklists, to pick from
 - Notifications: a daily summary of the tasks that are due, the habits meant for that day and the habits that are overdue, and a reminder before the planned time of a task or a habit
 - Import and export JSON, YAML, TSV and Markdown, plus import from Google Keep (a Google Takeout ZIP), Loop Habit Tracker, HabitNow, Habitica and Habitify
-- 26 themes with dark and light mode
+- 26 themes with dark and light mode, and a custom theme from your own CSS file: [Themes.md](Themes.md)
 - Full keyboard navigation and screen reader support
 
 Search, filter and sort:

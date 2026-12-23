@@ -593,6 +593,27 @@ public class ThemeClassesTests
         "oht-done", "oht-partial", "oht-today", "oht-selected", "oht-scheduled", "oht-weekend", "oht-outside"
     ];
 
+    // Themes.md names the colors once, after oht-color-<name>, as a list of names in backticks.
+    [Test]
+    public void ThemesMd_ListsExactlyTheDocumentedClasses()
+    {
+        string themesMd = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Themes.md"));
+
+        string colorNames = themesMd.Split('\n').Single(line => line.Contains("The names are `"));
+
+        HashSet<string> listed =
+        [
+            .. System.Text.RegularExpressions.Regex.Matches(themesMd, @"`\.?(oht-[a-z0-9-]+)").Select(x => x.Groups[1].Value).Where(x => x != "oht-color-"),
+            .. System.Text.RegularExpressions.Regex.Matches(colorNames, @"`([a-z-]+)`").Select(x => $"oht-color-{x.Groups[1].Value}")
+        ];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Documented.Except(listed), Is.Empty, "Documented but not in Themes.md");
+            Assert.That(listed.Except(Documented), Is.Empty, "In Themes.md but not documented");
+        });
+    }
+
     private static void Collect<T>(IRenderedComponent<T> cut, HashSet<string> rendered) where T : IComponent
     {
         foreach (IElement element in cut.FindAll("[class]"))
