@@ -3976,6 +3976,78 @@
           }
         }
       }
+    },
+    "/api/Theme": {
+      "get": {
+        "tags": [
+          "Theme"
+        ],
+        "operationId": "GetTheme",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomThemeDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomThemeDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomThemeDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Theme"
+        ],
+        "operationId": "SaveTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomThemeDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomThemeDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomThemeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Theme"
+        ],
+        "operationId": "DeleteTheme",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4079,6 +4151,17 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "CustomThemeDto": {
+        "type": "object",
+        "properties": {
+          "css": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5374,6 +5457,9 @@
     },
     {
       "name": "Query"
+    },
+    {
+      "name": "Theme"
     }
   ]
 }

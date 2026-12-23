@@ -312,10 +312,8 @@ app.UseWatchDog(opt => // https://localhost:7042/watchdog
     opt.WatchPageUsername = appSettings.UserName;
     opt.WatchPagePassword = appSettings.Password;
 
-    // WatchDog stores request and response bodies as plain text, so nothing that carries a password or a
-    // token may reach it: the login form, the account pages, the auth API and the account endpoints.
     opt.UseRegexForBlacklisting = true;
-    opt.Blacklist = @"(?i)^/?(login|accounts?(/|$)|api/(auth|account)(/|$)|api/dataaccess/users?(/|$))";
+    opt.Blacklist = WatchDogBlacklist.Pattern;
 });
 
 // API routes (typically under /api/*) should be handled first

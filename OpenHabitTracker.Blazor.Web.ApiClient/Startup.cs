@@ -5,7 +5,7 @@ namespace OpenHabitTracker.Blazor.Web.ApiClient;
 
 public static class Startup
 {
-    // All three clients use this one name, because IHttpClientFactory keeps one handler chain, and with it
+    // All the clients use this one name, because IHttpClientFactory keeps one handler chain, and with it
     // one connection pool, per name. With a name each, a login opened a second connection and paid a
     // second TLS handshake.
     private const string ServerClientName = "Server";
@@ -42,7 +42,16 @@ public static class Startup
             return new AccountClient(CreateRenewingHttpClient(serviceProvider, apiClientOptions), apiClientOptions);
         });
 
+        services.AddScoped(serviceProvider =>
+        {
+            ApiClientOptions apiClientOptions = serviceProvider.GetRequiredService<ApiClientOptions>();
+
+            return new ThemeClient(CreateRenewingHttpClient(serviceProvider, apiClientOptions), apiClientOptions);
+        });
+
         services.AddScoped<IDataAccess, DataAccess>();
+
+        services.AddScoped<ICustomThemeStore, RemoteCustomThemeStore>();
 
         return services;
     }
