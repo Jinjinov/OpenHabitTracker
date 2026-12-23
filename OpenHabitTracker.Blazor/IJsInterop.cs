@@ -10,6 +10,7 @@ public interface IJsInterop
     ValueTask SetLang(string lang);
     ValueTask<BrowserDateTimeParts> GetDateTimeParts();
     ValueTask SetTheme(string theme);
+    ValueTask SetCustomTheme(string css);
     ValueTask<string?> GetLocalStorageItem(string key);
     ValueTask SetLocalStorageItem(string key, string? value);
     ValueTask FocusElement(ElementReference element);

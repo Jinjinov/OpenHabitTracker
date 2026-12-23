@@ -1069,6 +1069,32 @@ public class ClientStateTests
         });
     }
 
+    [Test]
+    public async Task SetDataLocationAndRefresh_CountsEverySwitch_AlsoToTheSameDataLocation()
+    {
+        IDataAccess remote = Substitute.For<IDataAccess>();
+        remote.DataLocation.Returns(DataLocation.Remote);
+        remote.GetUsers().Returns(Task.FromResult<IReadOnlyList<UserEntity>>([new UserEntity { Id = 3 }]));
+        remote.GetSettings().Returns(Task.FromResult<IReadOnlyList<SettingsEntity>>([new SettingsEntity { Id = 5 }]));
+
+        _dataAccess.GetSettings().Returns(Task.FromResult<IReadOnlyList<SettingsEntity>>([new SettingsEntity { Id = 1 }]));
+
+        ClientState sut = new(new[] { _dataAccess, remote }, new MarkdownToHtml(new MarkdownPipelineBuilder().Build()));
+
+        List<int> counts = [sut.DataLocationSwitches];
+
+        await sut.SetDataLocationAndRefresh(DataLocation.Remote);
+        counts.Add(sut.DataLocationSwitches);
+
+        await sut.SetDataLocationAndRefresh(DataLocation.Local);
+        counts.Add(sut.DataLocationSwitches);
+
+        await sut.SetDataLocationAndRefresh(DataLocation.Local);
+        counts.Add(sut.DataLocationSwitches);
+
+        Assert.That(counts, Is.EqualTo(new[] { 0, 1, 2, 3 }));
+    }
+
     // --- ReplaceSettings tests ---
 
     [Test]

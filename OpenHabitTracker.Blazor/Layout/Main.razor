@@ -18,6 +18,7 @@
 @inject INotificationScheduler NotificationScheduler
 @inject NotificationRebuildRelay NotificationRebuildRelay
 @inject INotifications Notifications
+@inject CustomTheme CustomTheme
 
 @* Root <div> inside <html><body><app> *@
 
@@ -343,8 +344,23 @@
         ClientState.SetCulture();
 
         await JsInterop.SetMode(ClientState.Settings.IsDarkMode ? "dark" : "light");
-        await JsInterop.SetTheme(ClientState.Settings.Theme);
         await JsInterop.SetLang(Localization.Loc.Cultures[ClientState.Settings.Culture].Culture.Name);
+
+        // Last, because the theme of a data location just switched to can come from the server.
+        await CustomTheme.Apply(ClientState.Settings.Theme);
+    }
+
+    // A failure ends on the error UI, as it would if the first render awaited it.
+    private async Task ApplyFirstTheme()
+    {
+        try
+        {
+            await CustomTheme.Apply(ClientState.Settings.Theme);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     // Runs outside any browser event, so it has to set the culture itself. The flip reaches the
@@ -417,9 +433,6 @@
             if (!ClientState.Settings.IsDarkMode)
                 await JsInterop.SetMode("light");
 
-            if (ClientState.Settings.Theme != "default")
-                await JsInterop.SetTheme(ClientState.Settings.Theme);
-
             await JsInterop.SetLang(Localization.Loc.Cultures[ClientState.Settings.Culture].Culture.Name);
 
             // JS is unavailable before the first render.
@@ -445,6 +458,10 @@
             StateHasChanged();
 
             _firstRenderDone = true;
+
+            // Last and not awaited: a logged-in app loads the custom theme from the server, which must not hold the start.
+            if (ClientState.Settings.Theme != "default")
+                _ = ApplyFirstTheme();
 
             Logger.LogInformation("MainLayout.OnAfterRenderAsync end");
         }

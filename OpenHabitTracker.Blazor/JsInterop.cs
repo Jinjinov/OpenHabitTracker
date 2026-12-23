@@ -49,6 +49,12 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         await module.InvokeVoidAsync("setTheme", theme);
     }
 
+    public async ValueTask SetCustomTheme(string css)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("setCustomTheme", css);
+    }
+
     public async ValueTask<string?> GetLocalStorageItem(string key)
     {
         IJSObjectReference module = await _moduleTask.Value;

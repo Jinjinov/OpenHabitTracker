@@ -13,6 +13,7 @@
 @inject INotifications Notifications
 @inject INotificationScheduler NotificationScheduler
 @inject IAuthFragment AuthFragment
+@inject CustomTheme CustomTheme
 
 @implements IDisposable
 
@@ -550,7 +551,7 @@
     {
         if (_settings.Theme != theme)
         {
-            await JsInterop.SetTheme(theme);
+            await CustomTheme.Apply(theme);
         }
 
         _settings.Theme = theme;

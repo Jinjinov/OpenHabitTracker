@@ -36,6 +36,9 @@ public class ClientState
 
     public DataLocation DataLocation { get; private set; }
 
+    // Counts the switches, so what was loaded for a data location can tell the app left it, even when it came back.
+    public int DataLocationSwitches { get; private set; }
+
     public IDataAccess DataAccess { get; set; }
 
     public bool IsRefreshing { get; private set; }
@@ -128,6 +131,7 @@ public class ClientState
     public async Task SetDataLocationAndRefresh(DataLocation dataLocation)
     {
         DataLocation = dataLocation;
+        DataLocationSwitches++;
 
         _clientData = _clientDataByLocation[DataLocation];
 

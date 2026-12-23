@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using OpenHabitTracker.App;
+using OpenHabitTracker.Backup;
 using OpenHabitTracker.Blazor;
 using OpenHabitTracker.Blazor.Layout;
 using OpenHabitTracker.Data.Models;
@@ -251,6 +252,119 @@ public class MainLayoutTests
         await cut.InvokeAsync(clientState.DeleteAllData);
 
         await _app.JsInterop.Received(1).SetTheme("default");
+    }
+
+    // --- The custom theme ---
+
+    private FakeThemeStore UseThemeStore(string? css)
+    {
+        FakeThemeStore store = new(OpenHabitTracker.Data.DataLocation.Local, css);
+        _app.Ctx.Services.AddSingleton<OpenHabitTracker.Data.ICustomThemeStore>(store);
+        return store;
+    }
+
+    [Test]
+    public async Task Look_FirstRender_CustomWithATheme_SendsItsExactCss()
+    {
+        UseThemeStore(".mine {}");
+        await _app.Start(settings => settings.Theme = CustomTheme.Name);
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+
+        await cut.WaitForAssertionAsync(async () => await _app.JsInterop.Received(1).SetCustomTheme(".mine {}"));
+        await _app.JsInterop.DidNotReceive().SetTheme(Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task Look_FirstRender_CustomWithoutATheme_SetsTheDefaultTheme_AndKeepsTheSetting()
+    {
+        UseThemeStore(null);
+        await _app.Start(settings => settings.Theme = CustomTheme.Name);
+        await _app.ClientState.UpdateSettings();
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+
+        await cut.WaitForAssertionAsync(async () => await _app.JsInterop.Received(1).SetTheme("default"));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            await _app.JsInterop.DidNotReceive().SetCustomTheme(Arg.Any<string>());
+            Assert.That((await _app.Store.GetSettings()).Single().Theme, Is.EqualTo(CustomTheme.Name));
+        });
+    }
+
+    [Test]
+    public async Task Look_FirstRender_ThemeStillLoading_DoesNotHoldTheLanguageOrTheStartPage()
+    {
+        FakeThemeStore store = UseThemeStore(".mine {}");
+        store.Hold();
+        await _app.Start(settings => { settings.Theme = CustomTheme.Name; settings.Culture = "de"; settings.StartPage = "/notes"; });
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+        cut.WaitForAssertion(() => Assert.That(Navigation.Uri, Does.EndWith("/notes")));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(store.Loads, Is.EqualTo(1));
+            await _app.JsInterop.Received(1).SetLang("de");
+            await _app.JsInterop.DidNotReceive().SetCustomTheme(Arg.Any<string>());
+        });
+
+        store.Release();
+
+        await cut.WaitForAssertionAsync(async () => await _app.JsInterop.Received(1).SetCustomTheme(".mine {}"));
+    }
+
+    [Test]
+    public async Task Look_DataReplacedWithTheSameCustomTheme_NeitherLoadsNorSendsItAgain()
+    {
+        FakeThemeStore store = UseThemeStore(".mine {}");
+        ClientState clientState = await _app.Start(settings => settings.Theme = CustomTheme.Name);
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+        await cut.WaitForAssertionAsync(async () => await _app.JsInterop.Received(1).SetCustomTheme(".mine {}"));
+
+        // What a poll that finds a change on the server runs.
+        await cut.InvokeAsync(() => clientState.RefreshState());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            await _app.JsInterop.Received(2).SetLang(Arg.Any<string>());
+            Assert.That(store.Loads, Is.EqualTo(1));
+            await _app.JsInterop.Received(1).SetCustomTheme(Arg.Any<string>());
+        });
+    }
+
+    // A backup made where the custom theme was picked carries the setting and not the theme.
+    [Test]
+    public async Task Look_BackupThatPicksTheCustomTheme_ImportedWhereThereIsNone_SetsTheDefaultTheme_AndKeepsTheSetting()
+    {
+        UseThemeStore(null);
+        ClientState clientState = await _app.Start(settings => settings.Theme = CustomTheme.Name);
+
+        ImportExportService importExport = _app.Get<ImportExportService>();
+        string backup = await importExport.GetDataExportFileString(FileFormat.Json);
+
+        clientState.Settings.Theme = "default";
+        await clientState.UpdateSettings();
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+
+        (ImportResult result, PendingImport? pending) = await importExport.ReadDataFile("backup.json", new MemoryStream(System.Text.Encoding.UTF8.GetBytes(backup)));
+        await cut.InvokeAsync(() => importExport.Import(pending!));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result, Is.EqualTo(ImportResult.Read));
+            await _app.JsInterop.Received(1).SetTheme("default");
+            await _app.JsInterop.DidNotReceive().SetCustomTheme(Arg.Any<string>());
+            Assert.That((await _app.Store.GetSettings()).Single().Theme, Is.EqualTo(CustomTheme.Name));
+        });
     }
 
     [Test]

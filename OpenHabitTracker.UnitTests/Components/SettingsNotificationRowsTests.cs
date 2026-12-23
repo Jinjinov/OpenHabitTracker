@@ -44,6 +44,7 @@ public class SettingsNotificationRowsTests
         _ctx.Services.AddScoped(_ => _notifications);
         _ctx.Services.AddScoped(_ => Substitute.For<INotificationScheduler>());
         _ctx.Services.AddScoped(_ => Substitute.For<IJsInterop>());
+        _ctx.Services.AddScoped<CustomTheme>();
         _ctx.Services.AddScoped(_ => Substitute.For<IGTourService>());
         _ctx.Services.AddScoped<IPriorityService>(_ => new PriorityService());
         _ctx.Services.AddScoped(_ => Substitute.For<IAuthFragment>());

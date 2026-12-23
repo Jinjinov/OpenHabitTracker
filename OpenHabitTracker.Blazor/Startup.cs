@@ -12,6 +12,7 @@ public static class Startup
         services.AddScoped<IJsInterop, JsInterop>();
         services.AddScoped<IAlarmSound, AlarmSound>();
         services.AddScoped<IRuntimeClientData, RuntimeClientData>();
+        services.AddScoped<CustomTheme>();
 
         services.UseGTour();
         GTourService.Theme = new GTour.Themes.Bootstrap();

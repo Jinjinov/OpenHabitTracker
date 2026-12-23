@@ -45,6 +45,7 @@ public class MainTests
         _ctx.Services.AddScoped(_ => new Examples(clientState, markdownToHtml));
         _ctx.Services.AddScoped(_ => Substitute.For<INavBarFragment>());
         _ctx.Services.AddScoped(_ => Substitute.For<IJsInterop>());
+        _ctx.Services.AddScoped<CustomTheme>();
         _ctx.Services.AddScoped(_ => Substitute.For<IAuthFragment>());
         _ctx.Services.AddScoped(_ => Substitute.For<INotifications>());
         _ctx.Services.AddScoped(_ => _notificationScheduler);

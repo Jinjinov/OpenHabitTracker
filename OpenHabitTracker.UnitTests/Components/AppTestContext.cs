@@ -70,6 +70,7 @@ internal sealed class AppTestContext : IDisposable
         Ctx.Services.AddSingleton<IAlarmSound>(AlarmSound);
         Ctx.Services.AddSingleton(Substitute.For<IAppReview>());
         Ctx.Services.AddSingleton(JsInterop);
+        Ctx.Services.AddScoped<CustomTheme>();
         Ctx.Services.AddSingleton(GTourService);
         Ctx.Services.AddSingleton(Substitute.For<GTour.Abstractions.JsInterop.IJsInteropPopper>());
         Ctx.Services.AddSingleton(Substitute.For<GTour.Abstractions.JsInterop.IJsInteropCommon>());

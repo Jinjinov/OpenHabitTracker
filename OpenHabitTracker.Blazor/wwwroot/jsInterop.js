@@ -25,8 +25,34 @@ export function getDateTimeParts() {
     };
 }
 
+// Setting the same href again makes the browser load the stylesheet again, so it is set only when it changes.
+function setThemeLink(theme) {
+    const link = document.getElementById("theme-link");
+    const href = `_content/OpenHabitTracker.Blazor/bootstrap/${theme}/bootstrap.min.css`;
+
+    if (link.getAttribute("href") !== href)
+        link.setAttribute("href", href);
+}
+
 export function setTheme(theme) {
-    document.getElementById("theme-link").href = `_content/OpenHabitTracker.Blazor/bootstrap/${theme}/bootstrap.min.css`;
+    setThemeLink(theme);
+    document.getElementById("custom-theme")?.remove();
+}
+
+// The custom theme builds on the default theme, after app.css, so its rules beat those of app.css with the same
+// specificity. textContent keeps a "</style>" in the CSS from ever becoming markup.
+export function setCustomTheme(css) {
+    setThemeLink("default");
+
+    let style = document.getElementById("custom-theme");
+
+    if (!style) {
+        style = document.createElement("style");
+        style.id = "custom-theme";
+        document.head.appendChild(style);
+    }
+
+    style.textContent = css;
 }
 
 export function getLocalStorageItem(key) {
