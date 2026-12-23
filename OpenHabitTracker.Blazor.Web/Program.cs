@@ -72,6 +72,7 @@ if (SelfTestRunner.IsRequested(args))
 builder.Services.AddServices();
 
 builder.Services.AddDataAccess(databasePath);
+builder.Services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(databaseFolder));
 
 // Data Protection keys encrypt auth cookies. By default they are stored in memory and lost on process restart.
 // Hosting environments (e.g. IIS idle timeout after 20 min, app pool recycling after 29 h) restart the process regularly,

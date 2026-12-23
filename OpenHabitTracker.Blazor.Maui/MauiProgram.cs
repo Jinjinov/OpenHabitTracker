@@ -70,6 +70,7 @@ public static class MauiProgram
 
         builder.Services.AddServices();
         builder.Services.AddDataAccess(databasePath); // %localappdata%\Packages\...\LocalState - Environment.SpecialFolder.LocalApplicationData - FileSystem.Current.AppDataDirectory
+        builder.Services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(appDataDirectory));
         builder.Services.AddBackup();
         builder.Services.AddBlazor();
         builder.Services.AddScoped<IAppReview, AppReview>(); // different in Maui

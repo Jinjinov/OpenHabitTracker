@@ -29,6 +29,18 @@ export function setTheme(theme) {
     document.getElementById("theme-link").href = `_content/OpenHabitTracker.Blazor/bootstrap/${theme}/bootstrap.min.css`;
 }
 
+export function getLocalStorageItem(key) {
+    return localStorage.getItem(key);
+}
+
+// A null value removes the item.
+export function setLocalStorageItem(key, value) {
+    if (value === null)
+        localStorage.removeItem(key);
+    else
+        localStorage.setItem(key, value);
+}
+
 export function focusElement(element) {
     element.focus();
 }

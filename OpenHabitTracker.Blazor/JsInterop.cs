@@ -49,6 +49,18 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         await module.InvokeVoidAsync("setTheme", theme);
     }
 
+    public async ValueTask<string?> GetLocalStorageItem(string key)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        return await module.InvokeAsync<string?>("getLocalStorageItem", key);
+    }
+
+    public async ValueTask SetLocalStorageItem(string key, string? value)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("setLocalStorageItem", key, value);
+    }
+
     public async ValueTask FocusElement(ElementReference element)
     {
         IJSObjectReference module = await _moduleTask.Value;

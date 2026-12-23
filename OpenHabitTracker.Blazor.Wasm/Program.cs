@@ -31,6 +31,7 @@ builder.Logging.AddDebug();
 
 builder.Services.AddServices();
 builder.Services.AddDataAccess();
+builder.Services.AddScoped<ICustomThemeStore, CustomThemeBrowserStore>();
 builder.Services.AddBackup();
 builder.Services.AddBlazor();
 builder.Services.AddScoped<IAppReview, AppReview>(); // different in Maui

@@ -48,6 +48,7 @@ public partial class MainWindow : Window
 
         services.AddServices();
         services.AddDataAccess(databasePath);
+        services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(appDataDirectory));
         services.AddBackup();
         services.AddBlazor();
         services.AddScoped<IAppReview, AppReview>(); // different in Maui

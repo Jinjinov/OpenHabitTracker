@@ -74,6 +74,7 @@ public class Program
 
         builder.Services.AddServices<OnClickMarkdownExtension>();
         builder.Services.AddDataAccess(databasePath);
+        builder.Services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(databaseDirectory));
         builder.Services.AddBackup();
         builder.Services.AddBlazor();
         builder.Services.AddScoped<IAppReview, AppReview>(); // different in Maui
