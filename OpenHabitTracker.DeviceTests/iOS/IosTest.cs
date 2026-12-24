@@ -375,25 +375,35 @@ public abstract class IosTest : DeviceTest<IOSDriver>
 
     // Native context: in the system picker or save dialog, opens On My iPhone.
     // The picker opens on Recents the first time and reopens in the folder it last showed; the save dialog has no tabs and opens in a folder.
-    // Each folder's root view names the file provider it shows, and a folder left behind stays in the tree hidden, so only a visible one counts.
+    // Each folder's root view names the file provider it shows. A folder left behind stays in the tree, and can still count as visible
+    // while the list of locations is on the screen, so the folder is open only when that list is not showing.
     // Browse is the picker's last tab, and opens either on the folder it last showed or on the list of locations,
     // whose cells are named after localized titles; On My iPhone's is the one that shows the iphone symbol.
+    // Tapping Browse while it is selected goes back from the folder to the list, so it is tapped only when another tab is.
     protected void OpenOnMyIPhoneInPicker()
     {
-        By onMyIPhone = MobileBy.IosNSPredicate("name BEGINSWITH 'DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage' AND visible == 1");
-        By tabs = MobileBy.IosClassChain("**/XCUIElementTypeTabBar[`name == 'DOC.browsingModeTabBar'`]");
+        By folder = MobileBy.IosNSPredicate("name BEGINSWITH 'DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage' AND visible == 1");
+        By location = MobileBy.IosClassChain("**/XCUIElementTypeCell[`name BEGINSWITH 'DOC.sidebar.item.' AND visible == 1`][$type == 'XCUIElementTypeImage' AND name == 'iphone'$]");
+        By browseTab = MobileBy.IosClassChain("**/XCUIElementTypeTabBar[`name == 'DOC.browsingModeTabBar'`]/**/XCUIElementTypeButton[-1]");
 
-        Assert.That(WaitUntil(() => Driver.FindElements(onMyIPhone).Count > 0 || Driver.FindElements(tabs).Count > 0, DefaultTimeout), Is.True, "The Files picker did not open");
+        bool FolderIsOpen() => Driver.FindElements(folder).Count > 0 && Driver.FindElements(location).Count == 0;
 
-        if (Driver.FindElements(onMyIPhone).Count > 0)
+        Assert.That(WaitUntil(() => FolderIsOpen() || Driver.FindElements(browseTab).Count > 0, DefaultTimeout), Is.True, "The Files picker did not open");
+
+        if (FolderIsOpen())
             return;
 
-        Driver.FindElement(MobileBy.IosClassChain("**/XCUIElementTypeTabBar[`name == 'DOC.browsingModeTabBar'`]/**/XCUIElementTypeButton[-1]")).Click();
+        IWebElement browse = Driver.FindElement(browseTab);
+        if (!browse.Selected)
+            browse.Click();
 
-        if (!WaitUntil(() => Driver.FindElements(onMyIPhone).Count > 0, TimeSpan.FromSeconds(5)))
-            WaitForNativeElement(MobileBy.IosClassChain("**/XCUIElementTypeCell[`name BEGINSWITH 'DOC.sidebar.item.'`][$type == 'XCUIElementTypeImage' AND name == 'iphone'$]")).Click();
+        // The picker can still be opening the folder it last showed.
+        if (WaitUntil(FolderIsOpen, TimeSpan.FromSeconds(5)))
+            return;
 
-        WaitForNativeElement(onMyIPhone);
+        WaitForNativeElement(location).Click();
+
+        Assert.That(WaitUntil(FolderIsOpen, DefaultTimeout), Is.True, "On My iPhone did not open in the Files picker");
     }
 
     // Native context: picks a file from On My iPhone in the system picker. Its cell is named after the file,

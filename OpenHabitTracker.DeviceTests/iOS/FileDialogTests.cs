@@ -34,6 +34,50 @@ public class FileDialogTests : IosTest
         Assert.That(ConfirmImport(), Does.StartWith(format), "The summary names another format");
     }
 
+    // Closing the picker imports nothing and shows no error, and the next pick is read.
+    [TestCase(false, TestName = "Import_PickerCancelled_ImportsNothingAndTheNextPickIsRead")]
+    [TestCase(true, TestName = "Import_PickerSwipedAway_ImportsNothingAndTheNextPickIsRead")]
+    public void Import_PickerClosed_ImportsNothingAndTheNextPickIsRead(bool swipe)
+    {
+        PushToOnMyIPhone(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Examples/example.json"), "oht-example.json");
+
+        ReinstallApp();
+        LaunchApp();
+        SwitchToWebView();
+
+        OpenSidebar("bi-database");
+        WaitForElement("button:has(i.bi-box-arrow-in-right)").Click();
+
+        Driver.Context = NativeContext;
+        By navigationBar = MobileBy.IosClassChain("**/XCUIElementTypeNavigationBar[`name == 'FullDocumentManagerViewControllerNavigationBar'`]");
+        IWebElement bar = WaitForNativeElement(navigationBar);
+
+        if (swipe)
+        {
+            int x = bar.Location.X + bar.Size.Width / 2;
+            int y = bar.Location.Y + 10;
+            Driver.ExecuteScript("mobile: dragFromToForDuration", new Dictionary<string, object> { ["duration"] = 0.1, ["fromX"] = x, ["fromY"] = y, ["toX"] = x, ["toY"] = y + 700 });
+        }
+        else
+        {
+            WaitForNativeElement(MobileBy.IosClassChain("**/XCUIElementTypeNavigationBar[`name == 'FullDocumentManagerViewControllerNavigationBar'`]/**/XCUIElementTypeButton[`name == 'Cancel'`]")).Click();
+        }
+
+        Assert.That(WaitUntil(() => Driver.FindElements(navigationBar).Count == 0, DefaultTimeout), Is.True, "The Files picker did not close");
+
+        SwitchToWebView();
+        AssertNoErrorShown();
+        Assert.That(Driver.FindElements(By.CssSelector("[data-import-summary]")), Is.Empty, "A cancelled pick was read");
+
+        WaitForElement("button:has(i.bi-box-arrow-in-right)").Click();
+
+        Driver.Context = NativeContext;
+        PickFromOnMyIPhone("oht-example.json");
+
+        SwitchToWebView();
+        Assert.That(ConfirmImport(), Does.StartWith("JSON (.json)"), "The summary names another format");
+    }
+
     // The theme is read through the Files picker, saved beside the database, and applied again on the next launch.
     [Test]
     public void ImportTheme_FilePickedInTheFilesPicker_IsAppliedAgainAfterARelaunch()
