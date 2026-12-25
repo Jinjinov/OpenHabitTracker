@@ -115,6 +115,42 @@ html body .oht-add-new {
 
 .oht-add-new .input-group-text { background: none; border: 0; color: var(--rounded-accent-text) !important; }
 
+/* Controls that touch become one rounded bar: the group is round, its parts are square.
+   Focus is drawn inside the control, because the bar clips anything outside it. */
+html body :is(.oht-sidebar, .oht-new-form) .input-group {
+    background: var(--rounded-field);
+    border-radius: 10px !important;
+    overflow: hidden;
+    > *, > div > .form-control {
+        border-color: transparent;
+        border-radius: 0 !important;
+    }
+    > * + * { border-left-color: var(--bs-border-color); }
+    .input-group-text { background: none; }
+    :is(.btn, .form-control, .form-select, button.input-group-text):focus-visible {
+        outline: 0;
+        box-shadow: inset 0 0 0 2px var(--rounded-ring);
+    }
+}
+
+:is(.oht-sidebar, .oht-new-form) .input-group + :is(.input-group, .list-group-item) { margin-top: 6px; }
+.oht-sidebar .input-group + .list-group-item { border-radius: 14px 14px 0 0; }
+.oht-sidebar .input-group + .list-group-item:last-child { border-radius: 14px; }
+
+/* In light mode a field has the colour of the page, so a bar lying on the page itself is white. */
+[data-bs-theme=light] .oht-sidebar { --rounded-field: var(--rounded-card); }
+[data-bs-theme=light] .oht-sidebar .list-group-item { --rounded-field: #eef2f0; }
+
+html body .oht-new-form { padding: 8px; border-radius: 14px; }
+
+/* The sidebar title is one bar too, in the style of Add new. */
+html body .oht-sidebar .oht-sidebar-header {
+    background: var(--rounded-card);
+    border-radius: 14px !important;
+    > * { border-color: transparent; }
+    .text-primary { color: var(--rounded-accent-text) !important; }
+}
+
 .oht-nav .nav-link { border-radius: 8px; color: var(--rounded-muted); }
 .oht-nav .nav-link.active { background-color: var(--rounded-hover) !important; color: var(--bs-body-color); }
 
@@ -301,12 +337,13 @@ html body .oht-row-header > .oht-status {
     --bs-btn-active-bg: var(--rounded-hover);
     --bs-btn-active-color: var(--bs-body-color);
     display: grid;
-    place-items: center;
+    place-content: center;
     width: 38px;
     height: 38px;
     padding: 0;
     font-size: 0;
-    &::before { content: "\2715"; content: "\2715" / ""; font-size: 16px; }
+    /* The app's own cross icon, which is centered in its box in every font. */
+    &::before { content: "\f659"; content: "\f659" / ""; font: 16px/1 bootstrap-icons; }
 }
 
 /* The app repeats the item's colour on the category menu. The colour menu is enough. */
