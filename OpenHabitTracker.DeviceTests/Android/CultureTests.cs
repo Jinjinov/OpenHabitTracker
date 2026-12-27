@@ -34,10 +34,16 @@ public class CultureTests : AndroidTest
         Assert.That(WaitUntil(() => RunScript("return document.documentElement.lang;") as string == pageLanguage, DefaultTimeout), Is.True,
             $"The page language is {RunScript("return document.documentElement.lang;")}");
 
-        foreach (string page in new[] { HomePage, NotesPage, TasksPage, HabitsPage })
+        foreach ((string page, string[] lists) in new[] { (HomePage, new[] { NoteRows, TaskRows, HabitRows }), (NotesPage, [NoteRows]), (TasksPage, [TaskRows]), (HabitsPage, [HabitRows]) })
         {
             OpenPage(page);
+
+            // The rows, which carry the dates and the numbers, render after the page's data has loaded.
+            WaitUntil(() => IsErrorShown() || lists.All(rows => Driver.FindElements(By.CssSelector(rows)).Count > 0), DefaultTimeout);
             AssertNoErrorShown();
+
+            foreach (string rows in lists)
+                WaitForElement(rows);
         }
     }
 

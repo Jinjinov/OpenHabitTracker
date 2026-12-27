@@ -126,18 +126,27 @@ public class SearchTests : BaseTest
     }
 
     [Test]
-    public async Task PriorityFilter_UncheckNone_ReducesOrKeepsHabitCount()
+    public async Task PriorityFilter_UncheckNone_HidesOnlyTheHabitWithoutAPriority()
     {
         await NavigateToAsync("[data-main-step-5]");
-        await OpenSearchAsync();
 
-        int totalCount = await Page.Locator("[data-habits-step-2]").CountAsync();
+        // Every example habit has a priority, and a new one has none.
+        await AddItemAsync("No Priority Habit");
+
+        ILocator habits = Page.Locator("[data-habits-step-2]");
+        ILocator withoutPriority = habits.Filter(new LocatorFilterOptions { HasText = "No Priority Habit" });
+        await Expect(withoutPriority).ToHaveCountAsync(1);
+
+        int totalCount = await habits.CountAsync();
+        Assert.That(totalCount, Is.GreaterThan(1));
+
+        await OpenSearchAsync();
 
         await Page.Locator("[data-search-step-15] label[for='Priority.None']").ClickAsync();
         await Expect(Page.Locator("[data-search-step-15] input[id='Priority.None']")).Not.ToBeCheckedAsync();
 
-        int filteredCount = await Page.Locator("[data-habits-step-2]").CountAsync();
-        Assert.That(filteredCount, Is.LessThanOrEqualTo(totalCount));
+        await Expect(withoutPriority).ToHaveCountAsync(0);
+        await Expect(habits).ToHaveCountAsync(totalCount - 1);
     }
 
     [Test]

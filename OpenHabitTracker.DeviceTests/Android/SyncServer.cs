@@ -7,9 +7,10 @@ namespace OpenHabitTracker.DeviceTests.Android;
 
 // The self-hosted server, published by Scripts/build-sync-server.ps1, run on this machine with an empty database
 // and reached from the emulator through adb reverse on the same port.
+// The port is a free one picked for each run, so only the server started here can answer on it.
 public sealed class SyncServer : IDisposable
 {
-    public const int Port = 5299;
+    public static readonly int Port = FreePort();
 
     // What the app on the device types as the address: adb reverse maps the device's port to this machine's.
     public static readonly string DeviceAddress = $"http://127.0.0.1:{Port}";
@@ -19,19 +20,24 @@ public sealed class SyncServer : IDisposable
 
     private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenHabitTracker.DeviceTests", "server");
 
+    // Its own executable, not dotnet with the dll, so a server left running can be told by its path.
+    private static readonly string Executable = Path.Combine(Folder, "OpenHT.exe");
+
     private readonly HttpClient _http = new() { BaseAddress = new Uri($"http://127.0.0.1:{Port}") };
 
     private Process? _process;
 
     public void Start(bool emptyDatabase)
     {
-        Assert.That(File.Exists(Path.Combine(Folder, "OpenHT.dll")), Is.True, $"The server is not published in {Folder}; run Scripts/build-sync-server.ps1");
+        Assert.That(File.Exists(Executable), Is.True, $"The server is not published in {Folder}; run Scripts/build-sync-server.ps1");
+
+        StopLeftServers();
 
         // The server keeps its database beside its binaries.
         if (emptyDatabase && Directory.Exists(Path.Combine(Folder, ".OpenHabitTracker")))
             Directory.Delete(Path.Combine(Folder, ".OpenHabitTracker"), recursive: true);
 
-        ProcessStartInfo start = new("dotnet", "OpenHT.dll")
+        ProcessStartInfo start = new(Executable)
         {
             WorkingDirectory = Folder,
             UseShellExecute = false,
@@ -55,6 +61,8 @@ public sealed class SyncServer : IDisposable
         DateTime deadline = DateTime.Now.AddMinutes(2);
         while (DateTime.Now < deadline)
         {
+            Assert.That(_process.HasExited, Is.False, "The server exited during startup");
+
             try
             {
                 if (_http.GetAsync("/").GetAwaiter().GetResult().IsSuccessStatusCode)
@@ -64,13 +72,35 @@ public sealed class SyncServer : IDisposable
             {
             }
 
-            Assert.That(_process.HasExited, Is.False, "The server exited during startup");
-
             // The interval between polls; a refused connection returns at once.
             Thread.Sleep(500);
         }
 
         Assert.Fail("The server did not answer within two minutes");
+    }
+
+    // A killed run leaves its server running, and it keeps the database open.
+    private static void StopLeftServers()
+    {
+        foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Executable)))
+        {
+            using (process)
+            {
+                if (!string.Equals(process.MainModule?.FileName, Executable, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit();
+            }
+        }
+    }
+
+    private static int FreePort()
+    {
+        using System.Net.Sockets.TcpListener listener = new(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+
+        return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     public void Stop()

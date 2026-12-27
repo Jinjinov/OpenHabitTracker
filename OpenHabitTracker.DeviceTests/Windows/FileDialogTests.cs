@@ -136,11 +136,11 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
         return proposed;
     }
 
-    // The common dialogs are windows of the class #32770.
+    // The common dialogs are windows of the class #32770, and only the app's own count.
     private string? DialogHandle()
     {
         IEnumerable<object> windows = (IEnumerable<object>)Driver.ExecuteScript("windows: getWindows")!;
 
-        return windows.Cast<Dictionary<string, object>>().Where(window => (string)window["className"] == "#32770").Select(window => (string)window["handle"]).FirstOrDefault();
+        return windows.Cast<Dictionary<string, object>>().Where(window => (string)window["className"] == "#32770").Select(window => (string)window["handle"]).FirstOrDefault(IsAppWindow);
     }
 }

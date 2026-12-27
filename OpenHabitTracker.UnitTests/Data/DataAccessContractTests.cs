@@ -787,14 +787,15 @@ public abstract class DataAccessContractTests
         DateTime afterAdd = await ReadLastChangeAt();
 
         NoteEntity note = (await Sut.GetNotes())[0];
+        DateTime beforeRemove = DateTime.UtcNow;
         await Sut.RemoveNote(note.Id);
 
         DateTime afterRemove = await ReadLastChangeAt();
 
         Assert.Multiple(() =>
         {
-            Assert.That(afterAdd, Is.InRange(before, DateTime.UtcNow));
-            Assert.That(afterRemove, Is.GreaterThanOrEqualTo(afterAdd));
+            Assert.That(afterAdd, Is.InRange(before, beforeRemove));
+            Assert.That(afterRemove, Is.InRange(beforeRemove, DateTime.UtcNow));
         });
     }
 }

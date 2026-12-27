@@ -24,11 +24,13 @@ public class PackagedAssetTests : AndroidTest
         {
             RunScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));", select, theme);
 
-            // Loaded: the link points at the theme, its rules are readable, and Bootstrap's variables resolve.
+            // Loaded: the stylesheet in effect is the theme's, its rules are readable, and Bootstrap's variables resolve.
+            // The link names the new theme at once, but keeps the previous theme's stylesheet until the new one has loaded.
             bool applied = WaitUntil(() => RunScript("""
                 const link = document.getElementById('theme-link');
-                return link.getAttribute('href').includes('/' + arguments[0] + '/')
-                    && link.sheet !== null && link.sheet.cssRules.length > 0
+                return link.sheet !== null && link.sheet.href === link.href
+                    && link.sheet.href.includes('/' + arguments[0] + '/')
+                    && link.sheet.cssRules.length > 0
                     && getComputedStyle(document.documentElement).getPropertyValue('--bs-body-bg').trim() !== '';
                 """, theme) is true, DefaultTimeout);
 

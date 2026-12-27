@@ -70,10 +70,26 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
     protected const string NeverDone = "⊘";
 
     // Web context only: a page through its main nav step.
+    // A native host renders the new page some time after the click, and until then the old one takes clicks and answers queries,
+    // so the wait ends only when the old page's column has left the document. A click on the page already open replaces nothing.
     protected void OpenPage(string navStep)
     {
-        WaitForElement(navStep).Click();
-        WaitForElement("main#main-content");
+        IWebElement link = WaitForElement(navStep);
+
+        RunScript("""
+            window.deviceTestOldPage = arguments[0].getAttribute('aria-current') === 'page'
+                ? null
+                : document.querySelector('main#main-content > .child-column:not(#sidebar-container)');
+            """, link);
+
+        link.Click();
+
+        bool opened = WaitUntil(() => RunScript("""
+            return location.pathname === new URL(document.querySelector(arguments[0]).href).pathname
+                && !window.deviceTestOldPage?.isConnected;
+            """, navStep) is true, DefaultTimeout);
+
+        Assert.That(opened, Is.True, $"The page of {navStep} did not open");
     }
 
     // Web context only.
@@ -245,6 +261,12 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
         command.CommandText = "UPDATE Settings SET Theme = 'custom'";
 
         Assert.That(command.ExecuteNonQuery(), Is.EqualTo(1), $"{database} has no settings to pick the theme in");
+    }
+
+    // Web context only.
+    protected bool IsErrorShown()
+    {
+        return Driver.FindElements(By.CssSelector("[role='alert'], #blazor-error-ui")).Any(element => element.Displayed);
     }
 
     // Web context only: waits for the import summary, confirms it, and returns the format it named.

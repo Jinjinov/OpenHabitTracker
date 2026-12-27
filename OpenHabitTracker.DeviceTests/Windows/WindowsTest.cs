@@ -342,6 +342,30 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         return window;
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    // Whether a window, by the handle WinCore reports for it, belongs to the app's process.
+    // Other programs keep windows of the same classes, hidden ones among them.
+    protected static bool IsAppWindow(string handle)
+    {
+        nint window = (nint)(handle.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? Convert.ToInt64(handle, 16) : long.Parse(handle));
+
+        if (GetWindowThreadProcessId(window, out uint processId) == 0)
+            return false;
+
+        try
+        {
+            using Process process = Process.GetProcessById((int)processId);
+
+            return process.ProcessName == ProcessName;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
     // A session on the whole desktop, for what Windows itself shows, like a notification.
     protected static WincoreDriver StartDesktopSession()
     {
