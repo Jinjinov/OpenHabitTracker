@@ -21,7 +21,7 @@ public enum WindowsHost
 // Prerequisites: Scripts/start-appium.ps1 is running, and Scripts/install-windows-builds.ps1 has built both hosts.
 // Each fixture installs its host's build under test unless the installed app's files match it.
 // The tests run under the real package identity, packId and data folders, and replace the installs and reset the data,
-// because this PC keeps no personal install of the app.
+// because this PC keeps no personal install of the app. Each test leaves the app closed and without data.
 // A session is one run of the app: StartApp starts it, CloseApp closes its window, which is when the app saves what it keeps on exit.
 [Category("Windows")]
 public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
@@ -78,14 +78,6 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         ? Path.Combine(LocalAppData, "Packages", PackageFamilyName, "LocalState")
         : Path.Combine(LocalAppData, "OpenHabitTracker");
 
-    // Cleanups that run after the test and after the app has stopped, whether the test passed or failed, newest first.
-    private readonly List<Action> _restore = new();
-
-    protected void AfterTest(Action cleanup)
-    {
-        _restore.Add(cleanup);
-    }
-
     private int? _devtoolsPort;
 
     // Whatever an earlier test, run or install left, the fixture runs the build under test.
@@ -105,6 +97,7 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
     private static void InstallMsixUnderTest()
     {
         Assert.That(File.Exists(UnderTestMsix), Is.True, $"{UnderTestMsix} is missing; Scripts/install-windows-builds.ps1 builds it");
+        BuildRecord.AssertCurrent(Path.GetDirectoryName(UnderTestMsix)!, "OpenHabitTracker.Blazor.Maui", "install-windows-builds.ps1");
 
         using ZipArchive package = ZipFile.OpenRead(UnderTestMsix);
 
@@ -141,6 +134,8 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
     // Anything else, the previous release a stopped update test left among them, is replaced.
     private static void InstallWinFormsUnderTest()
     {
+        BuildRecord.AssertCurrent(VelopackFolder, "OpenHabitTracker.Blazor.WinForms", "install-windows-builds.ps1");
+
         string packed = Path.Combine(VelopackFolder, "current");
         string package = OnlyFile(packed, "OpenHT-*-full.nupkg");
         string setup = OnlyFile(packed, "*Setup.exe");
@@ -227,13 +222,11 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         }
         finally
         {
-            EndSession();
-            StopApp();
+            QuitDriver();
+            ClearData();
 
-            for (int i = _restore.Count - 1; i >= 0; i--)
-                _restore[i]();
-
-            _restore.Clear();
+            // After the app has stopped, because it can hold a file open that a cleanup deletes.
+            RunCleanups();
             _devtoolsPort = null;
         }
     }
@@ -243,10 +236,7 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         if (TestContext.CurrentContext.Result.Outcome.Status != NUnit.Framework.Interfaces.TestStatus.Failed)
             return;
 
-        // A test case's name carries its arguments, quotes and slashes included.
-        string name = string.Concat(TestContext.CurrentContext.Test.FullName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts", name);
-        Directory.CreateDirectory(folder);
+        string folder = NewArtifactFolder();
 
         if (ErrorLog() is string errorLog)
             File.WriteAllText(Path.Combine(folder, "Error.log"), errorLog);
@@ -382,7 +372,7 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
     // Ends the session and closes the app's window with WM_CLOSE, what its close button sends, then waits for its process to end.
     protected void CloseApp()
     {
-        EndSession();
+        QuitDriver();
 
         foreach (Process process in Process.GetProcessesByName(ProcessName))
         {
@@ -392,20 +382,6 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
 
         Assert.That(WaitUntil(() => Process.GetProcessesByName(ProcessName).Length == 0, DefaultTimeout), Is.True,
             $"The app is still running after its window closed, with the windows: {string.Join(", ", Process.GetProcessesByName(ProcessName).Select(process => $"'{process.MainWindowTitle}'"))}");
-    }
-
-    private void EndSession()
-    {
-        try
-        {
-            Driver?.Quit();
-        }
-        catch (WebDriverException)
-        {
-        }
-
-        Driver?.Dispose();
-        Driver = null!;
     }
 
     // Ends every run of the app the test left behind, a window waiting on an error dialog among them.
@@ -490,7 +466,7 @@ public abstract class WindowsTest(WindowsHost host) : DeviceTest<WincoreDriver>
         const string Variable = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
 
         string? previous = Environment.GetEnvironmentVariable(Variable, EnvironmentVariableTarget.User);
-        _restore.Add(() => Environment.SetEnvironmentVariable(Variable, previous, EnvironmentVariableTarget.User));
+        AfterTest(() => Environment.SetEnvironmentVariable(Variable, previous, EnvironmentVariableTarget.User));
 
         Environment.SetEnvironmentVariable(Variable, $"--remote-debugging-port={port}", EnvironmentVariableTarget.User);
 

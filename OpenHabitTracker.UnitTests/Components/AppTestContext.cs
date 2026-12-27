@@ -40,6 +40,12 @@ internal sealed class AppTestContext : IDisposable
     // machine's time zone, so its local time agrees with the DateTime.Now that the services still read.
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
+    // The clock's local time, which is what the app stores as now.
+    public DateTime Now => Clock.GetLocalNow().DateTime;
+
+    // The clock takes the ticks of what it is given as UTC, so a local time has to be converted first.
+    public void SetNow(DateTime local) => Clock.SetUtcNow(new DateTimeOffset(local).ToUniversalTime());
+
     public FakeScreen Screen { get; } = new();
 
     public FakeAlarmSound AlarmSound { get; } = new();

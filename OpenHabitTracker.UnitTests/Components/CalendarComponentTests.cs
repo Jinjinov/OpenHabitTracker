@@ -50,6 +50,7 @@ public class CalendarComponentTests
         _ctx.Services.AddScoped(_ => _clientState);
         _ctx.Services.AddSingleton(loc);
         _ctx.Services.AddScoped(_ => _jsInterop);
+        _ctx.Services.AddSingleton(TimeProvider.System);
 
         _habit = new HabitModel { Title = "Exercise", TimesDoneByDay = new Dictionary<DateTime, List<TimeModel>>() };
     }

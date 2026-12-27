@@ -344,11 +344,9 @@ public class CalendarComponentStoreTests
 
         await CellOf(cut, DateTime.Today).ClickAsync(new MouseEventArgs());
 
-        DateTime before = DateTime.Now;
         await Click(cut, "Increase");
-        DateTime after = DateTime.Now;
 
-        Assert.That((await StoredTimes()).Single().CompletedAt, Is.InRange(before, after));
+        Assert.That((await StoredTimes()).Single().CompletedAt, Is.EqualTo(_app.Now));
     }
 
     [Test]
@@ -838,7 +836,6 @@ public class CalendarComponentStoreTests
 
         IRenderedComponent<CalendarComponent> cut = RenderStrip();
 
-        DateTime before = DateTime.Now;
         await Cells(cut)[6].ClickAsync(new MouseEventArgs());
 
         Assert.That(IsAsking(cut), Is.EqualTo(asks));
@@ -846,14 +843,12 @@ public class CalendarComponentStoreTests
         if (asks)
             await Ok(cut);
 
-        DateTime after = DateTime.Now;
-
         List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
 
         Assert.Multiple(() =>
         {
             Assert.That(stored, Has.Count.EqualTo(1));
-            Assert.That(stored[0].CompletedAt, Is.InRange(before, after));
+            Assert.That(stored[0].CompletedAt, Is.EqualTo(_app.Now));
             Assert.That(_changes, Is.EqualTo(1));
         });
     }
@@ -903,7 +898,6 @@ public class CalendarComponentStoreTests
 
         await CellOf(cut, DateTime.Today).ClickAsync(new MouseEventArgs());
 
-        DateTime before = DateTime.Now;
         await Click(cut, "Increase");
 
         Assert.That(IsAsking(cut), Is.EqualTo(asks));
@@ -911,9 +905,7 @@ public class CalendarComponentStoreTests
         if (asks)
             await Ok(cut);
 
-        DateTime after = DateTime.Now;
-
-        Assert.That((await Stored()).Single().CompletedAt, Is.InRange(before, after));
+        Assert.That((await Stored()).Single().CompletedAt, Is.EqualTo(_app.Now));
     }
 
     [TestCase(CompletionTimePrompt.Never)]
@@ -972,17 +964,14 @@ public class CalendarComponentStoreTests
 
         await Cells(cut)[0].ClickAsync(new MouseEventArgs());
 
-        DateTime before = DateTime.Now;
         await Cells(cut)[6].ClickAsync(new MouseEventArgs());
-        DateTime after = DateTime.Now;
-
         List<(DateTime StartedAt, DateTime? CompletedAt, double Quantity)> stored = await Stored();
 
         Assert.Multiple(() =>
         {
             Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
             Assert.That(stored[0], Is.EqualTo((day.AddHours(18), (DateTime?)day.AddHours(18), 5.0)));
-            Assert.That(stored[1].CompletedAt, Is.InRange(before, after));
+            Assert.That(stored[1].CompletedAt, Is.EqualTo(_app.Now));
             Assert.That(stored, Has.Count.EqualTo(2));
         });
     }

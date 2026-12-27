@@ -21,7 +21,7 @@ public class ThemeControllerTests
     [SetUp]
     public async Task SetUp()
     {
-        _folder = Path.Combine(Path.GetTempPath(), "oht-theme-tests", Guid.NewGuid().ToString("N"));
+        _folder = Path.Combine(Path.GetTempPath(), $"oht-theme-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_folder);
 
         _server = await InProcessServer.Start(services => services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(_folder)));

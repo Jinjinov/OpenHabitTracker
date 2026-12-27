@@ -299,25 +299,20 @@ public class HabitScheduleTests : BaseTest
         await Page.Locator("[data-habits-step-11]").ClickAsync();
 
         await OpenSidebarAsync("bi-database");
-        IDownload download = await Page.RunAndWaitForDownloadAsync(() => Page.Locator(exportButton).ClickAsync());
-        string exportedFilePath = Path.Combine(Path.GetTempPath(), $"schedule-{Guid.NewGuid():N}-{download.SuggestedFilename}");
-        await download.SaveAsAsync(exportedFilePath);
+        FilePayload exported = await ExportAsync(exportButton);
 
         await Page.Locator("[data-data-step-8]").ClickAsync();
         await CloseSidebarAsync();
         await Expect(TitleButton()).ToHaveCountAsync(0);
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(exportedFilePath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
+        await ImportAsync(exported);
         await WaitForStoredHabitAsync("weekdays == 10 && count == 2");
         await CloseSidebarAsync();
 
         await OpenHabitAsync();
 
         Assert.That(await PressedAsync(Weekdays()), Is.EqualTo(new[] { "false", "true", "false", "true", "false", "false", "false" }));
-
-        File.Delete(exportedFilePath);
     }
 
     // What does not fit in the days row: a button or a label whose text runs past it, or anything past the window's right edge.

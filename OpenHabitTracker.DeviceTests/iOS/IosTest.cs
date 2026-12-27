@@ -14,7 +14,7 @@ public enum IosBuild
 
 // Prerequisites: Scripts/start-appium.ps1 is running and Scripts/install-apple-builds.ps1 has built both builds.
 // The simulator is booted by Appium. One Appium session per fixture; each test installs the fixture's build afresh
-// (ReinstallApp, then LaunchApp), whatever an earlier test, run or install left on the simulator.
+// (ReinstallApp, then LaunchApp), whatever an earlier test, run or install left on the simulator, and removes it at the end.
 [Category("iOS")]
 public abstract class IosTest : DeviceTest<IOSDriver>
 {
@@ -32,7 +32,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
 
     protected abstract IosBuild Build { get; }
 
-    // Each build has its own bundle id, so both stay installed and an everyday install of net.openhabittracker is never touched.
+    // Each build has its own bundle id, so an everyday install of net.openhabittracker is never touched.
     protected string BundleId => Build == IosBuild.Release ? "net.openhabittracker.uitest" : "net.openhabittracker.uitest.debug";
 
     protected string BuildUnderTest => Path.Combine(BuildFolder, Build == IosBuild.Release ? "release" : "debug", "OpenHT.app");
@@ -44,6 +44,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
     public void StartSession()
     {
         Assert.That(Directory.Exists(BuildUnderTest), Is.True, $"{BuildUnderTest} is missing; build it with Scripts/install-apple-builds.ps1");
+        BuildRecord.AssertCurrent(Path.GetDirectoryName(BuildUnderTest)!, "OpenHabitTracker.Blazor.Maui", "install-apple-builds.ps1");
 
         AppiumOptions options = new()
         {
@@ -66,22 +67,27 @@ public abstract class IosTest : DeviceTest<IOSDriver>
     [OneTimeTearDown]
     public void EndSession()
     {
-        Driver?.Quit();
-        Driver?.Dispose();
+        QuitDriver();
     }
 
+    // Appium switches the context itself, so only the device info shows that WebDriverAgent on the simulator still answers.
     [SetUp]
-    public void UseNativeContext()
+    public void UseLiveNativeSession()
     {
-        Driver.Context = NativeContext;
+        UseLiveSession(() =>
+        {
+            Driver.Context = NativeContext;
+            Driver.ExecuteScript("mobile: deviceInfo");
+        }, StartSession);
     }
-
-    // Device settings a test changed, put back after it whether it passed or failed, newest first.
-    private readonly List<Action> _restoreDevice = new();
 
     [TearDown]
     public void SaveArtifactsAndRestoreDevice()
     {
+        // Without a session nothing on the simulator can be read or put back; the cleanups run after the next test that has one.
+        if (Driver is null)
+            return;
+
         try
         {
             SaveArtifactsOnFailure();
@@ -90,10 +96,9 @@ public abstract class IosTest : DeviceTest<IOSDriver>
         {
             Driver.Context = NativeContext;
 
-            for (int i = _restoreDevice.Count - 1; i >= 0; i--)
-                _restoreDevice[i]();
+            RunCleanups();
 
-            _restoreDevice.Clear();
+            RemoveApp();
         }
     }
 
@@ -102,10 +107,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
         if (TestContext.CurrentContext.Result.Outcome.Status != NUnit.Framework.Interfaces.TestStatus.Failed)
             return;
 
-        // A test case's name carries its arguments, quotes and slashes included.
-        string name = string.Concat(TestContext.CurrentContext.Test.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts", name);
-        Directory.CreateDirectory(folder);
+        string folder = NewArtifactFolder();
 
         try
         {
@@ -126,12 +128,6 @@ public abstract class IosTest : DeviceTest<IOSDriver>
         }
 
         TestContext.Out.WriteLine($"Artifacts: {folder}");
-    }
-
-    // Runs after the test, whether it passed or failed, newest first.
-    protected void RestoreAfterTest(Action restore)
-    {
-        _restoreDevice.Add(restore);
     }
 
     // xcrun simctl run directly: the test runs on the Mac that hosts the simulator.
@@ -156,8 +152,13 @@ public abstract class IosTest : DeviceTest<IOSDriver>
     // the orphaned container from under the installed app, and from then on every write fails as a readonly database.
     protected void ReinstallApp()
     {
-        Driver.ExecuteScript("mobile: removeApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
+        RemoveApp();
         Driver.ExecuteScript("mobile: installApp", new Dictionary<string, object> { ["app"] = BuildUnderTest });
+    }
+
+    private void RemoveApp()
+    {
+        Driver.ExecuteScript("mobile: removeApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
     }
 
     // Right after an install, SpringBoard can refuse the launch as an unknown application until it has registered the app,
@@ -196,21 +197,10 @@ public abstract class IosTest : DeviceTest<IOSDriver>
 
     protected DateTime LaunchedAt { get; private set; }
 
-    // The simulator writes a crash report of its apps to the host's own reports folder, named after the process.
-    // A report written since the last launch belongs to it, or null.
+    // The app's crash report since its last launch, or null.
     protected string? AppCrash()
     {
-        string reports = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "DiagnosticReports");
-
-        if (!Directory.Exists(reports))
-            return null;
-
-        FileInfo? crash = new DirectoryInfo(reports).GetFiles("OpenHT-*.ips")
-            .Where(report => report.LastWriteTime >= LaunchedAt)
-            .OrderByDescending(report => report.LastWriteTime)
-            .FirstOrDefault();
-
-        return crash is null ? null : File.ReadAllText(crash.FullName);
+        return AppleCrashReports.Newest(BundleId, LaunchedAt);
     }
 
     // Debug build only, with the app in the foreground. The web context appears once the page has a renderer,
@@ -257,7 +247,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
     // and answers "Unable To Rotate Device" when the turn has not finished, so it is set again until it reads back.
     protected void Rotate(ScreenOrientation orientation)
     {
-        RestoreAfterTest(() => SetOrientation(ScreenOrientation.Portrait));
+        AfterTest(() => SetOrientation(ScreenOrientation.Portrait));
 
         SetOrientation(orientation);
     }
@@ -357,6 +347,8 @@ public abstract class IosTest : DeviceTest<IOSDriver>
     {
         foreach (string earlier in Directory.GetFiles(OnMyIPhoneOnHost(), "oht-*"))
             File.Delete(earlier);
+
+        AfterTest(() => File.Delete(Path.Combine(OnMyIPhoneOnHost(), deviceName)));
 
         Driver.PushFile($"{OnMyIPhone}/{deviceName}", File.ReadAllBytes(localPath));
     }

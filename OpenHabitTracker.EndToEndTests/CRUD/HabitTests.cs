@@ -72,7 +72,6 @@ public class HabitTests : BaseTest
         await AddItemAsync("Timed Habit");
         await Page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasText = "Timed Habit" }).ClickAsync();
         await Page.Locator("button[aria-label='Start']").ClickAsync();
-        await Page.WaitForTimeoutAsync(500);
         await Page.Locator("button[aria-label='Stop']").ClickAsync();
 
         // After Stop, the Start button should be visible again (timer stopped successfully)
@@ -535,7 +534,6 @@ public class HabitTests : BaseTest
         await Page.Locator("select[aria-label='Display']").SelectOptionAsync("Quantity");
 
         await Page.Locator("button[aria-label='Start']").ClickAsync();
-        await Page.WaitForTimeoutAsync(500);
         await Page.Locator("button[aria-label='Stop']").ClickAsync();
 
         await Expect(Page.Locator("div.modal.show")).ToBeVisibleAsync();

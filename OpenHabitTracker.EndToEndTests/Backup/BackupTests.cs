@@ -27,10 +27,7 @@ public class BackupTests : BaseTest
 
         // Export JSON
         await OpenSidebarAsync("bi-database");
-        IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-9]").ClickAsync());
-        string exportedFilePath = Path.Combine(Path.GetTempPath(), download.SuggestedFilename);
-        await download.SaveAsAsync(exportedFilePath);
+        FilePayload exported = await ExportAsync("[data-data-step-9]");
 
         // Delete all data
         await Page.Locator("[data-data-step-8]").ClickAsync();
@@ -41,9 +38,7 @@ public class BackupTests : BaseTest
 
         // Import the exported file
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(exportedFilePath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
-        await Page.WaitForTimeoutAsync(2000); // allow all async DB writes to complete
+        await ImportAsync(exported);
         await CloseSidebarAsync();
 
         await NavigateToAsync("[data-main-step-3]");
@@ -63,10 +58,7 @@ public class BackupTests : BaseTest
     public async Task Import_ThenGroupByCategory_ShowsEachItemOnce()
     {
         await OpenSidebarAsync("bi-database");
-        IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-9]").ClickAsync());
-        string exportedFilePath = Path.Combine(Path.GetTempPath(), download.SuggestedFilename);
-        await download.SaveAsAsync(exportedFilePath);
+        FilePayload exported = await ExportAsync("[data-data-step-9]");
 
         await Page.Locator("[data-data-step-8]").ClickAsync();
         await CloseSidebarAsync();
@@ -76,9 +68,7 @@ public class BackupTests : BaseTest
         await Expect(Page.Locator("[data-notes-step-2]")).ToHaveCountAsync(0);
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(exportedFilePath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
-        await Page.WaitForTimeoutAsync(2000); // allow all async DB writes to complete
+        await ImportAsync(exported);
         await CloseSidebarAsync();
 
         await NavigateToAsync("[data-main-step-3]");
@@ -111,11 +101,7 @@ public class BackupTests : BaseTest
 
         // Export JSON and capture the downloaded file
         await OpenSidebarAsync("bi-database");
-        IDownload download = await Page.RunAndWaitForDownloadAsync(() =>
-            Page.Locator("[data-data-step-9]").ClickAsync());
-        string suggestedName = download.SuggestedFilename;
-        string exportedFilePath = Path.Combine(Path.GetTempPath(), suggestedName);
-        await download.SaveAsAsync(exportedFilePath);
+        FilePayload exported = await ExportAsync("[data-data-step-9]");
 
         // Delete all data
         await Page.Locator("[data-data-step-8]").ClickAsync();
@@ -126,9 +112,7 @@ public class BackupTests : BaseTest
 
         // Import the exported file
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(exportedFilePath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
-        await Page.WaitForTimeoutAsync(2000); // allow all async DB writes to complete
+        await ImportAsync(exported);
         await CloseSidebarAsync();
 
         await NavigateToAsync("[data-main-step-3]");

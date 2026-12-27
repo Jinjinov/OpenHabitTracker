@@ -6,6 +6,16 @@ namespace OpenHabitTracker.DeviceTests.Windows;
 [TestFixture(WindowsHost.WinForms)]
 public class ToastTests(WindowsHost host) : WindowsTest(host)
 {
+    // The app changes the queue toast by toast, some time after the click that changes them.
+    private static readonly TimeSpan RebuildTimeout = TimeSpan.FromMinutes(1);
+
+    // The toasts a test schedules stay in Windows' queue without the app and its data.
+    [SetUp]
+    public void RemoveToastsAfterTest()
+    {
+        AfterTest(RemoveScheduledToasts);
+    }
+
     // A reminder fires at its time with the app closed, and clicking it starts the app on the task's page.
     // Windows starts the app itself, with C:\Windows\system32 as the working directory, which no other start does.
     [Test]
@@ -45,7 +55,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         string title = $"Habit reminder {DateTime.Now:HHmmss}";
 
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -74,7 +83,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         string title = $"Done before its time {DateTime.Now:HHmmss}";
 
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -104,7 +112,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
     public void HabitReminders_AfterCompletions_AreTheOnesARebuildFromNothingSets()
     {
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -120,7 +127,13 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         for (int i = 0; i < 6; i += 2)
             MeasureDayClick($"Timed {i:D2}");
 
-        Dictionary<string, string> afterCompletions = SettledQueue();
+        // Each of the six on each of the 32 days from today, without today's of the three done.
+        string today = $"-{DateTime.Today:yyyyMMdd}";
+        Dictionary<string, string> moments = [];
+        Assert.That(WaitUntil(() => (moments = ToastMoments()).Count == 6 * 32 - 3 && moments.Keys.Count(tag => tag.EndsWith(today)) == 3, RebuildTimeout), Is.True,
+            $"The completions did not leave every toast but today's of the habits done: {moments.Count}, today's: {string.Join(", ", moments.Keys.Where(tag => tag.EndsWith(today)))}");
+
+        Dictionary<string, string> afterCompletions = ScheduledToasts();
 
         OpenSidebar("bi-gear");
         WaitForElement("label[for='NotificationLead']").Click();
@@ -130,13 +143,16 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
 
         SetReminderLeadMinutes("1");
 
-        Dictionary<string, string> rebuilt = SettledQueue();
+        Dictionary<string, string> rebuiltMoments = [];
+        WaitUntil(() => (rebuiltMoments = ToastMoments()).Count == moments.Count && rebuiltMoments.All(toast => moments.GetValueOrDefault(toast.Key) == toast.Value), RebuildTimeout);
+
+        Dictionary<string, string> rebuilt = ScheduledToasts();
 
         Assert.Multiple(() =>
         {
+            Assert.That(rebuiltMoments, Is.EquivalentTo(moments));
             Assert.That(rebuilt.Keys, Is.EquivalentTo(afterCompletions.Keys));
             Assert.That(rebuilt.Where(toast => afterCompletions.GetValueOrDefault(toast.Key) != toast.Value).Select(toast => toast.Key), Is.Empty, "Toasts whose content differs");
-            Assert.That(afterCompletions.Keys.Count(tag => tag.EndsWith($"-{DateTime.Today:yyyyMMdd}")), Is.EqualTo(3), "Today's toasts of the habits not done");
         });
     }
 
@@ -150,7 +166,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         DateTime later = DateTime.Today.AddDays(3);
 
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -193,7 +208,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         string stamp = DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
 
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -224,35 +238,21 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
     // The habit's scheduled toasts by tag, with the local moment Windows shows each one at.
     private Dictionary<string, string> HabitMoments(string habitId)
     {
+        return ToastMoments()
+            .Where(toast => toast.Key.StartsWith($"habit-{habitId}-", StringComparison.Ordinal))
+            .ToDictionary(toast => toast.Key, toast => toast.Value);
+    }
+
+    // The app's scheduled toasts by tag, with the local moment Windows shows each one at.
+    private Dictionary<string, string> ToastMoments()
+    {
         string output = RunOnTheQueue("""
             $scheduled | ForEach-Object { $_.Tag + "`t" + $_.DeliveryTime.LocalDateTime.ToString('yyyy-MM-dd HH:mm') }
             """);
 
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(line => line.Split('\t', 2))
-            .Where(parts => parts[0].StartsWith($"habit-{habitId}-", StringComparison.Ordinal))
             .ToDictionary(parts => parts[0], parts => parts[1]);
-    }
-
-    // The queue once it stops changing for two seconds, since a rebuild after a click changes it a moment later.
-    private Dictionary<string, string> SettledQueue()
-    {
-        Dictionary<string, string> previous = ScheduledToasts();
-
-        for (int i = 0; i < 30; i++)
-        {
-            Thread.Sleep(2000);
-
-            Dictionary<string, string> current = ScheduledToasts();
-
-            if (current.Count == previous.Count && current.All(toast => previous.GetValueOrDefault(toast.Key) == toast.Value))
-                return current;
-
-            previous = current;
-        }
-
-        Assert.Fail("The queue kept changing");
-        return previous;
     }
 
     // Ten daily habits with a planned time are a toast for each of them on each day ahead.
@@ -262,7 +262,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
     public void DayClick_TenHabitsReminding_MeasuredAgainstRemindersOff()
     {
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 
@@ -324,7 +323,6 @@ public class ToastTests(WindowsHost host) : WindowsTest(host)
         DateTime later = DateTime.Today.AddDays(3);
 
         ClearData();
-        AfterTest(RemoveScheduledToasts);
         StartApp();
         SwitchToWebView();
 

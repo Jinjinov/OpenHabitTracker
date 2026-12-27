@@ -165,8 +165,7 @@ public class NotificationTests : IosTest
         Assert.That(WaitUntil(() => ScheduledSinceLaunch() == 32, DefaultTimeout), Is.True, "The new habit's 32 days are not scheduled");
 
         // a request scheduled again would come in a moment
-        Thread.Sleep(5000);
-        Assert.That(ScheduledSinceLaunch(), Is.EqualTo(32), "The relaunch scheduled the first habit's requests again");
+        Assert.That(WaitUntil(() => ScheduledSinceLaunch() != 32, TimeSpan.FromSeconds(5)), Is.False, "The relaunch scheduled the first habit's requests again");
     }
 
     // A save changes only the requests that change, so a reminder in Notification Center is not taken out of it.

@@ -386,7 +386,7 @@ public class CalendarPeriodTests : BaseTest
 
     // A weekly, a monthly and a yearly habit of Time and of Quantity, each with one completion in a past period of its unit
     // as long as that period allows, the widest status its cells can show: "160:05", "740:05", "1234:05" and "(1234.5)".
-    private static string WriteSeed()
+    private static FilePayload Seed()
     {
         static object Habit(string title, int period, int metric, DateTime start, TimeSpan length, double quantity) => new
         {
@@ -430,24 +430,17 @@ public class CalendarPeriodTests : BaseTest
             }
         };
 
-        string path = Path.Combine(Path.GetTempPath(), $"periods-{Guid.NewGuid():N}.json");
-        File.WriteAllText(path, JsonSerializer.Serialize(data));
-        return path;
+        return TextFile("periods.json", JsonSerializer.Serialize(data));
     }
 
     private static readonly string[] _seededTitles = ["Week time", "Month time", "Year time", "Week quantity", "Month quantity", "Year quantity"];
 
     private async Task ImportSeedAsync()
     {
-        string seed = WriteSeed();
-
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(seed);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
+        await ImportAsync(Seed());
         await WaitForIndexedDbAsync("TimeEntity", "times => times.length == 6");
         await CloseSidebarAsync();
-
-        File.Delete(seed);
     }
 
     private async Task SetLanguageAsync(string language)

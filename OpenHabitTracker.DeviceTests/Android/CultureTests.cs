@@ -12,7 +12,7 @@ public class CultureTests : AndroidTest
     [TestCaseSource(nameof(Languages))]
     public void Language_AppAndDeviceLocale_EveryPageRendersWithoutErrors(string language)
     {
-        RestoreAfterTest(() => Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", "en"));
+        AfterTest(() => Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", "en"));
 
         ClearApp();
         Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", language == "sr" ? "sr-Latn" : language);
@@ -53,7 +53,7 @@ public class CultureTests : AndroidTest
     [TestCase("sl")]
     public void Language_TheMonthCellsOfTheSmallCalendar_AreInTheLanguage(string language)
     {
-        RestoreAfterTest(() => Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", "en"));
+        AfterTest(() => Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", "en"));
 
         ClearApp();
         Shell("cmd", "locale", "set-app-locales", AppPackage, "--locales", language);
@@ -74,7 +74,7 @@ public class CultureTests : AndroidTest
         WaitForElement("[data-habits-step-11]").Click();
 
         // The strip ends on the current month.
-        string expected = DateTime.Today.ToString("MMM", System.Globalization.CultureInfo.GetCultureInfo(language));
+        string expected = DeviceNow().ToString("MMM", System.Globalization.CultureInfo.GetCultureInfo(language));
         string? LastLabel() => RunScript("""
             const cells = document.querySelectorAll("[data-habits-step-6] button[role='gridcell']");
             return cells.length ? cells[cells.length - 1].firstElementChild.textContent.trim() : null;

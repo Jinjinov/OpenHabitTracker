@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <Compile Include="..\TestShared\KeepAwake.cs" Link="KeepAwake.cs" />
+    <Compile Include="..\TestShared\SourceHash.cs" Link="SourceHash.cs" />
   </ItemGroup>
 
   <ItemGroup>

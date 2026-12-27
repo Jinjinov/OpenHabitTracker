@@ -31,11 +31,12 @@ public sealed class SyncServer : IDisposable
     {
         Assert.That(File.Exists(Executable), Is.True, $"The server is not published in {Folder}; run Scripts/build-sync-server.ps1");
 
+        BuildRecord.AssertCurrent(Folder, "OpenHabitTracker.Blazor.Web", "build-sync-server.ps1");
+
         StopLeftServers();
 
-        // The server keeps its database beside its binaries.
-        if (emptyDatabase && Directory.Exists(Path.Combine(Folder, ".OpenHabitTracker")))
-            Directory.Delete(Path.Combine(Folder, ".OpenHabitTracker"), recursive: true);
+        if (emptyDatabase)
+            DeleteDatabase();
 
         ProcessStartInfo start = new(Executable)
         {
@@ -77,6 +78,15 @@ public sealed class SyncServer : IDisposable
         }
 
         Assert.Fail("The server did not answer within two minutes");
+    }
+
+    // The server keeps its database beside its binaries.
+    private static void DeleteDatabase()
+    {
+        string database = Path.Combine(Folder, ".OpenHabitTracker");
+
+        if (Directory.Exists(database))
+            Directory.Delete(database, recursive: true);
     }
 
     // A killed run leaves its server running, and it keeps the database open.
@@ -163,5 +173,6 @@ public sealed class SyncServer : IDisposable
     {
         Stop();
         _http.Dispose();
+        DeleteDatabase();
     }
 }

@@ -479,15 +479,13 @@ public class CalendarComponentPeriodTests
 
         IRenderedComponent<CalendarComponent> cut = RenderStrip();
 
-        DateTime from = DateTime.Now;
         await Cells(cut)[6].ClickAsync(new MouseEventArgs());
-        DateTime to = DateTime.Now;
 
         (DateTime StartedAt, DateTime? CompletedAt, double Quantity) stored = (await Stored()).Single();
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(stored.CompletedAt, Is.InRange(from, to));
+            Assert.That(stored.CompletedAt, Is.EqualTo(_app.Now));
             Assert.That(stored.StartedAt, Is.EqualTo(stored.CompletedAt));
             Assert.That((await _app.Store.GetHabit(_habit.Id))!.LastTimeDoneAt, Is.EqualTo(stored.CompletedAt));
         });

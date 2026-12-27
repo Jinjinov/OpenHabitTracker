@@ -15,12 +15,16 @@ using LocalDataAccess = OpenHabitTracker.EntityFrameworkCore.DataAccess;
 
 namespace OpenHabitTracker.UnitTests.Components;
 
-// The past day is a week back, so no test depends on the time of day it runs at.
+// The dialog reads the context's clock, which stands in the middle of a day two days ahead, so no test depends on the time of day it runs at.
 [TestFixture]
 [SetCulture("en-US")]
 public class CompletionModalComponentTests
 {
-    private static readonly DateTime _pastDay = DateTime.Today.AddDays(-7);
+    private static readonly DateTime _now = DateTime.Today.AddDays(2).AddHours(14).AddMinutes(20).AddSeconds(30);
+
+    private static readonly DateTime _today = _now.Date;
+
+    private static readonly DateTime _pastDay = _today.AddDays(-7);
 
     private AppTestContext _app = null!;
     private HabitModel _habit = null!;
@@ -30,6 +34,7 @@ public class CompletionModalComponentTests
     public void SetUp()
     {
         _app = new AppTestContext();
+        _app.SetNow(_now);
         _recorded = [];
     }
 
@@ -102,11 +107,9 @@ public class CompletionModalComponentTests
         await StartWith(prompt, metric);
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
-        DateTime day = today ? DateTime.Today : _pastDay;
+        DateTime day = today ? _today : _pastDay;
 
-        DateTime before = DateTime.Now;
         await Record(cut, _habit, day);
-        DateTime after = DateTime.Now;
 
         if (!askTime && !askQuantity)
         {
@@ -116,7 +119,7 @@ public class CompletionModalComponentTests
             {
                 Assert.That(IsOpen(cut), Is.False);
                 Assert.That(stored, Has.Count.EqualTo(1));
-                Assert.That(stored[0].CompletedAt, today ? Is.InRange(before, after) : Is.EqualTo(_pastDay.AddHours(12)));
+                Assert.That(stored[0].CompletedAt, Is.EqualTo(today ? _now : _pastDay.AddHours(12)));
                 Assert.That(_recorded, Is.EqualTo(new[] { _habit }));
             });
 
@@ -135,7 +138,7 @@ public class CompletionModalComponentTests
         });
 
         if (askTime)
-            Assert.That(Time(cut).GetAttribute("value"), today ? Is.AnyOf(Minute(before), Minute(after)) : Is.EqualTo("12:00:00"));
+            Assert.That(Time(cut).GetAttribute("value"), Is.EqualTo(today ? Minute(_now) : "12:00:00"));
 
         if (askQuantity)
             Assert.That(Quantity(cut).GetAttribute("value"), Is.EqualTo("5"));
@@ -150,7 +153,7 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        await Record(cut, _habit, DateTime.Today.AddDays(7));
+        await Record(cut, _habit, _today.AddDays(7));
 
         await Assert.MultipleAsync(async () =>
         {
@@ -221,9 +224,7 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> today = Render();
 
-        DateTime before = DateTime.Now;
-        await Record(today, _habit, DateTime.Today);
-        DateTime after = DateTime.Now;
+        await Record(today, _habit, _today);
 
         IRenderedComponent<CompletionModalComponent> pastDay = Render();
 
@@ -231,7 +232,7 @@ public class CompletionModalComponentTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Time(today).GetAttribute("max"), Is.AnyOf(before.ToString("HH:mm"), after.ToString("HH:mm")));
+            Assert.That(Time(today).GetAttribute("max"), Is.EqualTo(_now.ToString("HH:mm")));
             Assert.That(Time(pastDay).HasAttribute("max"), Is.False);
         });
     }
@@ -243,9 +244,7 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
-        await Record(cut, _habit, DateTime.Today);
-        DateTime after = DateTime.Now;
+        await Record(cut, _habit, _today);
 
         await Ok(cut).ClickAsync(new MouseEventArgs());
 
@@ -254,7 +253,7 @@ public class CompletionModalComponentTests
         Assert.Multiple(() =>
         {
             Assert.That(stored, Has.Count.EqualTo(1));
-            Assert.That(stored[0].CompletedAt, Is.InRange(before, after));
+            Assert.That(stored[0].CompletedAt, Is.EqualTo(_now));
             Assert.That(IsOpen(cut), Is.False);
             Assert.That(_recorded, Is.EqualTo(new[] { _habit }));
         });
@@ -302,11 +301,11 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        await Record(cut, _habit, DateTime.Today);
+        await Record(cut, _habit, _today);
         Time(cut).Change("00:00");
         await Ok(cut).ClickAsync(new MouseEventArgs());
 
-        Assert.That(await Stored(), Is.EqualTo(new[] { (DateTime.Today, (DateTime?)DateTime.Today, 5.0) }));
+        Assert.That(await Stored(), Is.EqualTo(new[] { (_today, (DateTime?)_today, 5.0) }));
     }
 
     [Test]
@@ -772,9 +771,7 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
         await MarkAsDone(cut, _habit);
-        DateTime after = DateTime.Now;
 
         if (!asks)
         {
@@ -793,13 +790,13 @@ public class CompletionModalComponentTests
         Assert.Multiple(() =>
         {
             Assert.That(Title(cut), Is.EqualTo("Today"));
-            Assert.That(Time(cut).GetAttribute("value"), Is.AnyOf(Minute(before), Minute(after)));
+            Assert.That(Time(cut).GetAttribute("value"), Is.EqualTo(Minute(_now)));
         });
 
         Time(cut).Change("00:00");
         await Ok(cut).ClickAsync(new MouseEventArgs());
 
-        Assert.That(await Stored(), Is.EqualTo(new[] { (DateTime.Today, (DateTime?)DateTime.Today, 5.0) }));
+        Assert.That(await Stored(), Is.EqualTo(new[] { (_today, (DateTime?)_today, 5.0) }));
     }
 
     // A running entry ends with the timer's own end, so no time is asked for, and no second entry is added.
@@ -959,14 +956,10 @@ public class CompletionModalComponentTests
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        DateTime before = DateTime.Now;
-        await Record(cut, _habit, unit, PeriodOf(unit, before));
-        DateTime after = DateTime.Now;
+        await Record(cut, _habit, unit, PeriodOf(unit, _now));
 
-        Assume.That(after.Date, Is.EqualTo(before.Date), "midnight passed during the test");
-
-        string today = before.ToString("yyyy-MM-dd");
-        string min = PeriodOf(unit, before).ToString("yyyy-MM-dd");
+        string today = _now.ToString("yyyy-MM-dd");
+        string min = PeriodOf(unit, _now).ToString("yyyy-MM-dd");
         string dateValue = Date(cut).GetAttribute("value")!;
         string max = Date(cut).GetAttribute("max")!;
         string dateMin = Date(cut).GetAttribute("min")!;
@@ -979,8 +972,8 @@ public class CompletionModalComponentTests
         Assert.Multiple(() =>
         {
             Assert.That((dateValue, dateMin, max), Is.EqualTo((today, min, today)));
-            Assert.That(timeMax, Is.AnyOf(before.ToString("HH:mm"), after.ToString("HH:mm")));
-            Assert.That(stored.Single().CompletedAt, Is.InRange(before, after));
+            Assert.That(timeMax, Is.EqualTo(_now.ToString("HH:mm")));
+            Assert.That(stored.Single().CompletedAt, Is.EqualTo(_now));
         });
     }
 
@@ -1000,8 +993,7 @@ public class CompletionModalComponentTests
     {
         await StartWith(prompt);
 
-        DateTime today = DateTime.Today;
-        DateTime current = PeriodOf(unit, today);
+        DateTime current = PeriodOf(unit, _now);
 
         List<bool> asked = [];
         List<int> stored = [];
@@ -1015,8 +1007,6 @@ public class CompletionModalComponentTests
             asked.Add(cut.FindAll("#completion-modal-date").Count == 1);
             stored.Add((await Stored()).Count);
         }
-
-        Assume.That(DateTime.Today, Is.EqualTo(today), "midnight passed during the test");
 
         Assert.Multiple(() =>
         {
@@ -1127,17 +1117,15 @@ public class CompletionModalComponentTests
     [Test]
     public async Task Ok_DayAfterTodayInTheCurrentYear_StoresNothing()
     {
-        DateTime today = DateTime.Today;
-
-        Assume.That(today.Month != 12 || today.Day != 31, "the year has no day after today");
+        Assume.That(_today.Month != 12 || _today.Day != 31, "the year has no day after today");
 
         await StartWith(CompletionTimePrompt.Always);
 
         IRenderedComponent<CompletionModalComponent> cut = Render();
 
-        await Record(cut, _habit, Period.Year, new DateTime(today.Year, 1, 1));
+        await Record(cut, _habit, Period.Year, new DateTime(_today.Year, 1, 1));
 
-        Date(cut).Change(today.AddDays(1).ToString("yyyy-MM-dd"));
+        Date(cut).Change(_today.AddDays(1).ToString("yyyy-MM-dd"));
 
         await Ok(cut).ClickAsync(new MouseEventArgs());
 

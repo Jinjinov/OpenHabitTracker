@@ -8,7 +8,6 @@ public class CustomThemeTests() : WindowsTest(WindowsHost.Msix)
     public void CustomTheme_InTheDataFolderAndPicked_IsApplied()
     {
         ClearData();
-        AfterTest(() => File.Delete(Path.Combine(DataFolder, "CustomTheme.css")));
 
         // The first start creates the database and its settings.
         StartApp();

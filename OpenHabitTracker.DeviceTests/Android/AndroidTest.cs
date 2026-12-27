@@ -1,5 +1,6 @@
 using OpenQA.Selenium.Appium.Android;
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -8,7 +9,7 @@ namespace OpenHabitTracker.DeviceTests.Android;
 // Prerequisites: Scripts/start-appium.ps1 is running, the emulator is booted,
 // and Scripts/install-android-build.ps1 has built the build under test.
 // One Appium session per fixture, which installs the build under test unless the device already has exactly that APK;
-// each test starts from the state it needs (ClearApp, then LaunchApp).
+// each test starts from the state it needs (ClearApp, then LaunchApp), and leaves the home screen and an app without data.
 [Category("Android")]
 public abstract class AndroidTest : DeviceTest<AndroidDriver>
 {
@@ -41,6 +42,9 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
     [OneTimeSetUp]
     public void StartSession()
     {
+        Assert.That(File.Exists(BuildUnderTest), Is.True, $"{BuildUnderTest} is missing; build it with Scripts/install-android-build.ps1");
+        BuildRecord.AssertCurrent(ApkFolder, "OpenHabitTracker.Blazor.Maui", "install-android-build.ps1");
+
         WaitForAndroid();
 
         AppiumOptions options = new()
@@ -64,6 +68,13 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
 
         options.AddAdditionalAppiumOption("recreateChromeDriverSessions", DetachFromWebViewInNativeContext);
 
+        // With either one on, every look at the contexts runs dumpsys activity, which on Android 16 can deadlock the system.
+        options.AddAdditionalAppiumOption("ensureWebviewsHavePages", false);
+        options.AddAdditionalAppiumOption("enableWebviewDetailsCollection", false);
+
+        // Without the details Appium does not know whose WebView it is, and Chromedriver refuses to start without the package.
+        options.AddAdditionalAppiumOption("chromeOptions", new Dictionary<string, object> { ["androidPackage"] = AppPackage });
+
         Driver = new AndroidDriver(AppiumServer, options, TimeSpan.FromMinutes(5));
 
         // A phone's screen sleeps after its timeout, and on a sleeping screen the app never renders its page.
@@ -82,7 +93,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         InstallBuildUnderTest();
     }
 
-    // Under load the emulator's system_server dies and restarts, and for about a minute Android has no settings or package service,
+    // Android restarts its system when that locks up, and for about a minute it then has no settings or package service,
     // so a session started then fails, and every fixture after it with it. A session starts only once both answer and the boot is complete.
     private static void WaitForAndroid()
     {
@@ -118,8 +129,6 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
     // The app is removed first, because Android refuses a lower version or another signature over an install.
     protected void InstallBuildUnderTest()
     {
-        Assert.That(File.Exists(BuildUnderTest), Is.True, $"{BuildUnderTest} is missing; build it with Scripts/install-android-build.ps1");
-
         string expected = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(BuildUnderTest))).ToLowerInvariant();
 
         // pm path exits with an error when the package is not installed, which Appium raises; pm list packages -f lists the base APK, or nothing.
@@ -143,8 +152,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
     [OneTimeTearDown]
     public void EndSession()
     {
-        Driver?.Quit();
-        Driver?.Dispose();
+        QuitDriver();
 
         if (_stayOnWhilePluggedIn is not null)
         {
@@ -153,36 +161,24 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         }
     }
 
-    // The UiAutomator2 server inside the emulator can crash with the emulator's system; the session is dead from then on,
-    // so a test that finds it dead starts a new one instead of failing with every test after it.
+    // The UiAutomator2 server inside the emulator can crash with the emulator's system, and the session is dead from then on.
     [SetUp]
     public void UseLiveNativeSession()
     {
-        try
+        UseLiveSession(() =>
         {
             Driver.Context = NativeContext;
             Driver.ExecuteScript("mobile: deviceInfo");
-        }
-        catch (WebDriverException)
-        {
-            try
-            {
-                Driver.Quit();
-            }
-            catch (WebDriverException)
-            {
-            }
-
-            StartSession();
-        }
+        }, StartSession);
     }
-
-    // Device settings a test changed, put back after it whether it passed or failed, newest first.
-    private readonly List<Action> _restoreDevice = new();
 
     [TearDown]
     public void SaveArtifactsAndRestoreDevice()
     {
+        // Without a session nothing on the device can be read or put back; the cleanups run after the next test that has one.
+        if (Driver is null)
+            return;
+
         try
         {
             SaveArtifactsOnFailure();
@@ -191,10 +187,11 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         {
             Driver.Context = NativeContext;
 
-            for (int i = _restoreDevice.Count - 1; i >= 0; i--)
-                _restoreDevice[i]();
+            RunCleanups();
 
-            _restoreDevice.Clear();
+            // Whatever the test left in front, the browser, a system dialog or the notification shade among them, Home leaves it.
+            Driver.ExecuteScript("mobile: pressKey", new Dictionary<string, object> { ["keycode"] = 3 });
+            ClearApp();
         }
     }
 
@@ -203,10 +200,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         if (TestContext.CurrentContext.Result.Outcome.Status != NUnit.Framework.Interfaces.TestStatus.Failed)
             return;
 
-        // A test case's name carries its arguments, quotes and slashes included.
-        string name = string.Concat(TestContext.CurrentContext.Test.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts", name);
-        Directory.CreateDirectory(folder);
+        string folder = NewArtifactFolder();
 
         try
         {
@@ -229,7 +223,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         TestContext.Out.WriteLine($"Artifacts: {folder}");
     }
 
-    // pm clear: the next launch is a first launch with an empty database.
+    // pm clear: the next launch is a first launch with an empty database. The app's alarms and notifications go with its data.
     protected void ClearApp()
     {
         Driver.ExecuteScript("mobile: clearApp", new Dictionary<string, object> { ["appId"] = AppPackage });
@@ -273,10 +267,10 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         return Driver.ExecuteScript("mobile: shell", new Dictionary<string, object> { ["command"] = command, ["args"] = args, ["timeout"] = 90000 }) as string ?? string.Empty;
     }
 
-    // Runs after the test, whether it passed or failed, newest first.
-    protected void RestoreAfterTest(Action restore)
+    // The time on the device's clock, which can be in another time zone than this machine's.
+    protected DateTime DeviceNow()
     {
-        _restoreDevice.Add(restore);
+        return DateTime.ParseExact(Shell("date", "+%Y-%m-%dT%H:%M:%S").Trim(), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
     }
 
     // Locks the screen to a rotation (0 portrait, 1 landscape) until the test ends.
@@ -285,7 +279,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         string autoRotate = Shell("settings", "get", "system", "accelerometer_rotation").Trim();
         string userRotation = Shell("settings", "get", "system", "user_rotation").Trim();
 
-        _restoreDevice.Add(() =>
+        AfterTest(() =>
         {
             Shell("settings", "put", "system", "user_rotation", userRotation);
             Shell("settings", "put", "system", "accelerometer_rotation", autoRotate);
@@ -307,7 +301,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         if (wasThreeButton == threeButton)
             return;
 
-        _restoreDevice.Add(() => SwitchNavigation(wasThreeButton));
+        AfterTest(() => SwitchNavigation(wasThreeButton));
 
         SwitchNavigation(threeButton);
 
@@ -323,7 +317,7 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
     {
         string previous = Regex.Match(Shell("cmd", "uimode", "night"), @"Night mode: (\w+)").Groups[1].Value;
 
-        _restoreDevice.Add(() => Shell("cmd", "uimode", "night", previous == "" ? "auto" : previous));
+        AfterTest(() => Shell("cmd", "uimode", "night", previous == "" ? "auto" : previous));
 
         Shell("cmd", "uimode", "night", dark ? "yes" : "no");
     }
@@ -513,6 +507,9 @@ public abstract class AndroidTest : DeviceTest<AndroidDriver>
         // Appium escapes a wildcard before the device's shell sees it, so the files are listed and removed by name.
         foreach (string earlier in Shell("ls", "/sdcard/Download").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(file => file.StartsWith("oht-")))
             Shell("rm", "-f", $"/sdcard/Download/{earlier}");
+
+        AfterTest(() => Shell("rm", "-f", $"/sdcard/Download/{deviceName}"));
+
         Driver.PushFile($"/sdcard/Download/{deviceName}", File.ReadAllBytes(localPath));
     }
 

@@ -3,6 +3,7 @@
 # They replace any install of the app and keep its data folders, because this PC keeps no personal install.
 # The builds under test stay in msix\under-test.msix and in velopack\publish with velopack\current, its Velopack package;
 # every Windows fixture installs them again unless the installed app's files match.
+# source-hash.txt in msix and in velopack records the source of each, and the fixtures refuse a build that is not made from the current source.
 
 param(
     # Another checkout can be passed to install an older or deliberately broken build.
@@ -18,6 +19,19 @@ $ErrorActionPreference = 'Stop'
 Start-KeepAwake
 try {
     $SourceRoot = (Resolve-Path $SourceRoot).Path
+
+    $msixFolder = Join-Path $DeviceTestsFolder 'msix'
+    $VelopackFolder = Join-Path $DeviceTestsFolder 'velopack'
+
+    # Taken before the build, so a file changed while it runs makes the record old, not the build look current.
+    $msixRecord = Join-Path $msixFolder 'source-hash.txt'
+    $winFormsRecord = Join-Path $VelopackFolder 'source-hash.txt'
+    foreach ($record in $msixRecord, $winFormsRecord) {
+        if (Test-Path $record) { Remove-Item $record }
+    }
+    $msixSource = & "$PSScriptRoot\..\..\TestShared\source-hash.ps1" -Project OpenHabitTracker.Blazor.Maui -SourceRoot $SourceRoot
+    $winFormsSource = & "$PSScriptRoot\..\..\TestShared\source-hash.ps1" -Project OpenHabitTracker.Blazor.WinForms -SourceRoot $SourceRoot
+
     $WorkFolder = Sync-WorkFolder $SourceRoot
     New-Item -ItemType Directory -Force $LogFolder | Out-Null
 
@@ -63,11 +77,11 @@ try {
     & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $msix.FullName *> "$LogFolder\sign.log"
     if ($LASTEXITCODE -ne 0) { throw "signtool could not sign $($msix.FullName), see $LogFolder\sign.log" }
 
-    $msixFolder = Join-Path $DeviceTestsFolder 'msix'
     if (Test-Path $msixFolder) { Remove-Item -Recurse -Force $msixFolder }
     New-Item -ItemType Directory -Force $msixFolder | Out-Null
     $underTest = Join-Path $msixFolder 'under-test.msix'
     Copy-Item $msix.FullName $underTest
+    Set-Content $msixRecord $msixSource
 
     # The Appx module loads only in Windows PowerShell.
     # Installing over a package of the same version changes nothing, so the installed one is removed first, its data with it.
@@ -83,7 +97,6 @@ try {
     $latest = (Invoke-RestMethod "$($feed)releases.win.json").Assets | ForEach-Object { [semver]$_.Version } | Sort-Object | Select-Object -Last 1
     $version = "$($latest.Major).$($latest.Minor).$($latest.Patch + 1)-uitest"
 
-    $VelopackFolder = Join-Path $DeviceTestsFolder 'velopack'
     $publish = Join-Path $VelopackFolder 'publish'
     $current = Join-Path $VelopackFolder 'current'
 
@@ -98,6 +111,8 @@ try {
 
     vpk pack -u OpenHT -v $version -p $publish -e OpenHT.exe --packTitle OpenHabitTracker --packAuthors Jinjinov -i (Join-Path $winForms 'favicon.ico') --framework webview2 -o $current *> "$LogFolder\vpk.log"
     if ($LASTEXITCODE -ne 0) { throw "vpk pack failed, see $LogFolder\vpk.log" }
+
+    Set-Content $winFormsRecord $winFormsSource
 
     # Velopack's Setup refuses an app that is already installed, so the installed one is removed first; its data folder is not touched.
     $update = Join-Path $env:LOCALAPPDATA 'OpenHT\Update.exe'

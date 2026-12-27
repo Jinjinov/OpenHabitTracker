@@ -19,7 +19,7 @@ public class RemoteCustomThemeStoreContractTests : CustomThemeStoreContractTests
 
     protected override async Task<ICustomThemeStore> CreateStore()
     {
-        _folder = Path.Combine(Path.GetTempPath(), "oht-theme-tests", Guid.NewGuid().ToString("N"));
+        _folder = Path.Combine(Path.GetTempPath(), $"oht-theme-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_folder);
 
         _server = await InProcessServer.Start(services => services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(_folder)));

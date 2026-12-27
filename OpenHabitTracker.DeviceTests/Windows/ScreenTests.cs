@@ -25,6 +25,24 @@ public class ScreenTests(WindowsHost host) : WindowsTest(host)
         return (state & DisplayRequired) != 0;
     }
 
+    // A display that is still held can be another program's doing, one that started during the test.
+    // Windows drops a process's requests when it ends, so the app is ended with its WebView2: a request that outlives both is not the app's.
+    private static void AssertTheAppLetsTheDisplaySleep(string message)
+    {
+        if (WaitUntil(() => !IsDisplayRequired(), DefaultTimeout))
+            return;
+
+        StopApp();
+
+        // WebView2 runs as processes of its own, which name their app in the command line.
+        RunToEnd("powershell.exe", "-NoProfile", "-Command",
+            "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*--webview-exe-name=OpenHT.exe*' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }");
+
+        Assume.That(WaitUntil(() => !IsDisplayRequired(), DefaultTimeout), Is.True, "Another program started to hold the display on, so the app's request cannot be told apart");
+
+        Assert.Fail(message);
+    }
+
     private void Click(string cssSelector)
     {
         WaitForElement(cssSelector).Click();
@@ -57,24 +75,16 @@ public class ScreenTests(WindowsHost host) : WindowsTest(host)
         OpenHabitWithTheAlarmOn();
 
         Click("[data-habits-step-21] button:has(i.bi-play)");
-        bool started = WaitUntil(IsDisplayRequired, DefaultTimeout);
+        Assert.That(WaitUntil(IsDisplayRequired, DefaultTimeout), Is.True, "Start did not keep the display on");
 
         Click("[data-habits-step-21] button:has(i.bi-pause)");
-        bool paused = WaitUntil(() => !IsDisplayRequired(), DefaultTimeout);
+        AssertTheAppLetsTheDisplaySleep("Pause did not let the display sleep");
 
         Click("[data-habits-step-21] button:has(i.bi-play)");
-        bool resumed = WaitUntil(IsDisplayRequired, DefaultTimeout);
+        Assert.That(WaitUntil(IsDisplayRequired, DefaultTimeout), Is.True, "Resume did not keep the display on again");
 
         Click("[data-habits-step-21] button:has(i.bi-stop)");
-        bool stopped = WaitUntil(() => !IsDisplayRequired(), DefaultTimeout);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(started, Is.True, "Start did not keep the display on");
-            Assert.That(paused, Is.True, "Pause did not let the display sleep");
-            Assert.That(resumed, Is.True, "Resume did not keep the display on again");
-            Assert.That(stopped, Is.True, "Stop did not let the display sleep");
-        });
+        AssertTheAppLetsTheDisplaySleep("Stop did not let the display sleep");
     }
 
     [Test]
@@ -83,14 +93,10 @@ public class ScreenTests(WindowsHost host) : WindowsTest(host)
         OpenHabitWithTheAlarmOn();
 
         Click("[data-habits-step-21] button:has(i.bi-play)");
-        bool started = WaitUntil(IsDisplayRequired, DefaultTimeout);
+        Assert.That(WaitUntil(IsDisplayRequired, DefaultTimeout), Is.True, "Start did not keep the display on");
 
         CloseApp();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(started, Is.True, "Start did not keep the display on");
-            Assert.That(WaitUntil(() => !IsDisplayRequired(), DefaultTimeout), Is.True, "The display stays on after the app closed");
-        });
+        AssertTheAppLetsTheDisplaySleep("The display stays on after the app closed");
     }
 }

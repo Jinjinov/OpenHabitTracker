@@ -152,25 +152,20 @@ public class HabitPlannedTimeTests : BaseTest
         await WaitForStoredTimeAsync(Title, "21:05");
 
         await OpenSidebarAsync("bi-database");
-        IDownload download = await Page.RunAndWaitForDownloadAsync(() => Page.Locator(exportButton).ClickAsync());
-        string exportedFilePath = Path.Combine(Path.GetTempPath(), $"planned-time-{Guid.NewGuid():N}-{download.SuggestedFilename}");
-        await download.SaveAsAsync(exportedFilePath);
+        FilePayload exported = await ExportAsync(exportButton);
 
         await Page.Locator("[data-data-step-8]").ClickAsync();
         await CloseSidebarAsync();
         await Expect(TitleButton(Title)).ToHaveCountAsync(0);
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(exportedFilePath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
+        await ImportAsync(exported);
         await WaitForStoredTimeAsync(Title, "21:05");
         await CloseSidebarAsync();
 
         await OpenHabitAsync();
 
         await Expect(DetailTime()).ToHaveValueAsync("21:05");
-
-        File.Delete(exportedFilePath);
     }
 
     // What does not fit in the row: a label whose text runs past it, or anything past the window's right edge.

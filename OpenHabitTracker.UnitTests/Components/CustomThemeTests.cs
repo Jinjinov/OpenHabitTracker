@@ -215,31 +215,37 @@ public class CustomThemeTests
     [Test]
     public async Task Apply_TheServersThemeFileDeleted_SetsTheDefaultThemeAfterTheNextLogin()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "oht-theme-tests", Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), $"oht-theme-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
-        await new CustomThemeFileStore(folder).Save(".shared {}");
 
-        await using InProcessServer server = await InProcessServer.Start(services => services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(folder)));
-        using HttpClient httpClient = new();
-
-        (CustomTheme mine, ClientState myState, IJsInterop myPage) = await SessionOf(server.BaseUrl, httpClient);
-
-        await mine.Apply(CustomTheme.Name);
-
-        File.Delete(Path.Combine(folder, CustomThemeFileStore.FileName));
-
-        // The next login: out to the device's own data and back to the server.
-        await myState.SetDataLocationAndRefresh(DataLocation.Local);
-        await myState.SetDataLocationAndRefresh(DataLocation.Remote);
-        await mine.Apply(CustomTheme.Name);
-
-        Received.InOrder(() =>
+        try
         {
-            myPage.SetCustomTheme(".shared {}");
-            myPage.SetTheme("default");
-        });
+            await new CustomThemeFileStore(folder).Save(".shared {}");
 
-        Directory.Delete(folder, recursive: true);
+            await using InProcessServer server = await InProcessServer.Start(services => services.AddSingleton<ICustomThemeStore>(new CustomThemeFileStore(folder)));
+            using HttpClient httpClient = new();
+
+            (CustomTheme mine, ClientState myState, IJsInterop myPage) = await SessionOf(server.BaseUrl, httpClient);
+
+            await mine.Apply(CustomTheme.Name);
+
+            File.Delete(Path.Combine(folder, CustomThemeFileStore.FileName));
+
+            // The next login: out to the device's own data and back to the server.
+            await myState.SetDataLocationAndRefresh(DataLocation.Local);
+            await myState.SetDataLocationAndRefresh(DataLocation.Remote);
+            await mine.Apply(CustomTheme.Name);
+
+            Received.InOrder(() =>
+            {
+                myPage.SetCustomTheme(".shared {}");
+                myPage.SetTheme("default");
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Test]

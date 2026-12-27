@@ -9,26 +9,25 @@ public class FocusManagementTests : BaseTest
     [SetUp]
     public async Task SetUp() => await GotoAsync();
 
+    // On the element itself or on anything in it.
+    private Task ExpectFocusInsideAsync(string element) => Expect(Page.Locator($"{element}:focus, {element} :focus")).ToHaveCountAsync(1);
+
     // --- Step A: sidebar focus on open ---
 
     [Test]
     public async Task MenuToggle_Click_FocusMovesIntoSidebar()
     {
         await Page.Locator("[data-main-step-1]").ClickAsync();
-        await Page.WaitForTimeoutAsync(200);
 
-        bool focusedInside = await Page.EvaluateAsync<bool>("document.activeElement?.closest('#sidebar-container') !== null");
-        Assert.That(focusedInside, Is.True);
+        await ExpectFocusInsideAsync("#sidebar-container");
     }
 
     [Test]
     public async Task SearchToggle_Click_FocusMovesIntoSidebar()
     {
         await Page.Locator("[data-main-step-6]").ClickAsync();
-        await Page.WaitForTimeoutAsync(200);
 
-        bool focusedInside = await Page.EvaluateAsync<bool>("document.activeElement?.closest('#sidebar-container') !== null");
-        Assert.That(focusedInside, Is.True);
+        await ExpectFocusInsideAsync("#sidebar-container");
     }
 
     // --- Step B: restore focus to opener on sidebar close ---
@@ -84,10 +83,8 @@ public class FocusManagementTests : BaseTest
         await AddItemAsync("Focus test note");
 
         await Page.Locator("[data-notes-step-2]").First.ClickAsync();
-        await Page.WaitForTimeoutAsync(200);
 
-        bool focusedInside = await Page.EvaluateAsync<bool>("document.activeElement?.closest('#note-component') !== null");
-        Assert.That(focusedInside, Is.True);
+        await ExpectFocusInsideAsync("#note-component");
     }
 
     [Test]
@@ -97,10 +94,8 @@ public class FocusManagementTests : BaseTest
         await AddItemAsync("Focus test task");
 
         await Page.Locator("[data-tasks-step-2]").First.ClickAsync();
-        await Page.WaitForTimeoutAsync(200);
 
-        bool focusedInside = await Page.EvaluateAsync<bool>("document.activeElement?.closest('#task-component') !== null");
-        Assert.That(focusedInside, Is.True);
+        await ExpectFocusInsideAsync("#task-component");
     }
 
     [Test]
@@ -110,10 +105,8 @@ public class FocusManagementTests : BaseTest
         await AddItemAsync("Focus test habit");
 
         await Page.Locator("[data-habits-step-2]").First.ClickAsync();
-        await Page.WaitForTimeoutAsync(200);
 
-        bool focusedInside = await Page.EvaluateAsync<bool>("document.activeElement?.closest('#habit-component') !== null");
-        Assert.That(focusedInside, Is.True);
+        await ExpectFocusInsideAsync("#habit-component");
     }
 
     // --- Step D: restore focus to list item on edit close ---

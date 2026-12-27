@@ -10,6 +10,85 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
 
     protected TDriver Driver = null!;
 
+    // For the SetUp of a platform whose tests share a session: when the session no longer answers, starts a new one,
+    // so a session that dies in one test does not fail every test after it.
+    // A start that fails leaves no driver, so the next test starts over instead of using a half-started session.
+    protected void UseLiveSession(Action ask, Action start)
+    {
+        if (Driver is not null)
+        {
+            try
+            {
+                ask();
+                return;
+            }
+            catch (WebDriverException)
+            {
+            }
+        }
+
+        QuitDriver();
+
+        try
+        {
+            start();
+        }
+        catch
+        {
+            QuitDriver();
+            throw;
+        }
+    }
+
+    // A dead session refuses to quit, and its driver is of no use either way.
+    protected void QuitDriver()
+    {
+        try
+        {
+            Driver?.Quit();
+        }
+        catch (WebDriverException)
+        {
+        }
+
+        Driver?.Dispose();
+        Driver = null!;
+    }
+
+    private readonly Stack<Action> _cleanups = new();
+
+    // Registers what undoes a change the test makes. It runs after the test whether it passed or failed, newest first.
+    protected void AfterTest(Action cleanup)
+    {
+        _cleanups.Push(cleanup);
+    }
+
+    // Each platform's TearDown calls it at its own point. A cleanup leaves the stack only once it has run,
+    // so the ones a dead session stopped run after the next test.
+    protected void RunCleanups()
+    {
+        while (_cleanups.Count > 0)
+        {
+            _cleanups.Peek()();
+            _cleanups.Pop();
+        }
+    }
+
+    // An empty folder for what a failed test leaves to look at, so nothing in it is from an earlier failure.
+    // Named after the test with its class, because platforms share test names; a test case's name carries its arguments, quotes and slashes included.
+    protected static string NewArtifactFolder()
+    {
+        string name = string.Concat(TestContext.CurrentContext.Test.FullName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts", name);
+
+        if (Directory.Exists(folder))
+            Directory.Delete(folder, recursive: true);
+
+        Directory.CreateDirectory(folder);
+
+        return folder;
+    }
+
     // Polls the condition and returns whether it became true in time, so the caller can assert with the values it measured.
     // Needs no session, so it also waits on what happens outside one, like a file the app writes.
     protected static bool WaitUntil(Func<bool> condition, TimeSpan timeout)
@@ -47,6 +126,26 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
             IWebElement element = driver.FindElement(By.CssSelector(cssSelector));
             return element.Displayed ? element : null;
         })!;
+    }
+
+    // Web context only: clicks the element the selector matches. Right after a start the page can replace an element
+    // between finding it and clicking it, which clicks nothing, so the element is found again.
+    protected void ClickElement(string cssSelector)
+    {
+        bool clicked = WaitUntil(() =>
+        {
+            try
+            {
+                WaitForElement(cssSelector).Click();
+                return true;
+            }
+            catch (StaleElementReferenceException)
+            {
+                return false;
+            }
+        }, DefaultTimeout);
+
+        Assert.That(clicked, Is.True, $"{cssSelector} never took a click");
     }
 
     // Web context only.
@@ -208,8 +307,8 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
     // Web context only: a sidebar from the menu, by the icon on its menu entry, as the e2e opens them.
     protected void OpenSidebar(string iconClass)
     {
-        WaitForElement("[data-main-step-1]").Click();
-        WaitForElement($"button:has(i.{iconClass})").Click();
+        ClickElement("[data-main-step-1]");
+        ClickElement($"button:has(i.{iconClass})");
         WaitForElement("#closeSidebar");
     }
 

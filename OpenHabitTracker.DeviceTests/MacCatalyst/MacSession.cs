@@ -13,9 +13,11 @@ public class MacSession
 
     public static MacDriver Driver { get; private set; } = null!;
 
+    // Also starts the session that replaces a dead one; when that fails, no driver is left for the next fixture to use.
     [OneTimeSetUp]
-    public void StartSession()
+    public static void StartSession()
     {
+        Driver = null!;
         EndHost();
 
         AppiumOptions options = new()
@@ -45,10 +47,14 @@ public class MacSession
         try
         {
             Driver?.ExecuteScript("macos: terminateApp", new Dictionary<string, object> { ["bundleId"] = MacCatalystTest.BundleId });
+            Driver?.Quit();
+        }
+        catch (WebDriverException)
+        {
+            // A dead session answers neither.
         }
         finally
         {
-            Driver?.Quit();
             Driver?.Dispose();
 
             // Left running, the host keeps Automation Mode on and the display and the Mac awake.

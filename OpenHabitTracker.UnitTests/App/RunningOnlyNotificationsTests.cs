@@ -46,15 +46,13 @@ public class RunningOnlyNotificationsTests
 
     private RecordingNotifications _sut = null!;
 
-    // The production tick is 30 seconds, so the tests shorten it on the instance.
+    // No tick comes until a test starts them, so what a test does before the first tick does not race it.
     [SetUp]
     public void SetUp()
     {
         _sut = new RecordingNotifications();
 
-        typeof(RunningOnlyNotifications)
-            .GetField("_interval", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(_sut, TimeSpan.FromMilliseconds(20));
+        Field("_interval").SetValue(_sut, TimeSpan.FromHours(1));
     }
 
     [TearDown]
@@ -66,12 +64,43 @@ public class RunningOnlyNotificationsTests
     private static NotificationRequest Request(string id, TimeSpan fromNow) =>
         new() { Id = id, Title = id, NotifyAt = DateTime.Now + fromNow, Route = $"/{id}" };
 
-    private async Task WaitUntilShown(int count)
-    {
-        DateTime deadline = DateTime.Now.AddSeconds(10);
+    private static FieldInfo Field(string name) => typeof(RunningOnlyNotifications).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-        while (_sut.Shown.Count < count && DateTime.Now < deadline)
-            await Task.Delay(10);
+    private DateTime LastTick
+    {
+        get => (DateTime)Field("_lastTick").GetValue(_sut)!;
+        set => Field("_lastTick").SetValue(_sut, value);
+    }
+
+    // The requests' moments pass: they come due a minute ago, after the last tick.
+    private void PassTheMomentsOf(params NotificationRequest[] requests)
+    {
+        LastTick = DateTime.Now.AddMinutes(-2);
+
+        foreach (NotificationRequest request in requests)
+            request.NotifyAt = DateTime.Now.AddMinutes(-1);
+    }
+
+    // Lets the timer that Replace started tick, and ends after a few ticks. A tick writes its time before it shows what is due,
+    // so the next one's time shows that it has ended.
+    private async Task Tick()
+    {
+        ((PeriodicTimer)Field("_timer").GetValue(_sut)!).Period = TimeSpan.FromMilliseconds(20);
+
+        System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+
+        for (int ticks = 0; ticks < 4; ticks++)
+        {
+            DateTime last = LastTick;
+
+            while (LastTick == last)
+            {
+                if (waited.Elapsed > TimeSpan.FromSeconds(10))
+                    Assert.Fail("The timer does not tick");
+
+                await Task.Delay(5);
+            }
+        }
     }
 
     [Test]
@@ -91,14 +120,13 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task Replace_ShowsOnlyWhatFallsDueWhileRunningAndEachOnce()
     {
-        NotificationRequest missed = Request("missed", TimeSpan.FromHours(-1));
-        NotificationRequest due = Request("due", TimeSpan.FromMilliseconds(100));
+        NotificationRequest missed = Request("missed", TimeSpan.FromMinutes(-30));
+        NotificationRequest due = Request("due", TimeSpan.FromHours(1));
         NotificationRequest later = Request("later", TimeSpan.FromHours(1));
 
         await _sut.Replace([missed, due, later]);
-
-        await WaitUntilShown(1);
-        await Task.Delay(200);
+        PassTheMomentsOf(due);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.EqualTo(new[] { due }));
     }
@@ -106,14 +134,13 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task Replace_ASecondTime_ReplacesTheWholeSet()
     {
-        NotificationRequest dropped = Request("dropped", TimeSpan.FromMilliseconds(150));
-        NotificationRequest kept = Request("kept", TimeSpan.FromMilliseconds(150));
+        NotificationRequest dropped = Request("dropped", TimeSpan.FromHours(1));
+        NotificationRequest kept = Request("kept", TimeSpan.FromHours(1));
 
         await _sut.Replace([dropped]);
         await _sut.Replace([kept]);
-
-        await WaitUntilShown(1);
-        await Task.Delay(200);
+        PassTheMomentsOf(dropped, kept);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.EqualTo(new[] { kept }));
     }
@@ -121,37 +148,31 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task CancelAll_BeforeTheMoment_ShowsNothing()
     {
-        await _sut.Replace([Request("cancelled", TimeSpan.FromMilliseconds(150))]);
+        NotificationRequest cancelled = Request("cancelled", TimeSpan.FromHours(1));
 
+        await _sut.Replace([cancelled]);
         await _sut.CancelAll();
-        await Task.Delay(400);
+        PassTheMomentsOf(cancelled);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.Empty);
     }
 
-    private void SetInterval(TimeSpan interval) =>
-        typeof(RunningOnlyNotifications).GetField("_interval", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(_sut, interval);
-
-    private void SetLastTick(DateTime lastTick) =>
-        typeof(RunningOnlyNotifications).GetField("_lastTick", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(_sut, lastTick);
-
     [Test]
     public async Task Replace_WhileARequestIsDueAndNotShown_KeepsItForTheNextTick()
     {
-        SetInterval(TimeSpan.FromMilliseconds(600));
-
-        NotificationRequest due = Request("due", TimeSpan.FromMilliseconds(100));
+        NotificationRequest due = Request("due", TimeSpan.FromHours(1));
         NotificationRequest later = Request("later", TimeSpan.FromHours(1));
 
         await _sut.Replace([due]);
-        await Task.Delay(250);
+        PassTheMomentsOf(due);
 
         // a rebuild after the moment no longer holds it, since what is past is never scheduled
         await _sut.Replace([later]);
 
         Assert.That(_sut.Shown, Is.Empty, "shown before the tick");
 
-        await WaitUntilShown(1);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.EqualTo(new[] { due }));
     }
@@ -159,18 +180,15 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task Replace_AfterTheDueRequestWasShown_DoesNotShowItAgain()
     {
-        SetInterval(TimeSpan.FromMilliseconds(300));
-
-        NotificationRequest due = Request("due", TimeSpan.FromMilliseconds(100));
+        NotificationRequest due = Request("due", TimeSpan.FromHours(1));
 
         await _sut.Replace([due]);
-        await Task.Delay(150);
+        PassTheMomentsOf(due);
         await _sut.Replace([]);
-
-        await WaitUntilShown(1);
+        await Tick();
 
         await _sut.Replace([]);
-        await Task.Delay(800);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.EqualTo(new[] { due }));
     }
@@ -178,15 +196,13 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task Replace_WithTheSameIdMovedLater_WaitsForTheNewMoment()
     {
-        SetInterval(TimeSpan.FromMilliseconds(600));
-
-        NotificationRequest due = Request("due", TimeSpan.FromMilliseconds(100));
+        NotificationRequest due = Request("due", TimeSpan.FromHours(1));
         NotificationRequest moved = Request("due", TimeSpan.FromHours(1));
 
         await _sut.Replace([due]);
-        await Task.Delay(250);
+        PassTheMomentsOf(due);
         await _sut.Replace([moved]);
-        await Task.Delay(1000);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.Empty);
     }
@@ -194,12 +210,12 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task CancelAll_WhileARequestIsDueAndNotShown_ShowsNothing()
     {
-        SetInterval(TimeSpan.FromMilliseconds(600));
+        NotificationRequest due = Request("due", TimeSpan.FromHours(1));
 
-        await _sut.Replace([Request("due", TimeSpan.FromMilliseconds(100))]);
-        await Task.Delay(250);
+        await _sut.Replace([due]);
+        PassTheMomentsOf(due);
         await _sut.CancelAll();
-        await Task.Delay(1000);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.Empty);
     }
@@ -210,7 +226,7 @@ public class RunningOnlyNotificationsTests
     {
         DateTime now = DateTime.Now;
 
-        SetLastTick(now.AddHours(-10));
+        LastTick = now.AddHours(-10);
 
         NotificationRequest digestInTime = Request("digest-20261126", TimeSpan.FromHours(-5.9));
         NotificationRequest digestTooLate = Request("digest-20261125", TimeSpan.FromHours(-6.1));
@@ -220,8 +236,7 @@ public class RunningOnlyNotificationsTests
 
         await _sut.Replace([digestTooLate, digestInTime, reminderTooLate, reminderInTime, notYet]);
 
-        await WaitUntilShown(2);
-        await Task.Delay(200);
+        await Tick();
 
         Assert.That(_sut.Shown, Is.EqualTo(new[] { digestInTime, reminderInTime }));
     }
@@ -241,10 +256,18 @@ public class RunningOnlyNotificationsTests
     [Test]
     public async Task DisposeAsync_StopsTheTimerAndRunsTheHostCleanup()
     {
-        await _sut.Replace([Request("after dispose", TimeSpan.FromMilliseconds(200))]);
+        NotificationRequest request = Request("after dispose", TimeSpan.FromHours(1));
+
+        await _sut.Replace([request]);
+
+        PeriodicTimer timer = (PeriodicTimer)Field("_timer").GetValue(_sut)!;
+        timer.Period = TimeSpan.FromMilliseconds(20);
 
         await _sut.DisposeAsync();
-        await Task.Delay(400);
+        PassTheMomentsOf(request);
+
+        // a timer still running would tick several times
+        await Task.Delay(200);
 
         Assert.Multiple(() =>
         {

@@ -41,6 +41,31 @@ public class RemoteDataSyncTests
         await _sut.SetDataLocation(DataLocation.Remote);
     }
 
+    // Ends when the given number of polls have run from start to end. Each poll starts by reading the account,
+    // so the read of the next one shows that the ones before it have ended.
+    private async Task WaitForPolls(int count)
+    {
+        int Reads() => _remoteDataAccess.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(IDataAccess.GetUsers));
+
+        // The first read can already have started before this wait.
+        int target = Reads() + count + 1;
+
+        await WaitUntil(() => Reads() >= target, $"{count} polls did not run");
+    }
+
+    private static async Task WaitUntil(Func<bool> condition, string failure)
+    {
+        System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+
+        while (!condition())
+        {
+            if (waited.Elapsed > TimeSpan.FromSeconds(10))
+                Assert.Fail(failure);
+
+            await Task.Delay(10);
+        }
+    }
+
     [TearDown]
     public async Task TearDown()
     {
@@ -290,7 +315,8 @@ public class RemoteDataSyncTests
             serverLastChangeAt = DateTime.UtcNow;
         }
 
-        await Task.Delay(1000); // dozens of polls
+        // The first refresh reads the notes without the second one, so only a later poll brings it.
+        await WaitUntil(() => _clientState.Notes?.Count == 2, "no poll brought the second note");
 
         Assert.That(_clientState.Notes?.Values.Select(x => x.Title), Is.EquivalentTo(new[] { "first", "second" }));
     }
@@ -302,7 +328,7 @@ public class RemoteDataSyncTests
         _sut.SetRefreshAction(() => repaints++);
         _remoteDataAccess.ClearReceivedCalls();
 
-        await Task.Delay(300); // a dozen polls
+        await WaitForPolls(10);
 
         Assert.That(repaints, Is.Zero);
         await _remoteDataAccess.Received().GetUsers();
@@ -319,10 +345,40 @@ public class RemoteDataSyncTests
         _remoteDataAccess.GetUsers().Returns(Task.FromResult<IReadOnlyList<UserEntity>>([new UserEntity { Id = 1, LastChangeAt = DateTime.UtcNow }]));
 
         await repainted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(200); // later polls see the same stamp
+        await WaitForPolls(5); // which see the same stamp
 
         Assert.That(_clientState.Notes!.Values.Select(x => x.Title), Is.EqualTo(new[] { "from another device" }));
         await _remoteDataAccess.Received(2).GetNotes(); // the switch to remote and this one change
+    }
+
+    [Test]
+    public async Task Poll_NewerChangeWhileAnotherRefreshRuns_WaitsForItToEnd()
+    {
+        IReadOnlyList<NoteEntity> notes = [new NoteEntity { Id = 4, Title = "from another device" }];
+        TaskCompletionSource<IReadOnlyList<NoteEntity>> held = new();
+        int notesReads = 0;
+        TaskCompletionSource repainted = new();
+
+        _sut.SetRefreshAction(() => repainted.TrySetResult());
+        _remoteDataAccess.GetNotes().Returns(_ => ++notesReads == 1 ? held.Task : Task.FromResult(notes));
+
+        Task refresh = _clientState.RefreshState();
+        _remoteDataAccess.GetUsers().Returns(Task.FromResult<IReadOnlyList<UserEntity>>([new UserEntity { Id = 1, LastChangeAt = DateTime.UtcNow }]));
+
+        await WaitForPolls(5); // which see the newer stamp
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notesReads, Is.EqualTo(1), "a poll refreshed during the other refresh");
+            Assert.That(repainted.Task.IsCompleted, Is.False);
+        });
+
+        held.SetResult(notes);
+        await refresh;
+
+        // the change is still picked up once the other refresh has ended
+        await repainted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.That(notesReads, Is.EqualTo(2));
     }
 
     [Test]
@@ -403,7 +459,7 @@ public class RemoteDataSyncTests
         _remoteDataAccess.ClearReceivedCalls();
 
         await _sut.SetDataLocation(DataLocation.Remote);
-        await Task.Delay(200);
+        await WaitForPolls(5);
 
         await _remoteDataAccess.Received(1).GetNotes();
     }

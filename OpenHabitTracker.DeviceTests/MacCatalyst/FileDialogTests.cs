@@ -30,13 +30,13 @@ public class FileDialogTests : MacCatalystTest
         // The panel opens on Documents, where the file is read back from.
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", fileName);
         File.Delete(path);
+        AfterTest(() => File.Delete(path));
 
         WaitForNativeElement(MobileBy.AccessibilityId("OKButton")).Click();
 
         Assert.That(WaitUntil(() => File.Exists(path), DefaultTimeout), Is.True, $"{path} was not written");
 
         string json = File.ReadAllText(path);
-        File.Delete(path);
 
         Assert.That(json, Does.Contain("Exported note"), "The exported file does not hold the note");
     }

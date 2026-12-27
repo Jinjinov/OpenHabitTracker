@@ -111,8 +111,14 @@ public class FileDialogTests : IosTest
     public void ExportJson_SavedInTheFilesSaveDialog_FileHoldsTheData()
     {
         string folder = OnMyIPhoneOnHost();
-        foreach (string earlier in Directory.GetFiles(folder, "OpenHabitTracker.*.json"))
-            File.Delete(earlier);
+        DeleteExports();
+        AfterTest(DeleteExports);
+
+        void DeleteExports()
+        {
+            foreach (string export in Directory.GetFiles(folder, "OpenHabitTracker.*.json"))
+                File.Delete(export);
+        }
 
         ReinstallApp();
         LaunchApp();
@@ -134,7 +140,6 @@ public class FileDialogTests : IosTest
         Assert.That(WaitUntil(() => (path = Directory.GetFiles(folder, "OpenHabitTracker.*.json").FirstOrDefault()) is not null, DefaultTimeout), Is.True, $"Nothing was written to {folder}");
 
         string json = File.ReadAllText(path!);
-        File.Delete(path!);
 
         Assert.That(json, Does.Contain("Exported note"), "The exported file does not hold the note");
     }

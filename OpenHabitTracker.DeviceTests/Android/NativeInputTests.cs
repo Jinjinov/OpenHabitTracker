@@ -5,6 +5,26 @@ namespace OpenHabitTracker.DeviceTests.Android;
 [TestFixture]
 public class NativeInputTests : AndroidTest
 {
+    // The tests pick times on the dial of a 12-hour clock with its AM and PM, whatever clock the device is set to.
+    [SetUp]
+    public void UseTwelveHourClock()
+    {
+        const string Setting = "time_12_24";
+
+        string previous = Shell("settings", "get", "system", Setting).Trim();
+
+        // A device that never had it set reads null, and takes the clock of its language.
+        AfterTest(() =>
+        {
+            if (previous == "null")
+                Shell("settings", "delete", "system", Setting);
+            else
+                Shell("settings", "put", "system", Setting, previous);
+        });
+
+        Shell("settings", "put", "system", Setting, "12");
+    }
+
     // input type=time opens Android's clock dialog, and the value it hands back must reach the task.
     // Reopening the detail renders the field from the task again, not from what the input last showed.
     // Persisting the value is the e2e's EditTask_PlannedAt_PersistedAfterReload.
@@ -69,7 +89,7 @@ public class NativeInputTests : AndroidTest
         Driver.FindElement(MobileBy.AndroidUIAutomator("new UiSelector().resourceId(\"android:id/month_view\").childSelector(new UiSelector().text(\"15\"))")).Click();
         Driver.FindElement(By.Id("android:id/button1")).Click();
 
-        AssertTaskField("input[type='date']", $"{DateTime.Today:yyyy-MM}-15");
+        AssertTaskField("input[type='date']", $"{DeviceNow():yyyy-MM}-15");
     }
 
     // A select element opens as Android's own list; the option picked there must reach the note.
@@ -203,7 +223,7 @@ public class NativeInputTests : AndroidTest
         Row(HabitRows, "Weekly habit")!.Click();
         SetChangedValue(WaitForElement("#habit-component [data-habits-step-15] select"), "Week");
 
-        DateTime monday = ISOWeek.ToDateTime(DateTime.Today.Year - 1, 21, DayOfWeek.Monday);
+        DateTime monday = ISOWeek.ToDateTime(DeviceNow().Year - 1, 21, DayOfWeek.Monday);
 
         OpenTheYearBefore();
         IncreaseOn(WaitForElement(WeekCell(monday)));

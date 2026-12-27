@@ -5,6 +5,7 @@
 # macCatalyst Debug, because the Release bundle is signed for the App Store and cannot launch on this Mac.
 # The separate bundle ids keep the builds installed side by side, and apart from an everyday install of net.openhabittracker.
 # The bundles land in ios/release, ios/debug and maccatalyst/debug, which the fixtures install from.
+# source-hash.txt beside each records its source, and the fixtures refuse a bundle that is not built from the current source.
 
 param(
     # Another checkout can be passed to make an older or deliberately broken build the build under test.
@@ -19,6 +20,9 @@ $ErrorActionPreference = 'Stop'
 
 $SourceRoot = (Resolve-Path $SourceRoot).Path
 New-Item -ItemType Directory -Force $LogFolder | Out-Null
+
+# Taken before the build, so a file changed while it runs makes the record old, not the build look current.
+$source = & "$PSScriptRoot/../../TestShared/source-hash.ps1" -Project OpenHabitTracker.Blazor.Maui -SourceRoot $SourceRoot
 
 $WorkFolder = Sync-WorkFolder $SourceRoot
 
@@ -62,6 +66,7 @@ foreach ($build in $Builds) {
     # ditto keeps the bundle's symlinks and signature intact.
     ditto $app (Join-Path $target 'OpenHT.app')
     if ($LASTEXITCODE -ne 0) { throw "ditto could not copy $app" }
+    Set-Content (Join-Path $target 'source-hash.txt') $source
 
     Write-Host "Built $($build.BundleId) from $SourceRoot into $target"
 }

@@ -21,6 +21,9 @@ public class UpgradeTests : AndroidTest
         Assert.That(File.Exists(previous) && File.Exists(previousTag) && File.ReadAllText(previousTag).Trim() == latestTag, Is.True,
             $"{previous} is not built from the latest release tag {latestTag}; Scripts/install-android-build.ps1 builds it");
 
+        // An update that fails leaves the previous release installed, or nothing.
+        AfterTest(InstallBuildUnderTest);
+
         Driver.ExecuteScript("mobile: removeApp", new Dictionary<string, object> { ["appId"] = AppPackage });
         Driver.ExecuteScript("mobile: installApp", new Dictionary<string, object> { ["appPath"] = previous });
 

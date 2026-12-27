@@ -52,7 +52,7 @@ public class CustomThemeFileStoreContractTests : CustomThemeStoreContractTests
 
     protected override Task<ICustomThemeStore> CreateStore()
     {
-        _folder = Path.Combine(Path.GetTempPath(), "oht-theme-tests", Guid.NewGuid().ToString("N"));
+        _folder = Path.Combine(Path.GetTempPath(), $"oht-theme-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_folder);
 
         return Task.FromResult<ICustomThemeStore>(new CustomThemeFileStore(_folder));

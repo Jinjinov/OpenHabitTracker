@@ -1,8 +1,9 @@
+using System.Text;
 using Microsoft.Playwright;
 
 namespace OpenHabitTracker.EndToEndTests;
 
-// Prerequisite: start OpenHabitTracker.Blazor.Web at http://localhost before running tests.
+// Prerequisite: Scripts/publish-to-iis.ps1 has published the current source to http://localhost, which ServedBuild checks.
 // See: OpenHabitTracker.EndToEndTests/TODO.md for Playwright quirks and locator guidelines.
 
 public abstract class BaseTest : PlaywrightTest
@@ -53,6 +54,34 @@ public abstract class BaseTest : PlaywrightTest
         }
     }
 
+    // A file for a file input, given to the page from memory. The app tells the format by the name's extension.
+    protected static FilePayload TextFile(string name, string content)
+    {
+        return new FilePayload { Name = name, MimeType = "text/plain", Buffer = Encoding.UTF8.GetBytes(content) };
+    }
+
+    // Clicks an export button of the Data page and returns the downloaded file, ready for a file input.
+    // Playwright deletes the download with the browser context.
+    protected async Task<FilePayload> ExportAsync(string exportButton)
+    {
+        IDownload download = await Page.RunAndWaitForDownloadAsync(() => Page.Locator(exportButton).ClickAsync());
+
+        return new FilePayload
+        {
+            Name = download.SuggestedFilename,
+            MimeType = "application/octet-stream",
+            Buffer = await File.ReadAllBytesAsync(await download.PathAsync())
+        };
+    }
+
+    // Picks the file on the open Data page and confirms its summary, which goes away once the import has saved everything.
+    protected async Task ImportAsync(FilePayload file)
+    {
+        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(file);
+        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
+        await Expect(Page.Locator("[data-import-summary]")).ToHaveCountAsync(0);
+    }
+
     protected async Task GotoAsync(string path = "")
     {
         await Page.GotoAsync(BaseUrl + "/" + path.TrimStart('/'));
@@ -93,20 +122,10 @@ public abstract class BaseTest : PlaywrightTest
     // Imports the CSS as the custom theme through the Data page's file input, which picks and applies it.
     protected async Task ImportCustomThemeAsync(string css)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"oht-custom-theme-{Guid.NewGuid():N}.css");
-        await File.WriteAllTextAsync(path, css);
-
-        try
-        {
-            await OpenSidebarAsync("bi-database");
-            await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(path);
-            await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
-            await CloseSidebarAsync();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        await OpenSidebarAsync("bi-database");
+        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(TextFile("theme.css", css));
+        await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
+        await CloseSidebarAsync();
     }
 
     protected async Task NavigateToAsync(string dataStepSelector)

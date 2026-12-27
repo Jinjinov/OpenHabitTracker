@@ -83,13 +83,13 @@ public class FileDialogTests : AndroidTest
         string fileName = Driver.FindElement(MobileBy.AndroidUIAutomator("new UiSelector().resourceId(\"com.google.android.documentsui:id/container_save\").childSelector(new UiSelector().resourceId(\"android:id/title\"))")).Text;
         Assert.That(fileName, Does.StartWith("OpenHabitTracker.").And.EndWith(".json"));
 
-        Driver.FindElement(By.Id("android:id/button1")).Click();
-
         string path = $"/sdcard/Download/{fileName}";
+        AfterTest(() => Shell("rm", "-f", path));
+
+        Driver.FindElement(By.Id("android:id/button1")).Click();
         Assert.That(WaitUntil(() => Shell("ls", "/sdcard/Download").Contains(fileName), DefaultTimeout), Is.True, $"{path} was not written");
 
         string json = System.Text.Encoding.UTF8.GetString(Driver.PullFile(path));
-        Shell("rm", "-f", path);
 
         Assert.That(json, Does.Contain("Exported note"), "The exported file does not hold the note");
     }

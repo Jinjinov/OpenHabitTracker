@@ -6,6 +6,7 @@
 # which silently deletes its data.
 # The APKs land in apks: under-test.apk, which every Android fixture installs unless the device already has exactly that APK,
 # and previous.apk with previous.tag naming the tag it was built from.
+# source-hash.txt records the source of under-test.apk, and the fixtures refuse an APK that is not built from the current source.
 
 param(
     # Another checkout can be passed to make an older or deliberately broken build the build under test.
@@ -51,10 +52,16 @@ try {
         return $apk
     }
 
+    # Taken before the build, so a file changed while it runs makes the record old, not the build look current.
+    $record = Join-Path $apkFolder 'source-hash.txt'
+    if (Test-Path $record) { Remove-Item $record }
+    $source = & "$PSScriptRoot\..\..\TestShared\source-hash.ps1" -Project OpenHabitTracker.Blazor.Maui -SourceRoot $SourceRoot
+
     # The build under test.
     $WorkFolder = Sync-WorkFolder $SourceRoot
     $apk = Build-Apk $WorkFolder (Join-Path $LogFolder 'under-test.log')
     Copy-Item $apk (Join-Path $apkFolder 'under-test.apk') -Force
+    Set-Content $record $source
 
     # The latest release, built from its tag only when the tag changed. The tag's files come from git archive, so the checkout is not touched.
     $latestTag = git -C $SourceRoot tag --list --sort=-v:refname | Where-Object { $_ -match '^\d+(\.\d+){2,3}$' } | Select-Object -First 1

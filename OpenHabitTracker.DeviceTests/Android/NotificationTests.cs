@@ -8,6 +8,9 @@ public class NotificationTests : AndroidTest
 {
     private const string PostNotifications = "android.permission.POST_NOTIFICATIONS";
 
+    // The app sets its alarms one by one, up to 64 of them, some time after the click that changes them.
+    private static readonly TimeSpan RebuildTimeout = TimeSpan.FromMinutes(1);
+
     // Turning the daily summary on asks for the permission; allowed, the setting stays on, the summary is scheduled,
     // and both notification channels exist so each kind can be silenced on its own in the system settings.
     [Test]
@@ -154,7 +157,6 @@ public class NotificationTests : AndroidTest
         string title = $"Habit reminder {DateTime.Now:HHmmss}";
 
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         DateTime plannedAt = MinutesAheadOnTheDevice();
@@ -185,7 +187,6 @@ public class NotificationTests : AndroidTest
         const string Category = "Hidden category";
 
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         OpenSidebar("bi-tag");
@@ -234,7 +235,6 @@ public class NotificationTests : AndroidTest
         string title = $"Done before its time {DateTime.Now:HHmmss}";
 
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         DateTime plannedAt = MinutesAheadOnTheDevice(30);
@@ -265,7 +265,6 @@ public class NotificationTests : AndroidTest
         string title = $"On screen {DateTime.Now:HHmmss}";
 
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         DateTime plannedAt = MinutesAheadOnTheDevice(2);
@@ -290,15 +289,18 @@ public class NotificationTests : AndroidTest
     public void HabitReminder_AppForceStopped_AlarmsAreBackAfterTheNextStart()
     {
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
-        OpenPage(HabitsPage);
-        AddHabitPlannedAt($"Force stopped {DateTime.Now:HHmmss}", DateTime.Today.AddHours(12));
+        DateTime plannedAt = MinutesAheadOnTheDevice(60);
+        Assume.That(plannedAt.Date, Is.EqualTo(DeviceNow().Date), "The planned time crosses midnight");
 
+        OpenPage(HabitsPage);
+        AddHabitPlannedAt($"Force stopped {DateTime.Now:HHmmss}", plannedAt);
+
+        // Today's and those of the 31 days after it.
         Driver.Context = NativeContext;
-        List<string> scheduled = SettledAlarms();
-        Assert.That(scheduled, Is.Not.Empty, "Nothing is scheduled");
+        List<string> scheduled = [];
+        Assert.That(WaitUntil(() => (scheduled = AlarmMoments()).Count == 32, RebuildTimeout), Is.True, $"{scheduled.Count} alarms, not the 32 days of the habit");
 
         Shell("am", "force-stop", AppPackage);
         Assert.That(PendingAlarms(), Is.Empty, "The force stop left alarms");
@@ -318,7 +320,6 @@ public class NotificationTests : AndroidTest
     public void HabitReminders_AfterCompletions_AreTheOnesARebuildFromNothingSets()
     {
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         DateTime first = MinutesAheadOnTheDevice(60);
@@ -332,7 +333,10 @@ public class NotificationTests : AndroidTest
             MeasureDayClick($"Timed {i:D2}");
 
         Driver.Context = NativeContext;
-        List<string> afterCompletions = SettledAlarms();
+        string[] done = [.. Enumerable.Range(0, 6).Select(i => first.AddMinutes(2 * i - 1).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))];
+        List<string> afterCompletions = [];
+        Assert.That(WaitUntil(() => (afterCompletions = AlarmMoments()).Count == 64 && !afterCompletions.Intersect(done).Any(), RebuildTimeout), Is.True,
+            $"The completions did not leave 64 alarms without today's of the habits done: {string.Join(", ", afterCompletions)}");
 
         SwitchToWebView();
         OpenSidebar("bi-gear");
@@ -346,8 +350,9 @@ public class NotificationTests : AndroidTest
         SetReminderLeadMinutes("1");
 
         Driver.Context = NativeContext;
-        Assert.That(SettledAlarms(), Is.EqualTo(afterCompletions));
-        Assert.That(afterCompletions, Has.Count.EqualTo(64));
+        List<string> rebuilt = [];
+        WaitUntil(() => (rebuilt = AlarmMoments()).SequenceEqual(afterCompletions), RebuildTimeout);
+        Assert.That(rebuilt, Is.EqualTo(afterCompletions));
     }
 
     // Ten daily habits with a planned time fill the budget of 64. Their times are ahead today,
@@ -357,7 +362,6 @@ public class NotificationTests : AndroidTest
     public void DayClick_TenHabitsReminding_MeasuredAgainstRemindersOff()
     {
         StartWithPermissionsGranted();
-        StopRemindingAfterTest();
         SetReminderLeadMinutes("1");
 
         DateTime first = MinutesAheadOnTheDevice(60);
@@ -390,13 +394,6 @@ public class NotificationTests : AndroidTest
 
         TestContext.Out.WriteLine($"Reminding: cell {string.Join(", ", reminding.Select(click => $"{click.Cell:F0}"))} ms, row {string.Join(", ", reminding.Select(click => $"{click.Row:F0}"))} ms");
         TestContext.Out.WriteLine($"Off: cell {string.Join(", ", off.Select(click => $"{click.Cell:F0}"))} ms, row {string.Join(", ", off.Select(click => $"{click.Row:F0}"))} ms");
-    }
-
-    // A daily habit's reminders would go on firing on the device every day.
-    // A force-stop drops the app's alarms, keeps its data, and keeps it from the boot broadcast until it is launched again.
-    private void StopRemindingAfterTest()
-    {
-        RestoreAfterTest(() => Shell("am", "force-stop", AppPackage));
     }
 
     // The permissions are the setup, not what is tested: granted directly, a reminder fires on its minute.
@@ -549,7 +546,7 @@ public class NotificationTests : AndroidTest
     // The switch on the system page sets the mode of the app's uid, which wins over the package's, so both are set.
     private void SetExactAlarmPermission(string mode)
     {
-        RestoreAfterTest(() =>
+        AfterTest(() =>
         {
             Shell("cmd", "appops", "set", "--uid", AppPackage, "SCHEDULE_EXACT_ALARM", "default");
             Shell("cmd", "appops", "set", AppPackage, "SCHEDULE_EXACT_ALARM", "default");
@@ -582,11 +579,6 @@ public class NotificationTests : AndroidTest
         }
     }
 
-    private DateTime DeviceNow()
-    {
-        return DateTime.ParseExact(Shell("date", "+%Y-%m-%dT%H:%M:%S").Trim(), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
-    }
-
     // An alarm's time as dumpsys alarm shows it, at the moment or a millisecond before it, where the A52s stores some.
     // The section of dumpsys notification that lists the notifications on screen now. The sections after it, Samsung's
     // NotificationReminder and the history among them, also name notifications that are gone.
@@ -614,27 +606,6 @@ public class NotificationTests : AndroidTest
             .Select(moment => moment.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
             .OrderBy(moment => moment, StringComparer.Ordinal)
             .ToList();
-    }
-
-    // The alarms once they stop changing for two seconds, since a rebuild after a click sets them a moment later.
-    private List<string> SettledAlarms()
-    {
-        List<string> previous = AlarmMoments();
-
-        for (int i = 0; i < 30; i++)
-        {
-            Thread.Sleep(2000);
-
-            List<string> current = AlarmMoments();
-
-            if (current.SequenceEqual(previous))
-                return current;
-
-            previous = current;
-        }
-
-        Assert.Fail("The alarms kept changing");
-        return previous;
     }
 
     private static bool IsAt(string origWhen, DateTime moment)

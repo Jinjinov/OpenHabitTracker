@@ -186,6 +186,10 @@ public class HabitsPageTests
     [Test]
     public async Task MarkAsDone_Always_AsksAndStoresTheChosenTimeOfToday()
     {
+        // Noon, because in the first minute of a day midnight is the minute the dialog opens at, which records the moment itself.
+        DateTime today = DateTime.Today.AddDays(2);
+        _app.SetNow(today.AddHours(12));
+
         await Seed(settings => { settings.ShowSmallCalendar = false; settings.CompletionTimePrompt = CompletionTimePrompt.Always; }, Daily("Run", 2));
         long runId = IdOf("Run");
 
@@ -200,7 +204,7 @@ public class HabitsPageTests
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That((await _app.Store.GetTimes(runId)).Select(x => (x.StartedAt, x.CompletedAt)), Is.EqualTo(new[] { (DateTime.Today, (DateTime?)DateTime.Today) }));
+            Assert.That((await _app.Store.GetTimes(runId)).Select(x => (x.StartedAt, x.CompletedAt)), Is.EqualTo(new[] { (today, (DateTime?)today) }));
             Assert.That(cut.FindAll("[role='dialog']"), Is.Empty);
         });
     }

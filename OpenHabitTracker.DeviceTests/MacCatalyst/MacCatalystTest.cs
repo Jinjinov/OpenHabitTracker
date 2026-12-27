@@ -5,7 +5,8 @@ namespace OpenHabitTracker.DeviceTests.MacCatalyst;
 // Prerequisites: Scripts/start-appium.ps1 is running and Scripts/install-apple-builds.ps1 has built maccatalyst/debug.
 // The Debug build, because the Release bundle is signed for the App Store and cannot launch on this Mac.
 // Mac2 has no web context for WKWebView, so the page is reachable only through the accessibility tree.
-// One Appium session for all fixtures (MacSession), started on no app; each test resets the app's data (ResetApp, then LaunchApp).
+// One Appium session for all fixtures (MacSession), started on no app; each test resets the app's data (ResetApp, then LaunchApp),
+// and leaves the app closed and without data.
 // The fixtures drive the live desktop, clicks and keys included, so the Mac is not used while they run.
 [Category("MacCatalyst")]
 public abstract class MacCatalystTest : DeviceTest<MacDriver>
@@ -29,20 +30,52 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
     public void UseSharedSession()
     {
         Assert.That(Directory.Exists(BuildUnderTest), Is.True, $"{BuildUnderTest} is missing; build it with Scripts/install-apple-builds.ps1");
+        BuildRecord.AssertCurrent(Path.GetDirectoryName(BuildUnderTest)!, "OpenHabitTracker.Blazor.Maui", "install-apple-builds.ps1");
 
         Driver = MacSession.Driver;
     }
 
+    // The new session replaces the shared one, so the fixtures after this one use it too.
+    [SetUp]
+    public void UseLiveSharedSession()
+    {
+        UseLiveSession(() => AppState(), () =>
+        {
+            MacSession.StartSession();
+            Driver = MacSession.Driver;
+        });
+    }
+
     [TearDown]
-    public void SaveArtifactsOnFailure()
+    public void SaveArtifactsAndCleanUp()
+    {
+        // Without a session the test never started, and the app cannot be closed.
+        if (Driver is null)
+            return;
+
+        try
+        {
+            SaveArtifactsOnFailure();
+        }
+        finally
+        {
+            try
+            {
+                RunCleanups();
+            }
+            finally
+            {
+                ResetApp();
+            }
+        }
+    }
+
+    private void SaveArtifactsOnFailure()
     {
         if (TestContext.CurrentContext.Result.Outcome.Status != NUnit.Framework.Interfaces.TestStatus.Failed)
             return;
 
-        // A test case's name carries its arguments, quotes and slashes included.
-        string name = string.Concat(TestContext.CurrentContext.Test.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts", name);
-        Directory.CreateDirectory(folder);
+        string folder = NewArtifactFolder();
 
         try
         {
@@ -100,21 +133,10 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
         Driver.ExecuteScript("macos: terminateApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
     }
 
-    // macOS writes a crash report of the app to the user's reports folder, named after the process.
-    // A report written since the last launch belongs to it, or null.
+    // The app's crash report since its last launch, or null.
     protected string? AppCrash()
     {
-        string reports = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "DiagnosticReports");
-
-        if (!Directory.Exists(reports))
-            return null;
-
-        FileInfo? crash = new DirectoryInfo(reports).GetFiles("OpenHT-*.ips")
-            .Where(report => report.LastWriteTime >= LaunchedAt)
-            .OrderByDescending(report => report.LastWriteTime)
-            .FirstOrDefault();
-
-        return crash is null ? null : File.ReadAllText(crash.FullName);
+        return AppleCrashReports.Newest(BundleId, LaunchedAt);
     }
 
     protected System.Drawing.Rectangle WindowFrame()

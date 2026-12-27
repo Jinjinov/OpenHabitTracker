@@ -9,21 +9,12 @@ public class CustomThemeStyleTests : BaseTest
 
     private const string ThemeBackground = "rgb(1, 2, 3)";
 
-    private string _backupPath = null!;
+    private static readonly FilePayload _backup = TextFile("backup.json", """{ "Settings": { "Theme": "custom" }, "Categories": [] }""");
 
     [SetUp]
     public async Task SetUp()
     {
-        _backupPath = Path.Combine(Path.GetTempPath(), $"oht-custom-theme-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(_backupPath, """{ "Settings": { "Theme": "custom" }, "Categories": [] }""");
-
         await GotoAsync();
-    }
-
-    [TearDown]
-    public void DeleteTheBackup()
-    {
-        File.Delete(_backupPath);
     }
 
     private async Task PickTheCustomThemeAsync(string css)
@@ -31,8 +22,7 @@ public class CustomThemeStyleTests : BaseTest
         await Page.EvaluateAsync("css => localStorage.setItem('CustomTheme', css)", css);
 
         await OpenSidebarAsync("bi-database");
-        await Page.Locator("input[type='file'].d-none").SetInputFilesAsync(_backupPath);
-        await Page.Locator("[data-import-summary] button.btn-primary").ClickAsync();
+        await ImportAsync(_backup);
         await Expect(Page.Locator("style#custom-theme")).ToHaveCountAsync(1);
         await CloseSidebarAsync();
     }

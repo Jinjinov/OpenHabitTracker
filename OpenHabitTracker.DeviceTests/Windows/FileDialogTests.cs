@@ -15,7 +15,7 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
     [SetUp]
     public void CreateFolder()
     {
-        _folder = Path.Combine(Path.GetTempPath(), "oht-device-tests", Guid.NewGuid().ToString("N"));
+        _folder = Path.Combine(Path.GetTempPath(), $"oht-device-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_folder);
 
         string folder = _folder;
@@ -59,7 +59,6 @@ public class FileDialogTests() : WindowsTest(WindowsHost.WinForms)
         File.Copy(ThemeFixture, path);
 
         ClearData();
-        AfterTest(() => File.Delete(Path.Combine(DataFolder, "CustomTheme.css")));
 
         StartApp();
         SwitchToWebView();

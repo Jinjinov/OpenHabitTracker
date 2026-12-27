@@ -16,6 +16,7 @@ public class NotificationTests : MacCatalystTest
     public void Reminder_BannerClicked_OpensItsTask(bool quit)
     {
         string title = $"Reminder {DateTime.Now:HHmmss}";
+        AfterTest(() => RemoveNotifications(title));
 
         ResetApp();
         LaunchApp();
@@ -50,6 +51,7 @@ public class NotificationTests : MacCatalystTest
     public void HabitReminder_BannerClicked_OpensItsHabit(bool quit)
     {
         string title = $"Habit reminder {DateTime.Now:HHmmss}";
+        AfterTest(() => RemoveNotifications(title));
 
         ResetApp();
         LaunchApp();
@@ -75,6 +77,7 @@ public class NotificationTests : MacCatalystTest
     public void HabitReminder_InNotificationCenterWhenAnotherHabitIsDone_StaysThere()
     {
         string title = $"In Notification Center {DateTime.Now:HHmmss}";
+        AfterTest(() => RemoveNotifications(title));
         const string Another = "Another habit";
 
         ResetApp();
@@ -118,6 +121,17 @@ public class NotificationTests : MacCatalystTest
         Assert.That(WaitUntil(() => !InNotificationCenter(title), TimeSpan.FromSeconds(10)), Is.False, "A completion of another habit took the reminder out of Notification Center");
 
         Assert.That(AppCrash(), Is.Null, "The app crashed");
+    }
+
+    // macOS keeps what the app scheduled, for a month ahead, and what it delivered, when the app's data is deleted.
+    // Started with reminders off, as it is without data, the app takes both out itself.
+    private void RemoveNotifications(string title)
+    {
+        ResetApp();
+        LaunchApp();
+        WaitForNativeElement(Labelled(ButtonType, "Toggle menu"), StartupTimeout);
+
+        Assert.That(WaitUntil(() => !InNotificationCenter(title), StartupTimeout), Is.True, "The reminder stayed in Notification Center");
     }
 
     // Opens the Notification Center list with a click on the menu bar clock, looks for the notification in it, closes it,
