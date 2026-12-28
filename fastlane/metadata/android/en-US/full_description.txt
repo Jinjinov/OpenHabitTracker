@@ -25,7 +25,7 @@ YOUR DATA STAYS YOURS
 
 MADE TO FIT YOU
 
-• 26 themes with dark and light mode
+• 26 themes with dark and light mode, and a custom theme from your own CSS file
 • Customizable UI - show or hide almost every element
 • Available in 20 languages
 • Keyboard navigation and screen reader support

@@ -25,7 +25,7 @@ VAŠE DATA JSOU VAŠE
 
 PŘIZPŮSOBÍ SE VÁM
 
-• 26 motivů s tmavým a světlým režimem
+• 26 motivů s tmavým a světlým režimem a vlastní motiv z vašeho souboru CSS
 • Přizpůsobitelné rozhraní - téměř každý prvek lze zobrazit nebo skrýt
 • K dispozici ve 20 jazycích
 • Ovládání klávesnicí a podpora čteček obrazovky

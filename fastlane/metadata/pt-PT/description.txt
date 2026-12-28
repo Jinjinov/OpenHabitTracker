@@ -25,7 +25,7 @@ OS SEUS DADOS SÃO SEUS
 
 FEITA À SUA MEDIDA
 
-• 26 temas com modo escuro e claro
+• 26 temas com modo escuro e claro, e um tema personalizado a partir do seu ficheiro CSS
 • Interface personalizável - mostre ou oculte quase todos os elementos
 • Disponível em 20 idiomas
 • Navegação por teclado e suporte para leitores de ecrã

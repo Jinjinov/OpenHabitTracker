@@ -25,7 +25,7 @@ VOS DONNÉES VOUS APPARTIENNENT
 
 À VOTRE IMAGE
 
-• 26 thèmes avec mode sombre et clair
+• 26 thèmes avec mode sombre et clair, et un thème personnalisé depuis votre propre fichier CSS
 • Interface personnalisable - affichez ou masquez presque chaque élément
 • Disponible en 20 langues
 • Navigation au clavier et prise en charge des lecteurs d'écran

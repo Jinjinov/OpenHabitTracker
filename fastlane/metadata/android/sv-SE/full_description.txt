@@ -25,7 +25,7 @@ DIN DATA ÄR DIN
 
 ANPASSAD EFTER DIG
 
-• 26 teman med mörkt och ljust läge
+• 26 teman med mörkt och ljust läge och ett anpassat tema från din egen CSS-fil
 • Anpassningsbart gränssnitt - visa eller dölj nästan varje element
 • Tillgänglig på 20 språk
 • Tangentbordsnavigering och skärmläsarstöd

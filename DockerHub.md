@@ -22,9 +22,10 @@ Key features:
 - Habits on the days you choose: Monday and Thursday, the 1st and the 15th, the last Friday of the month, or a date of the year
 - Timers for tasks and habits that can ring when they end and dim the screen while they run
 - Categories and priorities across notes, tasks and habits
+- Templates: ready-made habits, and tasks with checklists, to pick from
 - Notifications in the native apps and the web app: a daily summary of the tasks that are due, the habits meant for that day and the habits that are overdue, and a reminder before the planned time of a task or a habit
 - Import and export JSON, YAML, TSV and Markdown, plus import from Google Keep (a Google Takeout ZIP), Loop Habit Tracker, HabitNow, Habitica and Habitify
-- 26 themes with dark and light mode
+- 26 themes with dark and light mode, and a custom theme from your own CSS file
 - Full keyboard navigation and screen reader support
 
 <br>

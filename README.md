@@ -234,21 +234,23 @@ Choose the platform where you want to host the OpenHabitTracker server:
 
 ## Desktop screenshots:
 
-[![](OpenHabitTracker.Web/images/desktop-settings.png)](OpenHabitTracker.Web/images/desktop-settings.png)
-[![](OpenHabitTracker.Web/images/desktop-note-detail.png)](OpenHabitTracker.Web/images/desktop-note-detail.png)
-[![](OpenHabitTracker.Web/images/desktop-notes.png)](OpenHabitTracker.Web/images/desktop-notes.png)
-[![](OpenHabitTracker.Web/images/desktop-task-detail.png)](OpenHabitTracker.Web/images/desktop-task-detail.png)
-[![](OpenHabitTracker.Web/images/desktop-tasks.png)](OpenHabitTracker.Web/images/desktop-tasks.png)
-[![](OpenHabitTracker.Web/images/desktop-habit-detail.png)](OpenHabitTracker.Web/images/desktop-habit-detail.png)
 [![](OpenHabitTracker.Web/images/desktop-habits.png)](OpenHabitTracker.Web/images/desktop-habits.png)
+[![](OpenHabitTracker.Web/images/desktop-habit-detail.png)](OpenHabitTracker.Web/images/desktop-habit-detail.png)
+[![](OpenHabitTracker.Web/images/desktop-tasks.png)](OpenHabitTracker.Web/images/desktop-tasks.png)
+[![](OpenHabitTracker.Web/images/desktop-task-detail.png)](OpenHabitTracker.Web/images/desktop-task-detail.png)
+[![](OpenHabitTracker.Web/images/desktop-notes.png)](OpenHabitTracker.Web/images/desktop-notes.png)
+[![](OpenHabitTracker.Web/images/desktop-note-detail.png)](OpenHabitTracker.Web/images/desktop-note-detail.png)
+[![](OpenHabitTracker.Web/images/desktop-settings.png)](OpenHabitTracker.Web/images/desktop-settings.png)
 [![](OpenHabitTracker.Web/images/desktop-sync.png)](OpenHabitTracker.Web/images/desktop-sync.png)
 
 ## Phone screenshots:
 
+[![](OpenHabitTracker.Web/images/phone-habits.png)](OpenHabitTracker.Web/images/phone-habits.png)
+[![](OpenHabitTracker.Web/images/phone-habit-detail.png)](OpenHabitTracker.Web/images/phone-habit-detail.png)
+[![](OpenHabitTracker.Web/images/phone-tasks.png)](OpenHabitTracker.Web/images/phone-tasks.png)
+[![](OpenHabitTracker.Web/images/phone-task-detail.png)](OpenHabitTracker.Web/images/phone-task-detail.png)
 [![](OpenHabitTracker.Web/images/phone-notes.png)](OpenHabitTracker.Web/images/phone-notes.png)
 [![](OpenHabitTracker.Web/images/phone-note-detail.png)](OpenHabitTracker.Web/images/phone-note-detail.png)
-[![](OpenHabitTracker.Web/images/phone-task-detail.png)](OpenHabitTracker.Web/images/phone-task-detail.png)
-[![](OpenHabitTracker.Web/images/phone-habit-detail.png)](OpenHabitTracker.Web/images/phone-habit-detail.png)
 [![](OpenHabitTracker.Web/images/phone-search.png)](OpenHabitTracker.Web/images/phone-search.png)
 [![](OpenHabitTracker.Web/images/phone-settings.png)](OpenHabitTracker.Web/images/phone-settings.png)
 [![](OpenHabitTracker.Web/images/phone-sync.png)](OpenHabitTracker.Web/images/phone-sync.png)

@@ -25,7 +25,7 @@ VAŠI PODACI SU VAŠI
 
 PRILAGOĐENO VAMA
 
-• 26 tema s tamnim i svetlim režimom
+• 26 tema s tamnim i svetlim režimom i prilagođena tema iz vaše CSS datoteke
 • Prilagodljiv interfejs - prikažite ili sakrijte gotovo svaki element
 • Dostupno na 20 jezika
 • Navigacija tastaturom i podrška za čitače ekrana

@@ -1,0 +1,6 @@
+• Prilagođena tema iz vaše CSS datoteke, sa stalnim nazivima klasa za autore tema
+• Poboljšane boje kalendara za tjedne, mjesečne i godišnje navike
+• Poboljšane poruke o pogreškama, sada na svim jezicima
+• Ispravljeno: zadaci bez planiranog datuma bili su poredani na prvo mjesto
+• Ispravljeno: stavke iz smeća u TSV i Markdown izvozima
+• Ispravljeno: kratak zvučni signal pri prvom dodiru nakon otvaranja aplikacije

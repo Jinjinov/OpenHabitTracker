@@ -25,7 +25,7 @@ DEINE DATEN GEHÖREN DIR
 
 PASST SICH DIR AN
 
-• 26 Themes mit Dunkel- und Hellmodus
+• 26 Themes mit Dunkel- und Hellmodus und ein eigenes Theme aus deiner CSS-Datei
 • Anpassbare Oberfläche - fast jedes Element lässt sich ein- oder ausblenden
 • Verfügbar in 20 Sprachen
 • Tastaturnavigation und Screenreader-Unterstützung

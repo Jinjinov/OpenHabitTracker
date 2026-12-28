@@ -25,7 +25,7 @@ JOUW GEGEVENS BLIJVEN VAN JOU
 
 HELEMAAL NAAR JOUW HAND
 
-• 26 thema's met donkere en lichte modus
+• 26 thema's met donkere en lichte modus, en een eigen thema uit je eigen CSS-bestand
 • Aanpasbare interface - toon of verberg bijna elk element
 • Beschikbaar in 20 talen
 • Toetsenbordnavigatie en schermlezerondersteuning

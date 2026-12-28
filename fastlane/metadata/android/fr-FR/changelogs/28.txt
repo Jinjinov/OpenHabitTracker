@@ -1,0 +1,6 @@
+• Thème personnalisé depuis votre fichier CSS, avec des noms de classe stables pour les auteurs de thèmes
+• Couleurs du calendrier améliorées pour les habitudes hebdomadaires, mensuelles et annuelles
+• Messages d'erreur améliorés, désormais dans toutes les langues
+• Corrigé : les tâches sans date prévue étaient triées en premier
+• Corrigé : éléments de la corbeille dans les exports TSV et Markdown
+• Corrigé : un bref bip au premier appui après l'ouverture de l'application

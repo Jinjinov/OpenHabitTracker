@@ -31,6 +31,8 @@ The done-date range can be inverted to show what was not completed in a window.
 Customization.
 40 settings on one screen, 26 themes plus dark mode, 20 languages, 12 item colors, 6 priority
 levels.
+A custom theme is one CSS file that the user imports, styling the app through documented, stable
+class names, and an example theme is included.
 Settings decide which page and which sidebar open at start, what each list row shows, which
 calendars appear, how filters render, and how dense the lists are.
 Seven of them add or remove entire blocks from the habit detail, so the same habit is either a short
@@ -41,6 +43,8 @@ Notes support Markdown, rendered inline in the list.
 Tasks have a planned date and time, a duration, a checklist and a timer.
 Habits have a repeat rule, a display metric of repetitions, time or quantity, a checklist, a timer
 that can ring at its end and dim the screen, a calendar and full completion history.
+A habit can also be set to chosen days: weekdays, days of the month, the last Friday of the month,
+or a date of the year.
 Categories group all three and carry a completion rule of all or any.
 Templates of ready-made habits and tasks with checklists can be picked from and added.
 

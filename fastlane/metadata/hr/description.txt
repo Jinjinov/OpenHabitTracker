@@ -25,7 +25,7 @@ VAŠI PODACI SU VAŠI
 
 PRILAGOĐENO VAMA
 
-• 26 tema s tamnim i svijetlim načinom
+• 26 tema s tamnim i svijetlim načinom te prilagođena tema iz vaše CSS datoteke
 • Prilagodljivo sučelje - prikažite ili sakrijte gotovo svaki element
 • Dostupno na 20 jezika
 • Navigacija tipkovnicom i podrška za čitače zaslona

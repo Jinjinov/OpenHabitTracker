@@ -1,0 +1,6 @@
+• Tema personalizado desde tu propio archivo CSS, con nombres de clase estables para autores de temas
+• Colores del calendario mejorados en hábitos semanales, mensuales y anuales
+• Mensajes de error mejorados, ahora en todos los idiomas
+• Corregido: las tareas sin fecha planificada se ordenaban primero
+• Corregido: elementos de la papelera en las exportaciones TSV y Markdown
+• Corregido: un breve pitido con el primer toque tras abrir la aplicación

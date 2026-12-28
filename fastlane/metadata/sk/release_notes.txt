@@ -1,7 +1,6 @@
-• Návyky vo zvolené dni v týždni, dni v mesiaci a mesiace v roku
-• Čas dňa pri návykoch s pripomenutím vopred
-• Otázka na čas dokončenia pri označení návyku ako hotového
-• Kalendáre v týždňoch, mesiacoch a rokoch pre týždenné, mesačné a ročné návyky
-• Šablóny hotových návykov a úloh na výber
-• Zvonenie na konci časovača a stlmená obrazovka počas jeho behu
-• Vylepšený import z Google Keep, Loop, HabitNow, Habitica a Habitify
+• Vlastná téma z vášho súboru CSS so stálymi názvami tried pre autorov tém
+• Vylepšené farby kalendára pri týždenných, mesačných a ročných návykoch
+• Vylepšené chybové hlásenia, teraz vo všetkých jazykoch
+• Opravené: úlohy bez plánovaného dátumu sa radili na prvé miesto
+• Opravené: položky z koša v exportoch TSV a Markdown
+• Opravené: krátke pípnutie pri prvom ťuknutí po otvorení aplikácie

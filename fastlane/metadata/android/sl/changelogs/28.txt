@@ -1,0 +1,6 @@
+• Tema po meri iz tvoje datoteke CSS, s stalnimi imeni razredov za avtorje tem
+• Izboljšane barve koledarja pri tedenskih, mesečnih in letnih navadah
+• Izboljšana sporočila o napakah, zdaj v vseh jezikih
+• Popravljeno: naloge brez načrtovanega datuma so bile razvrščene na prvo mesto
+• Popravljeno: elementi iz koša v izvozih TSV in Markdown
+• Popravljeno: kratek pisk ob prvem dotiku po odprtju aplikacije

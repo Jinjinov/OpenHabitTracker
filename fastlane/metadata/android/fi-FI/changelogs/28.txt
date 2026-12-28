@@ -1,0 +1,6 @@
+• Oma teema omasta CSS-tiedostosta ja pysyvät luokkanimet teemojen tekijöille
+• Parannetut kalenterivärit viikoittaisille, kuukausittaisille ja vuosittaisille tavoille
+• Parannetut virheilmoitukset, nyt kaikilla kielillä
+• Korjattu: tehtävät ilman suunniteltua päivämäärää lajiteltiin ensimmäisiksi
+• Korjattu: roskakorin kohteet TSV- ja Markdown-vienneissä
+• Korjattu: lyhyt piippaus ensimmäisellä napautuksella sovelluksen avaamisen jälkeen

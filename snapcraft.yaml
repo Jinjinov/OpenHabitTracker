@@ -9,7 +9,7 @@ version: '1.2.8'
 grade: stable #devel
 summary: Take notes, plan tasks, track habits
 description: |
-  Take notes, plan tasks, and track habits - native apps on all your devices, plus a web app. Free, ad-free, and open source. No account needed: all your data stays on your device.
+  Native apps on all your devices, plus a web app. Free, ad-free, and open source. No account needed: all your data stays on your device.
 
   Habits without streak guilt:
 
@@ -22,7 +22,10 @@ description: |
   - Habits with flexible repeat intervals or on the days you choose - track repetitions, time or quantity
   - Timers that can ring when they end and dim the screen while they run
   - Checklist sub-items on both tasks and habits
+  - Templates of ready-made habits and tasks to pick from
   - Categories, colors, priorities, search, filters and sorting - for notes, tasks and habits
+  - Optional notifications: one daily summary of what is due, and a reminder before the planned time of a task or a habit
+  - Charts for every habit: progress toward the target, history, a year calendar, best streaks and weekday frequency
 
   Your data stays yours:
 
@@ -33,7 +36,7 @@ description: |
 
   Made to fit you:
 
-  - 26 themes with dark and light mode
+  - 26 themes with dark and light mode, and a custom theme from your own CSS file
   - Customizable UI - show or hide almost every element
   - Available in 20 languages
   - Keyboard navigation and screen reader support

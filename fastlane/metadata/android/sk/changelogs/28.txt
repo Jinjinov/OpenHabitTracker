@@ -1,0 +1,6 @@
+• Vlastná téma z vášho súboru CSS so stálymi názvami tried pre autorov tém
+• Vylepšené farby kalendára pri týždenných, mesačných a ročných návykoch
+• Vylepšené chybové hlásenia, teraz vo všetkých jazykoch
+• Opravené: úlohy bez plánovaného dátumu sa radili na prvé miesto
+• Opravené: položky z koša v exportoch TSV a Markdown
+• Opravené: krátke pípnutie pri prvom ťuknutí po otvorení aplikácie

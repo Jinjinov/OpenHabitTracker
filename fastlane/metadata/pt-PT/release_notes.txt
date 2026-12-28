@@ -1,7 +1,6 @@
-• Hábitos nos dias da semana, dias do mês e meses do ano à escolha
-• Hora do dia para os hábitos, com um lembrete antes
-• Pergunta pelo horário de conclusão ao marcar um hábito como feito
-• Calendários em semanas, meses e anos para hábitos semanais, mensais e anuais
-• Modelos de hábitos e tarefas prontos a escolher
-• Alarme no fim de um temporizador e ecrã escurecido enquanto corre
-• Importação melhorada do Google Keep, Loop, HabitNow, Habitica e Habitify
+• Tema personalizado a partir do seu ficheiro CSS, com nomes de classe estáveis para autores de temas
+• Cores do calendário melhoradas nos hábitos semanais, mensais e anuais
+• Mensagens de erro melhoradas, agora em todos os idiomas
+• Corrigido: as tarefas sem data planeada eram ordenadas em primeiro lugar
+• Corrigido: itens do lixo nas exportações TSV e Markdown
+• Corrigido: um breve sinal sonoro no primeiro toque após abrir a aplicação

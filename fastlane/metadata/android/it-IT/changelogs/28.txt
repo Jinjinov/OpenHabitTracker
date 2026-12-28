@@ -1,0 +1,6 @@
+• Tema personalizzato dal tuo file CSS, con nomi di classe stabili per gli autori di temi
+• Colori del calendario migliorati per le abitudini settimanali, mensili e annuali
+• Messaggi di errore migliorati, ora in tutte le lingue
+• Corretto: i compiti senza data pianificata venivano ordinati per primi
+• Corretto: elementi del cestino nelle esportazioni TSV e Markdown
+• Corretto: un breve segnale acustico al primo tocco dopo l'apertura dell'app

@@ -25,7 +25,7 @@ I TUOI DATI SONO TUOI
 
 SU MISURA PER TE
 
-• 26 temi con modalità scura e chiara
+• 26 temi con modalità scura e chiara, e un tema personalizzato dal tuo file CSS
 • Interfaccia personalizzabile - mostra o nascondi quasi ogni elemento
 • Disponibile in 20 lingue
 • Navigazione da tastiera e supporto per screen reader

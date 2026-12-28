@@ -25,7 +25,7 @@ VAŠE DÁTA SÚ VAŠE
 
 PRISPÔSOBÍ SA VÁM
 
-• 26 tém s tmavým a svetlým režimom
+• 26 tém s tmavým a svetlým režimom a vlastná téma z vášho súboru CSS
 • Prispôsobiteľné rozhranie - takmer každý prvok možno zobraziť alebo skryť
 • K dispozícii v 20 jazykoch
 • Ovládanie klávesnicou a podpora čítačiek obrazovky

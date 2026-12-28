@@ -25,7 +25,7 @@ TVOJI PODATKI SO TVOJI
 
 PRILAGOJENO TEBI
 
-• 26 tem s temnim in svetlim načinom
+• 26 tem s temnim in svetlim načinom ter tema po meri iz tvoje datoteke CSS
 • Prilagodljiv vmesnik - skoraj vsak element lahko skriješ ali pokažeš
 • Na voljo v 20 jezikih
 • Navigacija s tipkovnico in podpora bralnikom zaslona

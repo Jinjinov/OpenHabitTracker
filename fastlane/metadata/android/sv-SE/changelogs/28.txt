@@ -1,0 +1,6 @@
+• Anpassat tema från din egen CSS-fil, med fasta klassnamn för temaskapare
+• Förbättrade kalenderfärger för vanor varje vecka, månad och år
+• Förbättrade felmeddelanden, nu på alla språk
+• Åtgärdat: uppgifter utan planerat datum sorterades först
+• Åtgärdat: objekt från papperskorgen i TSV- och Markdown-exporter
+• Åtgärdat: ett kort pip vid första trycket efter att appen öppnats

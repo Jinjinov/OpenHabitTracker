@@ -1,0 +1,6 @@
+• Brugerdefineret tema fra din egen CSS-fil, med faste klassenavne til temaudviklere
+• Forbedrede kalenderfarver for ugentlige, månedlige og årlige vaner
+• Forbedrede fejlmeddelelser, nu på alle sprog
+• Rettet: opgaver uden planlagt dato blev sorteret først
+• Rettet: elementer fra papirkurven i TSV- og Markdown-eksporter
+• Rettet: et kort bip ved det første tryk efter åbning af appen

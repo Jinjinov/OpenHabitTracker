@@ -28,7 +28,7 @@
     <name>Jinjinov</name>
   </developer>
   <description>
-    <p>Take notes, plan tasks, and track habits - native apps on all your devices, plus a web app. Free, ad-free, and open source. No account needed: all your data stays on your device.</p>
+    <p>Native apps on all your devices, plus a web app. Free, ad-free, and open source. No account needed: all your data stays on your device.</p>
     <p xml:lang="de">Notizen schreiben, Aufgaben planen und Gewohnheiten verfolgen - mit nativen Apps auf allen deinen Geräten sowie einer Web-App. Kostenlos, werbefrei und Open Source. Kein Konto nötig: Alle Daten bleiben auf deinem Gerät.</p>
     <p xml:lang="es">Toma notas, planifica tareas y sigue tus hábitos - con aplicaciones nativas en todos tus dispositivos, además de una versión web. Gratis, sin anuncios y de código abierto. Sin cuenta: todos tus datos se quedan en tu dispositivo.</p>
     <p xml:lang="sl">Piši zapiske, načrtuj naloge in sledi navadam - z izvornimi aplikacijami na vseh tvojih napravah ter spletno aplikacijo. Brezplačno, brez oglasov in odprtokodno. Brez računa: vsi podatki ostanejo na tvoji napravi.</p>
@@ -309,26 +309,26 @@
       <li xml:lang="sk">Voliteľná synchronizácia pre viacerých používateľov: prevádzkujte Docker image na vlastnom serveri a každá aplikácia, desktopová aj mobilná, sa môže prihlásiť a synchronizovať</li>
       <li xml:lang="hr">Neobavezna sinkronizacija za više korisnika: pokrenite Docker image na vlastitom poslužitelju i svaka aplikacija, stolna ili mobilna, može se prijaviti i sinkronizirati</li>
       <li xml:lang="sr">Opciona sinhronizacija za više korisnika: pokrenite Docker image na sopstvenom serveru i svaka aplikacija, desktop ili mobilna, može da se prijavi i sinhronizuje</li>
-      <li>26 themes with dark and light mode</li>
-      <li xml:lang="de">26 Themes mit Dunkel- und Hellmodus</li>
-      <li xml:lang="es">26 temas con modo oscuro y claro</li>
-      <li xml:lang="sl">26 tem s temnim in svetlim načinom</li>
-      <li xml:lang="fr">26 thèmes avec mode sombre et clair</li>
-      <li xml:lang="pt">26 temas com modo escuro e claro</li>
-      <li xml:lang="it">26 temi con modalità scura e chiara</li>
-      <li xml:lang="ja">ダーク/ライト対応の26種類のテーマ</li>
-      <li xml:lang="zh_CN">26 款主题,支持深色和浅色模式</li>
-      <li xml:lang="ko">다크/라이트 모드를 지원하는 26가지 테마</li>
-      <li xml:lang="nl">26 thema's met donkere en lichte modus</li>
-      <li xml:lang="da">26 temaer med mørk og lys tilstand</li>
-      <li xml:lang="no">26 temaer med mørk og lys modus</li>
-      <li xml:lang="sv">26 teman med mörkt och ljust läge</li>
-      <li xml:lang="fi">26 teemaa tummalla ja vaalealla tilalla</li>
-      <li xml:lang="pl">26 motywów z trybem ciemnym i jasnym</li>
-      <li xml:lang="cs">26 motivů s tmavým a světlým režimem</li>
-      <li xml:lang="sk">26 tém s tmavým a svetlým režimom</li>
-      <li xml:lang="hr">26 tema s tamnim i svijetlim načinom</li>
-      <li xml:lang="sr">26 tema s tamnim i svetlim režimom</li>
+      <li>26 themes with dark and light mode, and a custom theme from your own CSS file</li>
+      <li xml:lang="de">26 Themes mit Dunkel- und Hellmodus und ein eigenes Theme aus deiner CSS-Datei</li>
+      <li xml:lang="es">26 temas con modo oscuro y claro, y un tema personalizado desde tu propio archivo CSS</li>
+      <li xml:lang="sl">26 tem s temnim in svetlim načinom ter tema po meri iz tvoje datoteke CSS</li>
+      <li xml:lang="fr">26 thèmes avec mode sombre et clair, et un thème personnalisé depuis votre propre fichier CSS</li>
+      <li xml:lang="pt">26 temas com modo escuro e claro, e um tema personalizado a partir do seu ficheiro CSS</li>
+      <li xml:lang="it">26 temi con modalità scura e chiara, e un tema personalizzato dal tuo file CSS</li>
+      <li xml:lang="ja">ダーク/ライト対応の26種類のテーマと、自分のCSSファイルを使うカスタムテーマ</li>
+      <li xml:lang="zh_CN">26 款主题,支持深色和浅色模式,并可使用自己的 CSS 文件作为自定义主题</li>
+      <li xml:lang="ko">다크/라이트 모드를 지원하는 26가지 테마와 내 CSS 파일로 만드는 사용자 지정 테마</li>
+      <li xml:lang="nl">26 thema's met donkere en lichte modus, en een eigen thema uit je eigen CSS-bestand</li>
+      <li xml:lang="da">26 temaer med mørk og lys tilstand og et brugerdefineret tema fra din egen CSS-fil</li>
+      <li xml:lang="no">26 temaer med mørk og lys modus og et egendefinert tema fra din egen CSS-fil</li>
+      <li xml:lang="sv">26 teman med mörkt och ljust läge och ett anpassat tema från din egen CSS-fil</li>
+      <li xml:lang="fi">26 teemaa tummalla ja vaalealla tilalla sekä oma teema omasta CSS-tiedostosta</li>
+      <li xml:lang="pl">26 motywów z trybem ciemnym i jasnym oraz własny motyw z twojego pliku CSS</li>
+      <li xml:lang="cs">26 motivů s tmavým a světlým režimem a vlastní motiv z vašeho souboru CSS</li>
+      <li xml:lang="sk">26 tém s tmavým a svetlým režimom a vlastná téma z vášho súboru CSS</li>
+      <li xml:lang="hr">26 tema s tamnim i svijetlim načinom te prilagođena tema iz vaše CSS datoteke</li>
+      <li xml:lang="sr">26 tema s tamnim i svetlim režimom i prilagođena tema iz vaše CSS datoteke</li>
       <li>Customizable UI - show or hide almost every element</li>
       <li xml:lang="de">Anpassbare Oberfläche - fast jedes Element lässt sich ein- oder ausblenden</li>
       <li xml:lang="es">Interfaz personalizable - muestra u oculta casi cualquier elemento</li>

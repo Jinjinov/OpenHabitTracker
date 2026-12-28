@@ -1,7 +1,6 @@
-• Nawyki w wybrane dni tygodnia, dni miesiąca i miesiące roku
-• Pora dnia dla nawyków, z przypomnieniem przed nią
-• Pytanie o czas wykonania przy oznaczaniu nawyku jako wykonanego
-• Kalendarze w tygodniach, miesiącach i latach dla nawyków tygodniowych, miesięcznych i rocznych
-• Szablony gotowych nawyków i zadań do wyboru
-• Alarm po zakończeniu timera i przyciemniony ekran w trakcie jego działania
-• Ulepszony import z Google Keep, Loop, HabitNow, Habitica i Habitify
+• Własny motyw z twojego pliku CSS, ze stałymi nazwami klas dla autorów motywów
+• Ulepszone kolory kalendarza dla nawyków tygodniowych, miesięcznych i rocznych
+• Ulepszone komunikaty o błędach, teraz w każdym języku
+• Naprawiono: zadania bez planowanej daty były sortowane jako pierwsze
+• Naprawiono: elementy z kosza w eksportach TSV i Markdown
+• Naprawiono: krótki sygnał dźwiękowy przy pierwszym dotknięciu po otwarciu aplikacji

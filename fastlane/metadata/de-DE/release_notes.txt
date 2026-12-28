@@ -1,7 +1,6 @@
-• Gewohnheiten an gewählten Wochentagen, Monatstagen und Monaten
-• Uhrzeit für Gewohnheiten, mit einer Erinnerung davor
-• Abfrage der Uhrzeit beim Abhaken einer Gewohnheit
-• Kalender in Wochen, Monaten und Jahren für wöchentliche, monatliche und jährliche Gewohnheiten
-• Vorlagen mit fertigen Gewohnheiten und Aufgaben zur Auswahl
-• Alarm am Ende eines Timers und abgedunkelter Bildschirm, während er läuft
-• Verbesserter Import aus Google Keep, Loop, HabitNow, Habitica und Habitify
+• Eigenes Thema aus deiner CSS-Datei, mit stabilen Klassennamen für Themen-Autoren
+• Verbesserte Kalenderfarben bei wöchentlichen, monatlichen und jährlichen Gewohnheiten
+• Verbesserte Fehlermeldungen, jetzt in jeder Sprache
+• Behoben: Aufgaben ohne geplantes Datum standen beim Sortieren an erster Stelle
+• Behoben: Einträge aus dem Papierkorb in den TSV- und Markdown-Exporten
+• Behoben: kurzer Piepton beim ersten Tippen nach dem Öffnen der App

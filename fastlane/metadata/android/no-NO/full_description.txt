@@ -25,7 +25,7 @@ DATAENE DINE ER DINE
 
 TILPASSET DEG
 
-• 26 temaer med mørk og lys modus
+• 26 temaer med mørk og lys modus og et egendefinert tema fra din egen CSS-fil
 • Tilpassbart grensesnitt - vis eller skjul nesten alle elementer
 • Tilgjengelig på 20 språk
 • Tastaturnavigasjon og skjermleserstøtte

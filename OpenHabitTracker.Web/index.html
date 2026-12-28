@@ -72,10 +72,12 @@
         "Search covers note bodies and checklist items, not only titles, and highlights matches in place",
         "40 settings on one screen, controlling the start page, the start sidebar, what each list row shows, how filters render and list density",
         "26 themes plus dark and light mode",
+        "A custom theme from your own CSS file, with stable class names for theme authors",
         "20 languages",
         "Markdown notes with blockquote and table support, rendered inline in the list",
         "Tasks with a planned date and time, a duration, a checklist and a timer",
         "Habits with repeat rules and a display metric of repetitions, time or quantity",
+        "Habits on chosen days: weekdays, days of the month, the last Friday of the month, or a date of the year",
         "Timers for tasks and habits that can ring when they end and dim the screen while they run",
         "Templates of ready-made habits and tasks with checklists, to pick from",
         "A daily summary notification at a time you choose, naming the tasks that are due and the habits past a percentage of their interval you set, and a reminder a set time before the planned time of a task or a habit",
@@ -369,6 +371,7 @@
           <h3 class="card-subtitle h4 my-3 text-muted">Habit tracking:</h3>
           <ul>
             <li>Set how many times, how often, and whether that is per day, week, month or year</li>
+            <li>Or choose the days: Monday and Thursday, the 1st and the 15th, the last Friday of the month, or a date of the year</li>
             <li>Measure a habit in repetitions, in time spent, or in a quantity you set a target for</li>
             <li>Mark a habit done with a single click in the list, or fill in a day you missed</li>
             <li>Each habit carries a timer that can ring when it ends, a checklist, a calendar and its whole history</li>
@@ -427,6 +430,7 @@
           <h3 class="card-subtitle h4 my-3 text-muted">Appearance:</h3>
           <ul>
             <li>Dark and light mode, with 26 themes</li>
+            <li>A custom theme from your own CSS file</li>
             <li>Almost everything on screen can be turned on or off: which page and which sidebar open at start, what each row shows, which calendars appear, how the filters are drawn, and how tightly the lists are packed</li>
             <li>Some of them add or remove whole blocks from a habit, so the same habit is either a short form or a full statistics page</li>
             <li>A background color to tell your notes, tasks and habits apart at a glance</li>
@@ -480,47 +484,11 @@
           <div class="d-flex flex-wrap">
 
             <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-settings.png">
-                <img src="images/desktop-settings.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker settings sidebar on desktop with dark mode, theme, start page and display toggles, beside habits grouped by category" loading="lazy">
+              <a href="images/desktop-habits.png">
+                <img src="images/desktop-habits.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker habit list on desktop with interval ratio badges, a calendar strip per habit and weekly habit statistics" loading="lazy">
               </a>
               <div class="card-body">
-                <p class="card-text">Settings sidebar and grouped habits</p>
-              </div>
-            </div>
-
-            <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-note-detail.png">
-                <img src="images/desktop-note-detail.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker note detail on desktop showing the Markdown source next to the rendered notes list" loading="lazy">
-              </a>
-              <div class="card-body">
-                <p class="card-text">Markdown source beside the rendered note</p>
-              </div>
-            </div>
-
-            <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-notes.png">
-                <img src="images/desktop-notes.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker notes list on desktop with Markdown rendered in place - a checklist, a numbered list, a quote and a table - and weekly note statistics" loading="lazy">
-              </a>
-              <div class="card-body">
-                <p class="card-text">Notes with Markdown rendered in place</p>
-              </div>
-            </div>
-
-            <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-task-detail.png">
-                <img src="images/desktop-task-detail.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker task detail on desktop with planned date and time, duration, time spent, started and completed timestamps" loading="lazy">
-              </a>
-              <div class="card-body">
-                <p class="card-text">Task detail with planned time and time spent</p>
-              </div>
-            </div>
-
-            <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-tasks.png">
-                <img src="images/desktop-tasks.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker task list on desktop with planned dates, checklists and weekly task statistics" loading="lazy">
-              </a>
-              <div class="card-body">
-                <p class="card-text">Task list with planned dates and checklists</p>
+                <p class="card-text">Habit list with interval ratios and calendars</p>
               </div>
             </div>
 
@@ -534,11 +502,47 @@
             </div>
 
             <div class="card m-2" style="width: 25rem;">
-              <a href="images/desktop-habits.png">
-                <img src="images/desktop-habits.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker habit list on desktop with interval ratio badges, a calendar strip per habit and weekly habit statistics" loading="lazy">
+              <a href="images/desktop-tasks.png">
+                <img src="images/desktop-tasks.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker task list on desktop with planned dates, checklists and weekly task statistics" loading="lazy">
               </a>
               <div class="card-body">
-                <p class="card-text">Habit list with interval ratios and calendars</p>
+                <p class="card-text">Task list with planned dates and checklists</p>
+              </div>
+            </div>
+
+            <div class="card m-2" style="width: 25rem;">
+              <a href="images/desktop-task-detail.png">
+                <img src="images/desktop-task-detail.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker task detail on desktop with planned date and time, duration, time spent, started and completed timestamps" loading="lazy">
+              </a>
+              <div class="card-body">
+                <p class="card-text">Task detail with planned time and time spent</p>
+              </div>
+            </div>
+
+            <div class="card m-2" style="width: 25rem;">
+              <a href="images/desktop-notes.png">
+                <img src="images/desktop-notes.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker notes list on desktop with Markdown rendered in place - a checklist, a numbered list, a quote and a table - and weekly note statistics" loading="lazy">
+              </a>
+              <div class="card-body">
+                <p class="card-text">Notes with Markdown rendered in place</p>
+              </div>
+            </div>
+
+            <div class="card m-2" style="width: 25rem;">
+              <a href="images/desktop-note-detail.png">
+                <img src="images/desktop-note-detail.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker note detail on desktop showing the Markdown source next to the rendered notes list" loading="lazy">
+              </a>
+              <div class="card-body">
+                <p class="card-text">Markdown source beside the rendered note</p>
+              </div>
+            </div>
+
+            <div class="card m-2" style="width: 25rem;">
+              <a href="images/desktop-settings.png">
+                <img src="images/desktop-settings.png" class="card-img-top" width="2880" height="1800" alt="OpenHabitTracker settings sidebar on desktop with dark mode, theme, start page and display toggles, beside habits grouped by category" loading="lazy">
+              </a>
+              <div class="card-body">
+                <p class="card-text">Settings sidebar and grouped habits</p>
               </div>
             </div>
 

@@ -25,7 +25,7 @@ TIETOSI OVAT SINUN
 
 MUKAUTUU SINUUN
 
-• 26 teemaa tummalla ja vaalealla tilalla
+• 26 teemaa tummalla ja vaalealla tilalla sekä oma teema omasta CSS-tiedostosta
 • Mukautettava käyttöliittymä - näytä tai piilota lähes jokainen elementti
 • Saatavilla 20 kielellä
 • Näppäimistönavigointi ja ruudunlukijatuki

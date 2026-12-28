@@ -1,7 +1,6 @@
-• Navade na izbrane dneve v tednu, dneve v mesecu in mesece v letu
-• Čas dneva za navade z opomnikom pred njim
-• Vprašanje za čas izvedbe, ko navado označiš kot opravljeno
-• Koledarji v tednih, mesecih in letih za tedenske, mesečne in letne navade
-• Predloge pripravljenih navad in nalog za izbiro
-• Alarm ob izteku štoparice in zatemnjen zaslon, medtem ko teče
-• Izboljšan uvoz iz aplikacij Google Keep, Loop, HabitNow, Habitica in Habitify
+• Tema po meri iz tvoje datoteke CSS, s stalnimi imeni razredov za avtorje tem
+• Izboljšane barve koledarja pri tedenskih, mesečnih in letnih navadah
+• Izboljšana sporočila o napakah, zdaj v vseh jezikih
+• Popravljeno: naloge brez načrtovanega datuma so bile razvrščene na prvo mesto
+• Popravljeno: elementi iz koša v izvozih TSV in Markdown
+• Popravljeno: kratek pisk ob prvem dotiku po odprtju aplikacije

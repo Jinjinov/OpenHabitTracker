@@ -1,0 +1,6 @@
+• Eigen thema uit je eigen CSS-bestand, met vaste klassenamen voor themamakers
+• Verbeterde kalenderkleuren bij wekelijkse, maandelijkse en jaarlijkse gewoontes
+• Verbeterde foutmeldingen, nu in elke taal
+• Opgelost: taken zonder geplande datum werden als eerste gesorteerd
+• Opgelost: items uit de prullenbak in de TSV- en Markdown-exports
+• Opgelost: een korte piep bij de eerste tik na het openen van de app

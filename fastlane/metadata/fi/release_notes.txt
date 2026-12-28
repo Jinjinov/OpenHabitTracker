@@ -1,7 +1,6 @@
-• Tavat valittuina viikonpäivinä, kuukauden päivinä ja vuoden kuukausina
-• Kellonaika tavoille ja muistutus ennen sitä
-• Suoritusajan kysyminen, kun tapa merkitään tehdyksi
-• Viikko-, kuukausi- ja vuosikalenterit viikoittaisille, kuukausittaisille ja vuosittaisille tavoille
-• Valmiita tapoja ja tehtäviä malleina valittavaksi
-• Hälytys ajastimen päättyessä ja näytön himmennys sen käydessä
-• Parannettu tuonti Google Keepistä, Loopista, HabitNow'sta, Habiticasta ja Habitifysta
+• Oma teema omasta CSS-tiedostosta ja pysyvät luokkanimet teemojen tekijöille
+• Parannetut kalenterivärit viikoittaisille, kuukausittaisille ja vuosittaisille tavoille
+• Parannetut virheilmoitukset, nyt kaikilla kielillä
+• Korjattu: tehtävät ilman suunniteltua päivämäärää lajiteltiin ensimmäisiksi
+• Korjattu: roskakorin kohteet TSV- ja Markdown-vienneissä
+• Korjattu: lyhyt piippaus ensimmäisellä napautuksella sovelluksen avaamisen jälkeen

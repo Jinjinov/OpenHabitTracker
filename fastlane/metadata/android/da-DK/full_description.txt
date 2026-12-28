@@ -25,7 +25,7 @@ DINE DATA ER DINE
 
 TILPASSET DIG
 
-• 26 temaer med mørk og lys tilstand
+• 26 temaer med mørk og lys tilstand og et brugerdefineret tema fra din egen CSS-fil
 • Tilpasselig brugerflade - vis eller skjul næsten alle elementer
 • Fås på 20 sprog
 • Tastaturnavigation og skærmlæserunderstøttelse
