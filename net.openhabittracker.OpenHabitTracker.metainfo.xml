@@ -451,6 +451,17 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.8" date="2026-12-28">
+      <description>
+        <p>Added a custom theme from your own CSS file, with stable class names for theme authors</p>
+        <p>Added scrolling to the top on a status bar tap in the iOS app</p>
+        <p>Improved calendar colors of weekly, monthly and yearly habits</p>
+        <p>Improved error messages, now in every language</p>
+        <p>Fixed tasks without a planned date sorting first</p>
+        <p>Fixed trashed items in the TSV and Markdown exports</p>
+        <p>Fixed a short beep at the first tap after opening the app</p>
+      </description>
+    </release>
     <release version="1.2.7" date="2026-12-12">
       <description>
         <p>Added habits on chosen weekdays, days of the month and months of the year</p>

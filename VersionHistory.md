@@ -1,4 +1,4 @@
-# 1.2.8 - Dec, 2026
+# 1.2.8 - Dec 28, 2026
 
 - Added a custom theme from your own CSS file, with stable class names for theme authors
 - Added scrolling to the top on a status bar tap in the iOS app

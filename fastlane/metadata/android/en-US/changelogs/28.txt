@@ -1,0 +1,6 @@
+• Added a custom theme from your own CSS file, with stable class names for theme authors
+• Improved calendar colors of weekly, monthly and yearly habits
+• Improved error messages, now in every language
+• Fixed tasks without a planned date sorting first
+• Fixed trashed items in the TSV and Markdown exports
+• Fixed a short beep at the first tap after opening the app
