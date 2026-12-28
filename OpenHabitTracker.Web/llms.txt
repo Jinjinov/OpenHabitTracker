@@ -29,7 +29,7 @@ Search covers note bodies and checklist items, not only titles, and highlights m
 The done-date range can be inverted to show what was not completed in a window.
 
 Customization.
-40 settings on one screen, 26 themes plus dark mode, 20 languages, 12 item colors, 6 priority
+Dozens of settings on one screen, 26 themes plus dark mode, 20 languages, 12 item colors, 6 priority
 levels.
 A custom theme is one CSS file that the user imports, styling the app through documented, stable
 class names, and an example theme is included.
