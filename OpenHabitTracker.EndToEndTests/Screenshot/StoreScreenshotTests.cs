@@ -50,7 +50,8 @@ public class StoreScreenshotTests : PlaywrightTest
 
     private static string AppleScreenshots => Path.Combine(RepoRoot, "fastlane", "screenshots", Locale);
 
-    private sealed record Destination(string Directory, string Prefix);
+    // OwnsPrefix is false where other captures share the prefix, so a run overwrites its own files and deletes none.
+    private sealed record Destination(string Directory, string Prefix, bool OwnsPrefix = true);
 
     // Play reads one folder per form factor, one capture each.
     // deliver reads one folder per locale and infers the device class from the image resolution,
@@ -136,7 +137,7 @@ public class StoreScreenshotTests : PlaywrightTest
 
         destinations ??= DestinationsFor(target.Name);
 
-        foreach (Destination destination in destinations)
+        foreach (Destination destination in destinations.Where(destination => destination.OwnsPrefix))
             ClearCapturedShots(destination);
 
         foreach ((string file, Func<IPage, Task> scene) in scenes)
@@ -144,7 +145,10 @@ public class StoreScreenshotTests : PlaywrightTest
             await scene(page);
 
             string captured = Path.Combine(destinations[0].Directory, destinations[0].Prefix + file);
-            await page.ScreenshotAsync(new PageScreenshotOptions { Path = captured });
+            await page.Mouse.MoveAsync(0, 0); // off the last button, which keeps its hover color otherwise
+
+            // Animations disabled finishes the fade of the button the scene has just left.
+            await page.ScreenshotAsync(new PageScreenshotOptions { Path = captured, Animations = ScreenshotAnimations.Disabled });
 
             foreach (Destination duplicate in destinations.Skip(1))
                 File.Copy(captured, Path.Combine(duplicate.Directory, duplicate.Prefix + file), overwrite: true);
@@ -165,7 +169,8 @@ public class StoreScreenshotTests : PlaywrightTest
         await page.WaitForTimeoutAsync(300);
     }
 
-    // Three list-and-detail pairs, then the two panels no competitor matches.
+    // Phones and tablets: one screen per shot. The habit list, its charts and its detail, the task pair,
+    // the note detail, then the two panels no competitor matches.
     // Details open a named item, never .First - the lists sort the most urgent first, which would
     // open a red overdue habit and make the marquee shot look like a telling-off.
     // They also open items WITHOUT a checklist: three checkboxes cost about 114 px, which on a
@@ -177,34 +182,44 @@ public class StoreScreenshotTests : PlaywrightTest
             await page.Locator("[data-main-step-5]").ClickAsync();
             await Assertions.Expect(page.Locator("[data-habits-step-2]").First).ToBeVisibleAsync();
         }),
-        ("02-habit-detail.png", async page =>
+        ("02-habit-charts.png", async page =>
         {
+            // The habit with a year of history behind it - see SeedData.
+            await page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasTextString = "Practice Spanish" }).ClickAsync();
+            await Assertions.Expect(page.Locator("[data-habits-step-29]")).ToBeVisibleAsync();
+            await ScrollDetailToTopAsync(page, "[data-habits-step-29]"); // the Target chart, the first of the five
+        }),
+        ("03-habit-detail.png", async page =>
+        {
+            await page.Locator("[data-habits-step-11]").ClickAsync(); // close the charts
+
             // Display metric Time rather than the default Repetitions, and no checklist, so the
             // repeat rule, duration, metric and category sit directly under the month calendar.
             await page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasTextString = "Strength training" }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-habits-step-11]")).ToBeVisibleAsync();
             await ScrollDetailToTopAsync(page, "#habit-component");
         }),
-        ("03-tasks.png", async page =>
+        ("04-tasks.png", async page =>
         {
             await page.Locator("[data-habits-step-11]").ClickAsync(); // close the habit
             await page.Locator("[data-main-step-4]").ClickAsync();
             await Assertions.Expect(page.Locator("[data-tasks-step-2]").First).ToBeVisibleAsync();
+
+            // On a narrow frame the whole page is one scroller, still where the long habit detail left it.
+            await page.Locator("#main-content").EvaluateAsync("el => el.scrollTop = 0");
         }),
-        ("04-task-detail.png", async page =>
+        ("05-task-detail.png", async page =>
         {
             await page.Locator("[data-tasks-step-2]").Filter(new LocatorFilterOptions { HasTextString = "Reply to the support mail" }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-tasks-step-10]")).ToBeVisibleAsync();
             await ScrollDetailToTopAsync(page, "#task-component");
         }),
-        ("05-notes.png", async page =>
+        ("06-note-detail.png", async page =>
         {
             await page.Locator("[data-tasks-step-10]").ClickAsync(); // close the task
             await page.Locator("[data-main-step-3]").ClickAsync();
             await Assertions.Expect(page.Locator("[data-notes-step-2]").First).ToBeVisibleAsync();
-        }),
-        ("06-note-detail.png", async page =>
-        {
+
             // The shortest note that still shows rendered markdown - a checkbox list. The longer
             // ones overflow every narrow viewport by more than the scroll range can recover.
             await page.Locator("[data-notes-step-2]").Filter(new LocatorFilterOptions { HasTextString = "Release checklist" }).ClickAsync();
@@ -239,35 +254,114 @@ public class StoreScreenshotTests : PlaywrightTest
         })
     ];
 
-    // Needs the temporary build that registers the real auth fragment: IAuthFragment.IsAuthAvailable
-    // is false in the PWA, so a shipped build has no Sync entry in the menu.
-    private static (string File, Func<IPage, Task> Scene) SyncScene =>
-        ("09-sync.png", async page =>
+    // On a wide frame Load templates is unfolded with every category closed, and the sidebar scrolls down
+    // to the end of the import list. A phone has no room for both, so there the templates stay folded.
+    private static (string File, Func<IPage, Task> Scene) DataScene =>
+        ("09-data.png", async page =>
         {
             await page.Locator("label[for='ShowGroupedByCategory']").ClickAsync(); // back off, or it leaks into Home
             await page.Locator("#closeSidebar").ClickAsync(); // close Settings from the previous scene
             await page.Locator("[data-main-step-4]").ClickAsync(); // Tasks behind this one - the third list
-            await page.Locator("[data-main-step-1]").ClickAsync(); // menu
-            await page.Locator("div[role='menu'] button:has(i.bi-globe)").ClickAsync();
-            await Assertions.Expect(page.Locator("[data-sync-step-1]")).ToBeVisibleAsync();
+            await OpenDataSidebarAsync(page);
+
+            if (page.ViewportSize!.Width >= 768)
+            {
+                await page.Locator("[data-data-step-3]").ClickAsync();
+                await Assertions.Expect(page.Locator("[data-data-step-4]").First).ToBeVisibleAsync();
+                await page.Locator("#sidebar-container li").Last.ScrollIntoViewIfNeededAsync();
+            }
         });
 
-    // Desktop and Mac only - Home needs the width to show all three columns at once.
+    // Needs the temporary build that registers the real auth fragment: IAuthFragment.IsAuthAvailable
+    // is false in the PWA, so a shipped build has no Sync entry in the menu.
+    private static async Task OpenSyncSidebarAsync(IPage page)
+    {
+        await page.Locator("[data-main-step-1]").ClickAsync(); // menu
+        await page.Locator("div[role='menu'] button:has(i.bi-globe)").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-sync-step-1]")).ToBeVisibleAsync();
+    }
+
+    private static (string File, Func<IPage, Task> Scene) SyncScene =>
+        ("10-sync.png", async page =>
+        {
+            await page.Locator("#closeSidebar").ClickAsync(); // close Data from the previous scene
+            await OpenSyncSidebarAsync(page);
+        });
+
+    // Desktop: a sidebar, a list and an open detail in one frame. A list alone leaves the right half to the
+    // weekly panel, which is nearly empty, and repeats itself beside every detail of its own.
+    private static (string File, Func<IPage, Task> Scene)[] DesktopScenes =>
+    [
+        ("01-habit-charts.png", async page =>
+        {
+            await page.Locator("[data-main-step-5]").ClickAsync();
+            await OpenDetailAsync(page, "[data-habits-step-2]", "Practice Spanish", "#habit-component");
+            await ScrollDetailToTopAsync(page, "[data-habits-step-29]"); // the Target chart, the first of the five
+        }),
+        ("02-settings.png", async page =>
+        {
+            await page.Locator("[data-habits-step-11]").ClickAsync(); // close the charts
+            await OpenSettingsSidebarAsync(page);
+            await SetToggleAsync(page, "ShowGroupedByCategory", true);
+            await OpenDetailAsync(page, "[data-habits-step-2]", "Strength training", "#habit-component");
+        }),
+        ("03-search.png", async page =>
+        {
+            await page.Locator("[data-habits-step-11]").ClickAsync(); // close the habit
+            await SetToggleAsync(page, "ShowGroupedByCategory", false);
+            await page.Locator("[data-main-step-3]").ClickAsync();
+            await page.Locator("[data-main-step-6]").ClickAsync(); // search, in place of Settings
+            await page.Locator("[data-search-step-1]").FillAsync("release");
+            await Assertions.Expect(page.Locator("[data-notes-step-2]")).ToHaveCountAsync(2);
+            await OpenDetailAsync(page, "[data-notes-step-2]", "Release checklist", "#note-component");
+        }),
+        ("04-data.png", async page =>
+        {
+            await page.Locator("[data-notes-step-7]").ClickAsync(); // close the note
+            await page.Locator("[data-search-step-3]").ClickAsync(); // clear the term, or it filters the tasks
+            await page.Locator("[data-main-step-4]").ClickAsync();
+            await OpenDataSidebarAsync(page);
+            await page.Locator("[data-data-step-3]").ClickAsync();
+            await Assertions.Expect(page.Locator("[data-data-step-4]").First).ToBeVisibleAsync();
+            await page.Locator("#sidebar-container li").Last.ScrollIntoViewIfNeededAsync();
+            await OpenDetailAsync(page, "[data-tasks-step-2]", "Reply to the support mail", "#task-component");
+        }),
+        ("05-sync.png", async page =>
+        {
+            await page.Locator("[data-tasks-step-10]").ClickAsync(); // close the task
+            await page.Locator("#closeSidebar").ClickAsync();
+            await OpenHomeAsync(page);
+            await OpenSyncSidebarAsync(page);
+        })
+    ];
+
+    private static async Task OpenDetailAsync(IPage page, string titles, string title, string detail)
+    {
+        await page.Locator(titles).Filter(new LocatorFilterOptions { HasTextString = title }).ClickAsync();
+        await Assertions.Expect(page.Locator(detail)).ToBeVisibleAsync();
+        await ScrollDetailToTopAsync(page, detail);
+    }
+
+    private static async Task OpenHomeAsync(IPage page)
+    {
+        await page.Locator("[data-main-step-2]").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-habits-step-2]").First).ToBeVisibleAsync(); // the last of the three columns
+    }
+
+    // For the website only: the store set shows Home beside Sync.
     private static (string File, Func<IPage, Task> Scene) HomeScene =>
         ("10-home.png", async page =>
         {
             await page.Locator("#closeSidebar").ClickAsync();
-            await page.Locator("[data-main-step-2]").ClickAsync();
-            await Assertions.Expect(page.Locator("main#main-content")).ToBeVisibleAsync();
+            await OpenHomeAsync(page);
         });
 
-    // Play takes 8 per folder, Apple 10 per device size, Microsoft 10 desktop - so the phone and
-    // tablet folders stop at the eight, and scene 10 is desktop-only because Home needs the width.
+    // Play takes 8 per folder, Apple 10 per device size, so iPhone and iPad add Data and Sync.
     private static (string File, Func<IPage, Task> Scene)[] ScenesFor(string target) => target switch
     {
         "play-phone" or "play-tablet-7" or "play-tablet-10" => Scenes,
-        "desktop" => [.. Scenes, SyncScene, HomeScene],
-        _ => [.. Scenes, SyncScene]
+        "desktop" => DesktopScenes,
+        _ => [.. Scenes, DataScene, SyncScene]
     };
 
     // The article set, for the two SEO.md pieces on customization and on search.
@@ -278,8 +372,29 @@ public class StoreScreenshotTests : PlaywrightTest
     private static string WebImages => Path.Combine(RepoRoot, "OpenHabitTracker.Web", "images");
 
     // The prefix is load-bearing: ClearCapturedShots deletes Prefix + "*.png" in the destination,
-    // and this destination also holds the nineteen site screenshots.
+    // and this destination also holds the site screenshots.
     private static Destination[] ArticleDestination => [new(WebImages, "article-")];
+
+    // The site shows one screen per image, on desktop too, under the scene's name without its number.
+    private static (string File, Func<IPage, Task> Scene)[] WebScenes(params (string File, Func<IPage, Task> Scene)[] last) =>
+    [
+        WebNotesScene, .. Scenes.Concat(last).Select(scene => (scene.File[(scene.File.IndexOf('-') + 1)..], scene.Scene))
+    ];
+
+    private static readonly (string File, Func<IPage, Task> Scene) WebNotesScene =
+        ("notes.png", async page =>
+        {
+            await page.Locator("[data-main-step-3]").ClickAsync();
+            await Assertions.Expect(page.Locator("[data-notes-step-2]").First).ToBeVisibleAsync();
+        });
+
+    // Home behind the sidebar, so one frame shows notes, tasks and habits next to the login.
+    private static readonly (string File, Func<IPage, Task> Scene) WebSyncScene =
+        ("11-sync.png", async page =>
+        {
+            await OpenHomeAsync(page);
+            await OpenSyncSidebarAsync(page);
+        });
 
     private static async Task OpenSettingsSidebarAsync(IPage page)
     {
@@ -374,6 +489,7 @@ public class StoreScreenshotTests : PlaywrightTest
         ("habit-detail-minimal.png", async page =>
         {
             await OpenSettingsSidebarAsync(page);
+            await SetToggleAsync(page, "ShowHabitCharts", false); // the pair is about the six blocks
             await SetDetailBlocksAsync(page, on: false);
 
             // The small calendar runs the opposite way to the six, so the pair differs in the list
@@ -446,16 +562,12 @@ public class StoreScreenshotTests : PlaywrightTest
     // The habit charts, for the statistics page. Its own prefix, so a rerun leaves the article set alone.
     private static Destination[] StatisticsDestination => [new(WebImages, "statistics-")];
 
-    // Practice Spanish carries a year of history in this seed, which is what fills the calendar and the
+    // Practice Spanish carries a year of history in the seed, which is what fills the calendar and the
     // weekday table. The five panels are taller than the viewport, so they are shot in two halves.
     private static (string File, Func<IPage, Task> Scene)[] StatisticsScenes =>
     [
         ("charts.png", async page =>
         {
-            await OpenSettingsSidebarAsync(page);
-            await SetToggleAsync(page, "ShowHabitCharts", true);
-            await page.Locator("#closeSidebar").ClickAsync();
-
             await page.Locator("[data-main-step-5]").ClickAsync(); // habits
             await page.Locator("[data-habits-step-2]").Filter(new LocatorFilterOptions { HasTextString = "Practice Spanish" }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-habits-step-29]")).ToBeVisibleAsync();
@@ -467,7 +579,7 @@ public class StoreScreenshotTests : PlaywrightTest
     //[Test]
     public async Task Capture_Statistics()
     {
-        string seedFile = SeedData.Write(Path.GetFullPath("seed-statistics.json"), yearOfSpanish: true);
+        string seedFile = SeedData.Write(Path.GetFullPath("seed-statistics.json"));
         Target desktop = Targets.Single(target => target.Name == "desktop");
 
         await CaptureSessionAsync(desktop, seedFile, StatisticsScenes, StatisticsDestination);
@@ -482,6 +594,20 @@ public class StoreScreenshotTests : PlaywrightTest
         Target desktop = Targets.Single(target => target.Name == "desktop");
 
         await CaptureSessionAsync(desktop, seedFile, ArticleScenes, ArticleDestination);
+
+        TestContext.Out.WriteLine(WebImages);
+    }
+
+    //[Test]
+    public async Task Capture_Web()
+    {
+        Target desktop = Targets.Single(target => target.Name == "desktop");
+        Target phone = Targets.Single(target => target.Name == "iphone-69");
+
+        await CaptureSessionAsync(desktop, SeedData.Write(Path.GetFullPath("seed-web-desktop.json")), WebScenes(DataScene, HomeScene, WebSyncScene),
+            [new(WebImages, "desktop-", OwnsPrefix: false)]);
+        await CaptureSessionAsync(phone, SeedData.Write(Path.GetFullPath("seed-web-phone.json"), foldForPhone: true), WebScenes(DataScene, SyncScene),
+            [new(WebImages, "phone-", OwnsPrefix: false)]);
 
         TestContext.Out.WriteLine(WebImages);
     }

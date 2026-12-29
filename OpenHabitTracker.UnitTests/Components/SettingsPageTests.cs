@@ -6,6 +6,7 @@ using OpenHabitTracker.Blazor;
 using OpenHabitTracker.Blazor.Pages;
 using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Entities;
+using OpenHabitTracker.Data.Models;
 using OpenHabitTracker.Services;
 
 namespace OpenHabitTracker.UnitTests.Components;
@@ -29,9 +30,9 @@ public class SettingsPageTests
         _app.Dispose();
     }
 
-    private async Task<IRenderedComponent<Settings>> Render(Dimensions? window = null)
+    private async Task<IRenderedComponent<Settings>> Render(Dimensions? window = null, Action<SettingsModel>? configure = null)
     {
-        await _app.Start();
+        await _app.Start(configure);
 
         return _app.Ctx.Render<Settings>(parameters => parameters
             .Add(p => p.StateChanged, new Ref<bool>())
@@ -199,13 +200,86 @@ public class SettingsPageTests
 
     // Home is a page of its own only where the layout shows it: on a wide screen and on a phone.
     [TestCase(1400, true)]
+    [TestCase(1280, true)]
+    [TestCase(1279, false)]
     [TestCase(1000, false)]
+    [TestCase(768, false)]
+    [TestCase(767, true)]
     [TestCase(400, true)]
-    public async Task StartPage_HomeIsOfferedOnWideAndNarrowScreens(int width, bool offered)
+    public async Task StartPage_AnotherPageChosen_HomeIsOfferedOnWideAndNarrowScreens(int width, bool offered)
     {
-        IRenderedComponent<Settings> cut = await Render(new Dimensions { Width = width, Height = 800 });
+        IRenderedComponent<Settings> cut = await Render(new Dimensions { Width = width, Height = 800 }, settings => settings.StartPage = "/notes");
 
         Assert.That(cut.FindAll("select[aria-label='Start page'] option[value='']"), Has.Count.EqualTo(offered ? 1 : 0));
+    }
+
+    // A select without an option for its value shows nothing at all.
+    [Test]
+    public async Task StartPage_TheChosenPageIsShownAtEveryWidth(
+        [Values(400, 767, 768, 1000, 1279, 1280, 1400)] int width,
+        [Values("", "/notes", "/tasks", "/habits")] string startPage)
+    {
+        IRenderedComponent<Settings> cut = await Render(new Dimensions { Width = width, Height = 800 }, settings => settings.StartPage = startPage);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("select[aria-label='Start page']").GetAttribute("value"), Is.EqualTo(startPage));
+            Assert.That(cut.FindAll($"select[aria-label='Start page'] option[value='{startPage}']"), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task EverySelect_HasAnOptionForItsValue_AtEveryWidth([Values(400, 767, 768, 1000, 1279, 1280, 1400)] int width, [Values("", "/notes")] string startPage)
+    {
+        CanNotify(permissionGranted: true);
+
+        IRenderedComponent<Settings> cut = await Render(new Dimensions { Width = width, Height = 800 }, settings => settings.StartPage = startPage);
+
+        List<string> blank = cut.FindAll("select")
+            .Where(select => !select.QuerySelectorAll("option").Any(option => (option.GetAttribute("value") ?? option.TextContent) == (select.GetAttribute("value") ?? "")))
+            .Select(select => $"{select.GetAttribute("aria-label")}: {select.GetAttribute("value")}")
+            .ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("select"), Has.Count.GreaterThan(15));
+            Assert.That(blank, Is.Empty);
+        });
+    }
+
+    // A backup from the desktop app brings Sync into the browser version, which has no such page and opens no sidebar.
+    [TestCase(false, false, "")]
+    [TestCase(true, false, "Sync")]
+    [TestCase(false, true, "Sync")]
+    public async Task StartSidebar_SyncChosen_IsShownAsNoneWhereTheHostHasNoSync(bool authAvailable, bool accountAvailable, string shown)
+    {
+        _app.AuthFragment.IsAuthAvailable.Returns(authAvailable);
+        _app.AuthFragment.IsAccountAvailable.Returns(accountAvailable);
+
+        IRenderedComponent<Settings> cut = await Render(configure: settings => settings.StartSidebar = "Sync");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("select[aria-label='Start sidebar']").GetAttribute("value"), Is.EqualTo(shown));
+            Assert.That(cut.FindAll($"select[aria-label='Start sidebar'] option[value='{shown}']"), Has.Count.EqualTo(1));
+            Assert.That(_app.ClientState.Settings.StartSidebar, Is.EqualTo("Sync"));
+        });
+    }
+
+    [Test]
+    public async Task StartSidebar_ShownAsNone_AnotherChoiceIsStored()
+    {
+        IRenderedComponent<Settings> cut = await Render(configure: settings => settings.StartSidebar = "Sync");
+
+        cut.Find("select[aria-label='Start sidebar']").Change("Search");
+
+        SettingsEntity stored = await Stored();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("select[aria-label='Start sidebar']").GetAttribute("value"), Is.EqualTo("Search"));
+            Assert.That(stored.StartSidebar, Is.EqualTo("Search"));
+        });
     }
 
     [TestCase(false, false, null)]

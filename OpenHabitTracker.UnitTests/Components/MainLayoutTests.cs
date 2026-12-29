@@ -139,8 +139,10 @@ public class MainLayoutTests
 
     [TestCase(1400, true)]
     [TestCase(1280, true)]
+    [TestCase(1279, false)]
     [TestCase(1000, false)]
     [TestCase(768, false)]
+    [TestCase(767, true)]
     [TestCase(400, true)]
     public async Task Home_ShownOnlyOnWideAndPhoneScreens(int width, bool shown)
     {

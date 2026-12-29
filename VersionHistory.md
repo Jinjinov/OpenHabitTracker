@@ -1,3 +1,8 @@
+# 1.2.9 - Jan, 2027
+
+- Improved the sidebar, the habit calendar and the choice of repeat days on very narrow screens
+- Fixed the Start page and Start sidebar settings sometimes showing nothing
+
 # 1.2.8 - Dec 28, 2026
 
 - Added a custom theme from your own CSS file, with stable class names for theme authors

@@ -548,6 +548,88 @@ public class HabitsPageTests
         });
     }
 
+    // From a column of 400 px the strip stands beside the title, in what is left of the row; below that it has a line of its own.
+    [TestCase(300, false, 6)]
+    [TestCase(399, false, 7)]
+    [TestCase(400, true, 1)]
+    [TestCase(449, true, 1)]
+    [TestCase(450, true, 2)]
+    public async Task CalendarStrip_StandsBesideTheTitleFromAColumnOf400(int columnWidth, bool beside, int cells)
+    {
+        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = columnWidth, Height = 800 }));
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        IElement strip = cut.Find("[data-habits-step-6]");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip.ClassList.Contains("d-flex"), Is.EqualTo(beside));
+            Assert.That(strip.QuerySelectorAll("[role='gridcell']"), Has.Length.EqualTo(cells));
+        });
+    }
+
+    [Test]
+    public async Task EmbeddedOnAWideWindow_HasOneColumn_WithTheStripBelowTheTitle()
+    {
+        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 640, Height = 800 }));
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters
+            .Add(p => p.IsEmbedded, true)
+            .AddCascadingValue("WindowDimensions", new Dimensions { Width = 1920, Height = 900 }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll(".child-column"), Has.Count.EqualTo(1));
+            Assert.That(cut.Find("[data-habits-step-6]").ClassList, Does.Not.Contain("d-flex"));
+            Assert.That(cut.FindAll("[data-habits-step-6] [role='gridcell']"), Has.Count.EqualTo(640 / 50));
+        });
+    }
+
+    // One column up to 1279 px: the open habit stands in place of its row. From 1280 px it has a column of its own and its row stays.
+    [TestCase(400, 1)]
+    [TestCase(767, 1)]
+    [TestCase(768, 1)]
+    [TestCase(1279, 1)]
+    [TestCase(1280, 2)]
+    [TestCase(1920, 2)]
+    public async Task OpenHabit_HasAColumnOfItsOwnFrom1280(int width, int columns)
+    {
+        await Seed(null, Daily("Run", 2), Daily("Read", 1));
+        long runId = IdOf("Run");
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters
+            .Add(p => p.Id, runId)
+            .AddCascadingValue("WindowDimensions", new Dimensions { Width = width, Height = 900 }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll(".child-column"), Has.Count.EqualTo(columns));
+            Assert.That(cut.FindAll(".child-column")[^1].QuerySelectorAll("#habit-component"), Has.Length.EqualTo(1));
+            Assert.That(Titles(cut), Is.EqualTo(columns == 2 ? new[] { "Run", "Read" } : new[] { "Read" }));
+        });
+    }
+
+    [TestCase(400, 0)]
+    [TestCase(1279, 0)]
+    [TestCase(1280, 1)]
+    public async Task NothingOpen_TheStatisticsAreInTheLastColumn(int width, int column)
+    {
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters
+            .AddCascadingValue("WindowDimensions", new Dimensions { Width = width, Height = 900 }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll(".child-column"), Has.Count.EqualTo(column + 1));
+            Assert.That(cut.FindAll(".child-column")[^1].TextContent, Does.Contain("This week"));
+            Assert.That(cut.FindComponents<OpenHabitTracker.Blazor.Components.HabitsStatisticsComponent>(), Has.Count.EqualTo(1));
+        });
+    }
+
     [Test]
     public async Task SmallCalendar_ClickToday_UpdatesTheBadge()
     {

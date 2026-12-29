@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OpenHabitTracker.App;
+using OpenHabitTracker.Data;
 
 namespace OpenHabitTracker.EndToEndTests.Screenshot;
 
@@ -30,14 +31,31 @@ public static class SeedData
     private static DateTime EndBeforeNow(DateTime start, int minutes, double day, int salt) =>
         start.AddMinutes(minutes) <= Now ? start : Now.AddMinutes(-(5 + Spread(day, salt, 25) + minutes));
 
-    private static object[] Times(int targetMinutes, int targetQuantity, double[] daysAgo) =>
+    // The widest frame, the iPad, shows thirteen weeks in a strip of week cells.
+    private const int StripWeeks = 13;
+
+    // The same days in every week, counted back from today.
+    private static double[] Weekly(params int[] daysAgo) =>
+    [
+        .. Enumerable.Range(0, StripWeeks).SelectMany(week => daysAgo.Select(day => (double)(week * 7 + day)))
+    ];
+
+    // From yesterday back, so a habit planned for later today is still waiting to be done.
+    private static double[] OnWeekdays(params DayOfWeek[] weekdays) =>
+    [
+        .. Enumerable.Range(1, StripWeeks * 7)
+            .Where(day => weekdays.Contains(Now.Date.AddDays(-day).DayOfWeek))
+            .Select(day => (double)day)
+    ];
+
+    private static object[] Times(int targetMinutes, int targetQuantity, double[] daysAgo, TimeOnly? plannedTime) =>
         daysAgo.Select(day =>
         {
             int minutes = Math.Max(5, targetMinutes - targetMinutes / 3 + Spread(day, 5, targetMinutes * 2 / 3 + 1));
             int quantity = targetQuantity == 1 ? 1 : Math.Max(1, targetQuantity - 3 + Spread(day, 11, 5));
 
             DateTime start = EndBeforeNow(Now.Date.AddDays(-day)
-                .AddHours(6 + Spread(day, 3, 4))
+                .AddHours(plannedTime?.Hour ?? 6 + Spread(day, 3, 4))
                 .AddMinutes(5 * Spread(day, 7, 12)), minutes, day, 29);
 
             return (object)new
@@ -93,9 +111,10 @@ public static class SeedData
     // Duration and the completion history are generated together from targetMinutes,
     // so the day cells can never show a time the habit does not claim to take.
     private static object Habit(string title, string color, int priority, int repeatCount, int repeatInterval,
-        int repeatPeriod, int displayMetric, int targetQuantity, int targetMinutes, double[] daysAgo, object[] items)
+        int repeatPeriod, int displayMetric, int targetQuantity, int targetMinutes, double[] daysAgo, object[] items,
+        Weekdays repeatWeekdays = Weekdays.None, TimeOnly? plannedTime = null)
     {
-        object[] times = Times(targetMinutes, targetQuantity, daysAgo);
+        object[] times = Times(targetMinutes, targetQuantity, daysAgo, plannedTime);
 
         // A habit never starts after its first completion, or the charts clip the history they draw.
         double startDaysAgo = Math.Max(56, daysAgo.Max());
@@ -105,6 +124,8 @@ public static class SeedData
             RepeatCount = repeatCount,
             RepeatInterval = repeatInterval,
             RepeatPeriod = repeatPeriod,
+            RepeatWeekdays = repeatWeekdays,
+            PlannedTime = plannedTime,
             DisplayMetric = displayMetric,
             TargetQuantity = targetQuantity,
             LastTimeDoneAt = ((dynamic)times[0]).CompletedAt,
@@ -121,16 +142,14 @@ public static class SeedData
         };
     }
 
-    private static readonly double[] SpanishRecent = [1, 2, 4, 5, 8, 9, 12, 15];
-
-    // A year of Spanish behind the recent weeks, for the chart captures only: the year calendar and
-    // the weekday table need months of data to show anything, and the store lists must not change.
+    // A year of Spanish behind the recent weeks, for the charts: the year calendar and the weekday
+    // table need months of data to show anything.
     // A daily habit, so the streaks are counted in days, the unit people know them in, and one
     // measured in minutes with a title that says nothing else, so the charts read the way it sounds.
     // Most days done, with a two week break, so the streak list has runs of different lengths.
     private static double[] SpanishYear =>
     [
-        .. SpanishRecent,
+        1, 2, 4, 5, 8, 9, 12, 15,
         .. Enumerable.Range(16, 349)
             .Where(day => (day < 150 || day > 163) && Spread(day, 43, 10) < 8)
             .Select(day => (double)day)
@@ -152,7 +171,7 @@ public static class SeedData
         [0] = false, [1] = true, [2] = true, [3] = false, [4] = true, [5] = true
     };
 
-    public static string Write(string path, bool foldForPhone = false, bool yearOfSpanish = false)
+    public static string Write(string path, bool foldForPhone = false)
     {
         object data = new
         {
@@ -160,6 +179,8 @@ public static class SeedData
             {
                 ShowColor = false,          // a text dropdown - frame is better spent on the item
                 HideCompletedTasks = false, // finished work stays visible
+                ShowHabitCharts = true,
+                ShowSmallCalendarInRepeatPeriod = true,
                 FoldSection = foldForPhone ? PhoneFolded : AllOpen
             },
             // Checklist items are deliberately rare - two habits and two tasks carry one,
@@ -178,12 +199,14 @@ public static class SeedData
                     ],
                     [
                         Habit("Morning run", "bg-primary-subtle", 4, 3, 1, 1, 0, 1, 35,
-                            [1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26],
-                            [Item("Warm up"), Item("Easy five kilometres"), Item("Cool down")]),
+                            OnWeekdays(DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday),
+                            [Item("Warm up"), Item("Easy five kilometres"), Item("Cool down")],
+                            Weekdays.Monday | Weekdays.Wednesday | Weekdays.Friday, new TimeOnly(7, 0)),
                         Habit("Drink water", "bg-primary-subtle", 3, 1, 1, 0, 2, 8, 5,
                             [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12], []),
                         Habit("Strength training", "bg-primary-subtle", 3, 2, 1, 1, 1, 1, 45,
-                            [2, 5, 9, 12, 16, 19, 23, 26], []),
+                            OnWeekdays(DayOfWeek.Monday, DayOfWeek.Thursday), [],
+                            Weekdays.Monday | Weekdays.Thursday, new TimeOnly(18, 0)),
                         Habit("Lights out before midnight", "bg-primary-subtle", 2, 1, 1, 0, 0, 1, 5,
                             [0, 1, 2, 4, 5, 6, 8, 9, 11, 12, 13], [])
                     ]),
@@ -208,7 +231,7 @@ public static class SeedData
                         Habit("Deep work block", "bg-info-subtle", 4, 1, 1, 0, 1, 1, 90,
                             [0, 1, 3, 4, 7, 8, 10, 11, 14, 15], []),
                         Habit("Weekly review", "bg-info-subtle", 2, 1, 1, 1, 1, 1, 30,
-                            [2, 9, 16, 23, 30, 37],
+                            Weekly(2),
                             [Item("Close what is finished"), Item("Empty the inbox"), Item("Plan next week")])
                     ]),
                 Category("Learning",
@@ -224,9 +247,10 @@ public static class SeedData
                         Habit("Read 20 pages", "bg-secondary-subtle", 3, 1, 1, 0, 1, 1, 30,
                             [0, 1, 2, 3, 5, 6, 7, 10, 12, 13, 15, 18], []),
                         Habit("Practice Spanish", "bg-secondary-subtle", 2, 1, 1, 0, 1, 1, 20,
-                            yearOfSpanish ? SpanishYear : SpanishRecent, []),
+                            SpanishYear, []),
+                        // Three days without it, on a habit due every 2.3, so one row is overdue at any hour of the day.
                         Habit("Piano", "bg-secondary-subtle", 2, 3, 1, 1, 1, 1, 40,
-                            [2, 4, 6, 9, 11, 13, 16, 18], [])
+                            Weekly(3, 5, 7), [])
                     ]),
                 Category("Home",
                     [
@@ -238,21 +262,21 @@ public static class SeedData
                     ],
                     [
                         Habit("Water the plants", "bg-secondary-subtle", 2, 1, 1, 1, 0, 1, 10,
-                            [3, 10, 17, 24, 31], []),
+                            Weekly(3), []),
                         Habit("Clear the desk", "bg-secondary-subtle", 1, 1, 1, 0, 0, 1, 5,
                             [0, 2, 3, 6, 8, 9, 12, 14], [])
                     ]),
                 Category("Personal",
                     [
-                        Note("Gift ideas", "- climbing shoes, half a size up\n- the hand grinder, not the electric one\n- tickets for the November concert", "bg-secondary-subtle", 1, 30)
+                        Note("Gift ideas", "- climbing shoes, half a size up\n- the hand grinder, not the electric one\n- tickets for the jazz concert", "bg-secondary-subtle", 1, 30)
                     ],
                     [
                         Task("Renew the passport", "bg-secondary-subtle", 5, 10, "02:00:00", []),
-                        Task("Book the October flights", "bg-secondary-subtle", 3, 12, "00:45:00", [], 4)
+                        Task("Book the flights", "bg-secondary-subtle", 3, 12, "00:45:00", [], 4)
                     ],
                     [
                         Habit("Call family", "bg-secondary-subtle", 3, 1, 1, 1, 0, 1, 25,
-                            [4, 11, 18, 25], []),
+                            Weekly(4), []),
                         Habit("Journal", "bg-secondary-subtle", 2, 1, 1, 0, 1, 1, 15,
                             [0, 1, 3, 4, 5, 8, 10, 11, 14, 16, 17], [])
                     ])

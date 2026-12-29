@@ -168,6 +168,38 @@ html, body {
     }
 }
 
+/* Windows narrower than the 350px of the sidebar, of the seven days of a calendar and of its four months.
+   Those widths are inline styles, hence the !important. */
+@media (max-width: 349.98px) {
+
+    #sidebar-container {
+        min-width: 0 !important;
+    }
+
+    .oht-detail-calendar > div,
+    .oht-calendar-nav,
+    .repeat-days-picker {
+        width: 100% !important;
+    }
+
+    .oht-calendar-large .oht-cell,
+    .oht-calendar-large .oht-weekday,
+    .repeat-days-picker [role="toolbar"] > .btn {
+        width: calc(100% / 7) !important;
+    }
+
+    .oht-calendar-large .oht-cell-month,
+    .oht-calendar-large .oht-cell-year,
+    .repeat-days-picker [role="group"].flex-wrap > .btn {
+        width: 25% !important;
+    }
+
+    .repeat-days-picker [role="group"]:not(.flex-wrap) > .btn {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
 @media (min-width: 768px) {
 
     /* Desktop: hide scrollbar in parent row */

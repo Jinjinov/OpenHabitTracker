@@ -64,7 +64,8 @@
         <div class="list-group-item" data-settings-step-3>
             <small>@Loc["Start page"]:</small>
             <InputSelect class="form-select" aria-label="@Loc["Start page"]" Value="_settings.StartPage" ValueExpression="() => _settings.StartPage" TValue="string" ValueChanged="SaveStartPage">
-                @if (WindowDimensions?.Width >= 1280 || WindowDimensions?.Width < 768)
+                @* In between, the top bar has no Home, so it is offered only while it is the chosen page: a select without an option for its value is blank. *@
+                @if (WindowDimensions?.Width >= 1280 || WindowDimensions?.Width < 768 || string.IsNullOrEmpty(_settings.StartPage))
                 {
                     <option value="">@Loc["Home"]</option>
                 }
@@ -76,7 +77,7 @@
 
         <div class="list-group-item" data-settings-step-4>
             <small>@Loc["Start sidebar"]:</small>
-            <InputSelect class="form-select" aria-label="@Loc["Start sidebar"]" Value="_settings.StartSidebar" ValueExpression="() => _settings.StartSidebar" TValue="string" ValueChanged="SaveStartSidebar">
+            <InputSelect class="form-select" aria-label="@Loc["Start sidebar"]" Value="_shownStartSidebar" ValueExpression="() => _settings.StartSidebar" TValue="string" ValueChanged="SaveStartSidebar">
                 <option value="">@Loc["None"]</option>
                 <option value="Menu">@Loc["Menu"]</option>
                 <option value="Trash">@Loc["Trash"]</option>
@@ -84,7 +85,7 @@
                 <option value="Settings">@Loc["Settings"]</option>
                 <option value="Categories">@Loc["Categories"]</option>
                 <option value="Data">@Loc["Data"]</option>
-                @if (AuthFragment.IsAuthAvailable || AuthFragment.IsAccountAvailable)
+                @if (_hasSync)
                 {
                     <option value="Sync">@Loc[AuthFragment.IsAuthAvailable ? "Sync" : "Account"]</option>
                 }
@@ -526,6 +527,11 @@
     public Dimensions? WindowDimensions { get; set; }
 
     SettingsModel _settings => ClientState.Settings;
+
+    bool _hasSync => AuthFragment.IsAuthAvailable || AuthFragment.IsAccountAvailable;
+
+    // An import can bring Sync to a host without it, where no sidebar opens at the start.
+    string _shownStartSidebar => _settings.StartSidebar == nameof(Sync) && !_hasSync ? string.Empty : _settings.StartSidebar;
 
 
     async Task UpdateAndRefresh()

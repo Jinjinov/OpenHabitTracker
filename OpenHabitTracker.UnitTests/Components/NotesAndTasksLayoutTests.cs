@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Web;
 using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor;
+using OpenHabitTracker.Blazor.Components;
 using OpenHabitTracker.Blazor.Pages;
 using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Models;
@@ -50,6 +51,91 @@ public class NotesAndTasksLayoutTests
         cut.FindAll($"button[id^='{prefix}-item-']").Select(x => x.TextContent.Trim()).ToList();
 
     private static readonly Dimensions _wide = new() { Width = 1400, Height = 900 };
+
+    // One column up to 1279 px: the open item stands in place of its row. From 1280 px it has a column of its own and its row stays.
+    [TestCase(400, 1)]
+    [TestCase(767, 1)]
+    [TestCase(768, 1)]
+    [TestCase(1279, 1)]
+    [TestCase(1280, 2)]
+    [TestCase(1920, 2)]
+    public async Task Notes_OpenNote_HasAColumnOfItsOwnFrom1280(int width, int columns)
+    {
+        await Seed();
+        long id = NoteId("Diet");
+
+        IRenderedComponent<Notes> cut = _app.Ctx.Render<Notes>(parameters => parameters
+            .Add(p => p.Id, id)
+            .AddCascadingValue("WindowDimensions", new Dimensions { Width = width, Height = 900 }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll(".child-column"), Has.Count.EqualTo(columns));
+            Assert.That(cut.FindAll(".child-column")[^1].QuerySelectorAll("#note-component"), Has.Length.EqualTo(1));
+            Assert.That(Titles(cut, "note"), Is.EqualTo(columns == 2 ? new[] { "Diet", "Rooms" } : new[] { "Rooms" }));
+        });
+    }
+
+    [TestCase(400, 1)]
+    [TestCase(767, 1)]
+    [TestCase(768, 1)]
+    [TestCase(1279, 1)]
+    [TestCase(1280, 2)]
+    [TestCase(1920, 2)]
+    public async Task Tasks_OpenTask_HasAColumnOfItsOwnFrom1280(int width, int columns)
+    {
+        await Seed();
+        long id = TaskId("Doctor");
+
+        IRenderedComponent<Tasks> cut = _app.Ctx.Render<Tasks>(parameters => parameters
+            .Add(p => p.Id, id)
+            .AddCascadingValue("WindowDimensions", new Dimensions { Width = width, Height = 900 }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll(".child-column"), Has.Count.EqualTo(columns));
+            Assert.That(cut.FindAll(".child-column")[^1].QuerySelectorAll("#task-component"), Has.Length.EqualTo(1));
+            Assert.That(Titles(cut, "task"), Is.EqualTo(columns == 2 ? new[] { "Doctor", "Paint" } : new[] { "Paint" }));
+        });
+    }
+
+    private static List<int> ColumnsWith<T>(IRenderedComponent<T> cut, string text) where T : IComponent =>
+        cut.FindAll(".child-column").Select((column, index) => (column, index)).Where(x => x.column.TextContent.Contains(text)).Select(x => x.index).ToList();
+
+    // The statistics of the week move into the second column with it, and are never shown twice.
+    [TestCase(400, 0)]
+    [TestCase(1279, 0)]
+    [TestCase(1280, 1)]
+    public async Task NotesAndTasks_NothingOpen_TheStatisticsAreInTheLastColumn(int width, int column)
+    {
+        await Seed();
+
+        Dimensions window = new() { Width = width, Height = 900 };
+        IRenderedComponent<Notes> notes = _app.Ctx.Render<Notes>(parameters => parameters.AddCascadingValue("WindowDimensions", window));
+        IRenderedComponent<Tasks> tasks = _app.Ctx.Render<Tasks>(parameters => parameters.AddCascadingValue("WindowDimensions", window));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notes.FindComponents<NotesStatisticsComponent>(), Has.Count.EqualTo(1));
+            Assert.That(tasks.FindComponents<TasksStatisticsComponent>(), Has.Count.EqualTo(1));
+            Assert.That(ColumnsWith(notes, "Total"), Is.EqualTo(new[] { column }));
+            Assert.That(ColumnsWith(tasks, "Total"), Is.EqualTo(new[] { column }));
+            Assert.That(notes.FindAll(".child-column"), Has.Count.EqualTo(column + 1));
+            Assert.That(tasks.FindAll(".child-column"), Has.Count.EqualTo(column + 1));
+        });
+    }
+
+    // On Home each list is one of three columns, however wide the window is.
+    [Test]
+    public async Task NotesAndTasks_EmbeddedOnAWideWindow_HaveOneColumn()
+    {
+        await Seed();
+
+        IRenderedComponent<Notes> notes = _app.Ctx.Render<Notes>(parameters => parameters.Add(p => p.IsEmbedded, true).AddCascadingValue("WindowDimensions", _wide));
+        IRenderedComponent<Tasks> tasks = _app.Ctx.Render<Tasks>(parameters => parameters.Add(p => p.IsEmbedded, true).AddCascadingValue("WindowDimensions", _wide));
+
+        Assert.That((notes.FindAll(".child-column").Count, tasks.FindAll(".child-column").Count), Is.EqualTo((1, 1)));
+    }
 
     [Test]
     public async Task Notes_WideWindow_OpenAndClose_EditorInTheSecondColumnAndFocusBack()
