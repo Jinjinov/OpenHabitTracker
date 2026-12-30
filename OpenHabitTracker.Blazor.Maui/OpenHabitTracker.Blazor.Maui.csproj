@@ -80,6 +80,14 @@
         <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     </PropertyGroup>
 
+    <!-- Google Play requires R8 shrinking, optimization and obfuscation of the Java code.
+         The Android workload has to be 36.1.135 or later: with an older one R8 removes Java fields
+         that the bindings read, and the app builds but crashes. -->
+    <PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Release'">
+        <AndroidLinkTool>r8</AndroidLinkTool>
+        <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
+    </PropertyGroup>
+
     <ItemGroup>
         <!-- App Icon -->
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#808080" />
