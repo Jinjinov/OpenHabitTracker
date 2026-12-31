@@ -128,6 +128,22 @@ public abstract class MacCatalystTest : DeviceTest<MacDriver>
         return Convert.ToInt32(Driver.ExecuteScript("macos: queryAppState", new Dictionary<string, object> { ["bundleId"] = BundleId }));
     }
 
+    // Whether macOS shows the app in front, asked from macOS itself: queryAppState can keep its old answer
+    // when something other than the session, like a click on a notification, brings the app to the front.
+    protected static bool IsInFront()
+    {
+        return LsAppInfo("info", "-only", "bundleid", LsAppInfo("front").Trim()).Contains($"\"{BundleId}\"");
+    }
+
+    private static string LsAppInfo(params string[] options)
+    {
+        using System.Diagnostics.Process process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("lsappinfo", options) { RedirectStandardOutput = true })!;
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        return output;
+    }
+
     protected void TerminateApp()
     {
         Driver.ExecuteScript("macos: terminateApp", new Dictionary<string, object> { ["bundleId"] = BundleId });

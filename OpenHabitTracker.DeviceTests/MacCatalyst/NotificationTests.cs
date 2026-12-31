@@ -222,7 +222,7 @@ public class NotificationTests : MacCatalystTest
         Assert.That(WaitUntil(() => Driver.FindElements(banner).Count > 0, TimeSpan.FromMinutes(5)), Is.True, "The reminder never arrived");
         Driver.FindElement(banner).Click();
 
-        Assert.That(WaitUntil(() => AppState() == 4, StartupTimeout), Is.True, "The click did not bring the app to the foreground");
+        Assert.That(WaitUntil(IsInFront, StartupTimeout), Is.True, "The click did not bring the app to the foreground");
         Driver.ExecuteScript("macos: activateApp", new Dictionary<string, object> { ["bundleId"] = BundleId });
     }
 
