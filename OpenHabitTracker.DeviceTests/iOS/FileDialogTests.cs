@@ -134,7 +134,7 @@ public class FileDialogTests : IosTest
         // The save dialog's navigation bar ends with its Save button.
         Driver.Context = NativeContext;
         OpenOnMyIPhoneInPicker();
-        Driver.FindElement(MobileBy.IosClassChain("**/XCUIElementTypeNavigationBar[`name == 'FullDocumentManagerViewControllerNavigationBar'`]/**/XCUIElementTypeButton[-1]")).Click();
+        WaitForNativeElement(MobileBy.IosClassChain("**/XCUIElementTypeNavigationBar[`name == 'FullDocumentManagerViewControllerNavigationBar'`]/**/XCUIElementTypeButton[-1]")).Click();
 
         string? path = null;
         Assert.That(WaitUntil(() => (path = Directory.GetFiles(folder, "OpenHabitTracker.*.json").FirstOrDefault()) is not null, DefaultTimeout), Is.True, $"Nothing was written to {folder}");

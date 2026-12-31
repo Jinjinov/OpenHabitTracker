@@ -154,10 +154,11 @@ public class CompletionTimeTests : IosTest
         ConfirmPicker();
     }
 
-    // WebKit's pickers open in a popover, which sets the value with its check mark, a button named "selected".
+    // WebKit's pickers open in a popover, which sets the value with its check mark.
+    // The check mark is the popover's last button; its name is not the same in every iOS version.
     private void ConfirmPicker()
     {
-        WaitForNativeElement(MobileBy.IosNSPredicate("type == 'XCUIElementTypeButton' AND name == 'selected'")).Click();
+        WaitForNativeElement(MobileBy.IosClassChain("**/XCUIElementTypePopover/**/XCUIElementTypeButton[-1]")).Click();
     }
 
     // Closes and reopens the habit's detail, selects the week again, and returns the date the time list shows for it.

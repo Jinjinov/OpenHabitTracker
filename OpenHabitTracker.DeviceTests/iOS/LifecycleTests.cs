@@ -79,10 +79,12 @@ public class LifecycleTests : IosTest
     [Test]
     public void HabitList_OpenedInLandscapeAndTurned_TodaysCellIsOnTheScreen()
     {
-        Rotate(ScreenOrientation.Landscape);
-
         ReinstallApp();
         LaunchApp();
+
+        // The home screen of an iPhone does not turn to landscape, so the app is turned before the page that counts the days opens.
+        Rotate(ScreenOrientation.Landscape);
+        Assert.That(WaitUntil(() => WebViewFrame().Width > WebViewFrame().Height, DefaultTimeout), Is.True, "The screen did not rotate");
 
         SwitchToWebView();
         OpenPage(HabitsPage);

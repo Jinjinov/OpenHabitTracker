@@ -353,7 +353,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
         Driver.PushFile($"{OnMyIPhone}/{deviceName}", File.ReadAllBytes(localPath));
     }
 
-    // On My iPhone in the host's file system.
+    // On My iPhone in the host's file system. A new simulator can still lack the folder, so it is created.
     protected string OnMyIPhoneOnHost()
     {
         string groups = Simctl("get_app_container", Udid, "com.apple.DocumentsApp", "groups");
@@ -362,7 +362,7 @@ public abstract class IosTest : DeviceTest<IOSDriver>
             .Select(line => line.Split('\t'))
             .Single(columns => columns[0] == "group.com.apple.FileProvider.LocalStorage")[1];
 
-        return Path.Combine(group.Trim(), "File Provider Storage");
+        return Directory.CreateDirectory(Path.Combine(group.Trim(), "File Provider Storage")).FullName;
     }
 
     // Native context: in the system picker or save dialog, opens On My iPhone.
