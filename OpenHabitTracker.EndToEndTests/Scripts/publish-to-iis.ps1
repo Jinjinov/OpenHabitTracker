@@ -18,6 +18,9 @@ if (Test-Path $record) { Remove-Item $record }
 # Taken before the build, so a file changed while it runs makes the record old, not the build look current.
 $source = & "$PSScriptRoot\..\..\TestShared\source-hash.ps1" -Project OpenHabitTracker.Blazor.Wasm
 
+# The publish leaves every file that is as new as its own, like one from a later publish of another checkout, so all of them are made old first.
+if (Test-Path $Output) { Get-ChildItem $Output -Recurse -File | ForEach-Object { $_.LastWriteTime = '2000-01-01' } }
+
 dotnet publish (Join-Path $PSScriptRoot '..\..\OpenHabitTracker.Blazor.Wasm') -c Release -o $Output *> $LogFile
 if ($LASTEXITCODE -ne 0) { throw "The publish failed, see $LogFile" }
 
