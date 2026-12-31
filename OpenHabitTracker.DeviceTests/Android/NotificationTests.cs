@@ -200,6 +200,7 @@ public class NotificationTests : AndroidTest
         OpenPage(HabitsPage);
         AddItem(title);
         Row(HabitRows, title)!.Click();
+        WaitForElement("#habit-component [data-habits-step-34] select");
         RunScript("""
             const select = document.querySelector('#habit-component [data-habits-step-34] select');
             select.value = [...select.options].find(option => option.text === arguments[0]).value;
