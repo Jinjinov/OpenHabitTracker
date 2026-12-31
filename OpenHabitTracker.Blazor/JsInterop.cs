@@ -177,6 +177,12 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         await module.InvokeVoidAsync("setVisibleAction", name, dotnetRef);
     }
 
+    public async ValueTask<bool> HasUnsavedText()
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        return await module.InvokeAsync<bool>("hasUnsavedText");
+    }
+
     public async ValueTask<bool> IsEditing()
     {
         IJSObjectReference module = await _moduleTask.Value;

@@ -564,6 +564,35 @@ public class MainLayoutTests
         cut.WaitForAssertion(() => Assert.That(Navigation.Uri, Does.EndWith("/habits/3")));
     }
 
+    // A poll that finds a newer change asks the page first. The page cannot answer before it is drawn or after its connection dropped.
+    [TestCase("nothing typed", true)]
+    [TestCase("typing", false)]
+    [TestCase("no page", true)]
+    public async Task Sync_NewerChange_IsLoadedUnlessATextIsTyped(string page, bool loaded)
+    {
+        int asked = 0;
+        _app.JsInterop.HasUnsavedText().Returns(_ =>
+        {
+            Interlocked.Increment(ref asked);
+            return page == "no page" ? ValueTask.FromException<bool>(new InvalidOperationException("no page")) : ValueTask.FromResult(page == "typing");
+        });
+        _app.Ctx.Services.AddScoped(services => new RemoteDataSync(services.GetRequiredService<ClientState>()) { PollInterval = TimeSpan.FromMilliseconds(20) });
+        await _app.Start();
+
+        IRenderedComponent<Main> cut = RenderMain();
+        cut.WaitForElement("#main-content");
+        _app.CultureTarget.ClearReceivedCalls();
+
+        // The first poll has loaded nothing yet, so every stamp is newer.
+        await cut.InvokeAsync(() => _app.Get<RemoteDataSync>().StartPolling());
+
+        // Every repaint after a load sets the language.
+        bool Repainted() => _app.CultureTarget.ReceivedCalls().Any();
+
+        Assert.That(SpinWait.SpinUntil(() => loaded ? Repainted() : Volatile.Read(ref asked) > 3, TimeSpan.FromSeconds(10)), Is.True);
+        Assert.That(Repainted(), Is.EqualTo(loaded));
+    }
+
     [Test]
     public async Task AriaCurrent_IgnoresTheQueryAndTheTrailingSlash()
     {

@@ -15,6 +15,7 @@ public class RemoteDataSync(ClientState clientState) : IAsyncDisposable
     private readonly TimeSpan _unreachableInterval = TimeSpan.FromSeconds(60);
 
     private Action? _refresh;
+    private Func<Task<bool>>? _hasUnsavedText;
     private Func<Task>? _signedOut;
     private bool _signingOut;
 
@@ -82,6 +83,11 @@ public class RemoteDataSync(ClientState clientState) : IAsyncDisposable
         _refresh = refresh;
     }
 
+    public void SetUnsavedTextCheck(Func<Task<bool>> hasUnsavedText)
+    {
+        _hasUnsavedText = hasUnsavedText;
+    }
+
     public void SetSignedOutAction(Func<Task> signedOut)
     {
         _signedOut = signedOut;
@@ -145,7 +151,9 @@ public class RemoteDataSync(ClientState clientState) : IAsyncDisposable
                         // Skipped while a refresh started elsewhere is running - a delete-all stamps
                         // LastChangeAt and then refreshes itself - because two refreshes overlapping
                         // null each other's dictionaries. The next tick still sees the change.
-                        if (!_clientState.IsRefreshing && _lastRefreshAt < lastChangeAt)
+                        // Skipped also while a text is typed, because the new data can sort the list anew,
+                        // which replaces the open detail and the text in it.
+                        if (_lastRefreshAt < lastChangeAt && !await HasUnsavedText() && !_clientState.IsRefreshing)
                         {
                             await _clientState.RefreshState();
 
@@ -190,6 +198,8 @@ public class RemoteDataSync(ClientState clientState) : IAsyncDisposable
         if (signedOut)
             _ = ReportSignedOut();
     }
+
+    private async Task<bool> HasUnsavedText() => _hasUnsavedText is not null && await _hasUnsavedText();
 
     // A call that failed outside the poller knows before the next tick does.
     public void ReportServerUnreachable() => SetServerUnreachable(true);

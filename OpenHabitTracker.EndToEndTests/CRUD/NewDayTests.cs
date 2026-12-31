@@ -110,6 +110,49 @@ public class NewDayTests : BaseTest
         await Expect(TitleInput()).ToHaveValueAsync("Read a chapter");
     }
 
+    // A field outside the open detail keeps its text through a redraw, so a cursor left in it must not hold the page on yesterday.
+    [Test]
+    public async Task CursorLeftInTheSearch_ThePageFollowsMidnight_AndTheSearchStays()
+    {
+        await StartAtAsync(_evening);
+        await AddItemAsync("Read");
+        await Page.Locator("[data-main-step-6]").ClickAsync();
+
+        ILocator search = Page.Locator("#sidebar-container input[aria-label='Search']");
+        await search.PressSequentiallyAsync("Rea");
+
+        await Page.Clock.FastForwardAsync("05:00");
+
+        await Expect(LastCell()).ToHaveAttributeAsync("aria-label", Label(_morning));
+        await Expect(search).ToHaveValueAsync("Rea");
+        await Expect(search).ToBeFocusedAsync();
+    }
+
+    // Done the day before: until midnight today can still continue the streak, and after it today has passed without a completion.
+    [Test]
+    public async Task DayPassedWithoutACompletion_TheCurrentStreakOfTheOpenHabitEnds()
+    {
+        await StartAtAsync(new DateTime(2026, 11, 24, 20, 0, 0));
+        await OpenSidebarAsync("bi-gear");
+        await Page.Locator("label[for='ShowHabitStatistics']").ClickAsync();
+        await CloseSidebarAsync();
+        await AddItemAsync("Read");
+        await LastCell().ClickAsync();
+        await WaitForIndexedDbAsync("TimeEntity", "times => times.length === 1");
+
+        await Page.Clock.SetSystemTimeAsync(_evening);
+        await ReturnToTheAppAsync();
+        await Expect(LastCell()).ToHaveAttributeAsync("aria-label", Label(_evening));
+
+        await Page.Locator("[data-habits-step-2]").ClickAsync();
+        await Expect(Page.Locator("#habit-component")).ToContainTextAsync("Current streak: 1");
+
+        await Page.Clock.FastForwardAsync("05:00");
+
+        await Expect(Page.Locator("#habit-component")).ToContainTextAsync("Current streak: 0");
+        await Expect(Page.Locator("#habit-component")).ToContainTextAsync("Best streak: 1");
+    }
+
     // The page and the settings both listen for the return to the app.
     [Test]
     public async Task ReturnedToWithTheSettingsOpen_TheStripAndThePermissionAreBothReadAgain()

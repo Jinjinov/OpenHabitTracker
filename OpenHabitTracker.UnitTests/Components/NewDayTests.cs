@@ -8,6 +8,7 @@ using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor;
 using OpenHabitTracker.Blazor.Layout;
 using OpenHabitTracker.Blazor.Pages;
+using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Models;
 
 namespace OpenHabitTracker.UnitTests.Components;
@@ -235,6 +236,24 @@ public class NewDayTests
 
         AssertEndsOnToday(cut, "1");
         Assert.That(asked, Is.EqualTo(3));
+    }
+
+    // The streak was counted on the day before. 99 stands for it, because the habit reads the real clock when it counts.
+    [Test]
+    public async Task NewDay_CountsTheStreaksAgain()
+    {
+        IRenderedComponent<Main> cut = await RenderHabitsAt(_lastEvening);
+        HabitModel habit = _app.ClientState.Habits!.Values.Single();
+        habit.CurrentStreak = new Streak { Count = 99, From = _lastEvening, To = _lastEvening };
+
+        // on the same day it stays
+        await BecomeVisible(cut);
+        Assert.That(habit.CurrentStreak?.Count, Is.EqualTo(99));
+
+        SetClock(new DateTime(2027, 4, 1, 7, 0, 0));
+        await BecomeVisible(cut);
+
+        Assert.That(habit.CurrentStreak, Is.Null);
     }
 
     // Without it the dates of the page would be written in the device's language.

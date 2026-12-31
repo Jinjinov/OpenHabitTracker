@@ -1,6 +1,7 @@
 @using OpenHabitTracker.App
 @using OpenHabitTracker.Blazor.Pages
 @using OpenHabitTracker.Data
+@using OpenHabitTracker.Data.Models
 @using OpenHabitTracker.Services
 @using GTour.Components
 @using GTour.Abstractions
@@ -270,6 +271,7 @@
         }
 
         RemoteDataSync.SetRefreshAction(RepaintReplacedData);
+        RemoteDataSync.SetUnsavedTextCheck(HasUnsavedText);
         RemoteDataSync.SetSignedOutAction(OnSignedOut);
 
         ClientState.SetNewAccountAction(() => Examples.AddWelcomeNote(ClientState.User));
@@ -390,6 +392,24 @@
         StateHasChanged();
     }
 
+    // Asked by the poller, outside the renderer. A page that cannot be asked, like one that is not drawn yet or lost its
+    // connection, must not hold the sync.
+    private async Task<bool> HasUnsavedText()
+    {
+        bool hasUnsavedText = false;
+
+        try
+        {
+            await InvokeAsync(async () => hasUnsavedText = await JsInterop.HasUnsavedText()).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        return hasUnsavedText;
+    }
+
     // Reads the clock at midnight and every minute before it, because after a sleep, a changed clock or a daylight saving
     // change one long wait for midnight ends at the wrong moment.
     private async Task WatchTheDay()
@@ -443,6 +463,13 @@
             return;
 
         _shownDay = Today;
+
+        // A day that passed without a completion ends the current streak, which is counted only when a habit loads or changes.
+        if (ClientState.Habits is not null)
+        {
+            foreach (HabitModel habit in ClientState.Habits.Values)
+                habit.RefreshStatistics();
+        }
 
         RepaintReplacedData();
     }

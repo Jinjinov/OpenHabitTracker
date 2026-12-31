@@ -381,6 +381,45 @@ public class RemoteDataSyncTests
         Assert.That(notesReads, Is.EqualTo(2));
     }
 
+    // The reload would replace the open detail and the text typed in it.
+    [Test]
+    public async Task Poll_NewerChangeWhileATextIsTyped_WaitsUntilItIsSaved()
+    {
+        bool typing = true;
+        TaskCompletionSource repainted = new();
+        _sut.SetUnsavedTextCheck(() => Task.FromResult(typing));
+        _sut.SetRefreshAction(() => repainted.TrySetResult());
+        _remoteDataAccess.ClearReceivedCalls();
+
+        _remoteDataAccess.GetUsers().Returns(Task.FromResult<IReadOnlyList<UserEntity>>([new UserEntity { Id = 1, LastChangeAt = DateTime.UtcNow.AddHours(1) }]));
+
+        await WaitForPolls(3);
+
+        Assert.That(repainted.Task.IsCompleted, Is.False);
+        await _remoteDataAccess.DidNotReceive().GetHabits();
+
+        typing = false;
+
+        await repainted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await _remoteDataAccess.Received(1).GetHabits();
+    }
+
+    // The question goes to the page, so a poll that finds nothing new does not ask it.
+    [Test]
+    public async Task Poll_NoChangeOnTheServer_DoesNotAskForUnsavedText()
+    {
+        int asked = 0;
+        _sut.SetUnsavedTextCheck(() =>
+        {
+            Interlocked.Increment(ref asked);
+            return Task.FromResult(true);
+        });
+
+        await WaitForPolls(3);
+
+        Assert.That(asked, Is.Zero);
+    }
+
     [Test]
     public async Task Poll_ServerBackAfterAFailure_ClearsUnreachableAndRepaints()
     {

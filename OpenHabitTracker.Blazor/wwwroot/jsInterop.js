@@ -289,10 +289,27 @@ document.addEventListener("visibilitychange", () => {
         visibleRefs.forEach(dotnetRef => dotnetRef.invokeMethodAsync("OnBecameVisible").catch(() => { }));
 });
 
-// Whether a text is being typed or a dialog is open. A checkbox or a select keeps the focus after it is used, so neither counts.
+// The field of an open detail with text that is not saved yet: a detail saves on the change event, which follows the typing.
+let unsavedField = null;
+
+document.addEventListener("input", event => {
+    if (event.target.closest?.("#habit-component, #task-component, #note-component"))
+        unsavedField = event.target;
+});
+
+document.addEventListener("change", event => {
+    if (event.target === unsavedField)
+        unsavedField = null;
+});
+
+// A field left without a change event holds its saved text again.
+export function hasUnsavedText() {
+    return unsavedField !== null && unsavedField === document.activeElement;
+}
+
+// Whether something is being typed or a dialog is open.
 export function isEditing() {
-    return document.querySelector('[aria-modal="true"]') !== null
-        || document.activeElement?.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])') === true;
+    return document.querySelector('[aria-modal="true"]') !== null || hasUnsavedText();
 }
 
 // The browser releases a screen wake lock whenever the page is hidden, so the lock is requested again

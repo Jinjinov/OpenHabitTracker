@@ -34,6 +34,7 @@ public interface IJsInterop
     ValueTask<string> GetNotificationPermission();
 
     ValueTask SetVisibleAction(string name, object dotnetRef);
+    ValueTask<bool> HasUnsavedText();
     ValueTask<bool> IsEditing();
     ValueTask ShowNotification(string title, string body, string route, object dotnetRef);
     ValueTask SetWakeLock(bool wanted);
