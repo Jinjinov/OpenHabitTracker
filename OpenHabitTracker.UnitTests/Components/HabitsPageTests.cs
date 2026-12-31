@@ -642,6 +642,38 @@ public class HabitsPageTests
         Assert.That(Text(Badge(cut, "Run")), Is.EqualTo("0 m (0%)"));
     }
 
+    // The page is not redrawn here at midnight, as when the tap comes before the redraw: the cell that was today must not record on yesterday.
+    [TestCase(Period.Day)]
+    [TestCase(Period.Week)]
+    public async Task SmallCalendar_ClickOnAStripDrawnYesterday_StoresNothingAndDrawsItAgain(Period period)
+    {
+        // a Sunday, so the next day is in another week too
+        _app.Clock.AdjustTime(new DateTimeOffset(new DateTime(2027, 3, 28, 23, 58, 0)).ToUniversalTime());
+
+        HabitModel habit = new() { Title = "Run", RepeatPeriod = period, CreatedAt = _app.Now.AddDays(-30), TimesDone = [] };
+        await Seed(settings => { InPeriods(settings); settings.CompletionTimePrompt = CompletionTimePrompt.Never; }, habit);
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+        string shownBefore = LastLabel(cut, "Run");
+
+        _app.Clock.AdjustTime(_app.Clock.GetUtcNow().AddMinutes(5));
+
+        await Strip(cut, "Run").QuerySelectorAll("[role='gridcell']").Last().ClickAsync(new MouseEventArgs());
+
+        string shownAfter = LastLabel(cut, "Run");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(shownBefore, Is.EqualTo(period == Period.Day ? "28" : "W12"));
+            Assert.That(shownAfter, Is.EqualTo(period == Period.Day ? "29" : "W13"));
+            Assert.That(await _app.Store.GetTimes(IdOf("Run")), Is.Empty);
+        });
+
+        await Strip(cut, "Run").QuerySelectorAll("[role='gridcell']").Last().ClickAsync(new MouseEventArgs());
+
+        Assert.That((await _app.Store.GetTimes(IdOf("Run"))).Select(x => x.StartedAt), Is.EqualTo(new[] { new DateTime(2027, 3, 29, 0, 3, 0) }));
+    }
+
     private async Task SeedTwoCategories(Action<SettingsModel> configure)
     {
         ClientState clientState = await _app.Start(settings =>

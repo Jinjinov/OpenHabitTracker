@@ -724,6 +724,6 @@ public class SettingsPageTests
             Assert.That(cut.Find("[data-settings-step-41] small").TextContent, Is.EqualTo("Notification permission: Allowed"));
             Assert.That(cut.Find("[data-settings-step-42] small").TextContent, Is.EqualTo("Exact notification timing: On"));
         });
-        await _app.JsInterop.Received(1).SetVisibleAction(Arg.Any<object>());
+        await _app.JsInterop.Received(1).SetVisibleAction("Settings", Arg.Any<object>());
     }
 }

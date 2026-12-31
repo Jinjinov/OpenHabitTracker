@@ -2,6 +2,7 @@
 
 - Improved the sidebar, the habit calendar and the choice of repeat days on very narrow screens
 - Fixed the Start page and Start sidebar settings sometimes showing nothing
+- Fixed the habit calendar still ending on yesterday after midnight
 
 # 1.2.8 - Dec 28, 2026
 

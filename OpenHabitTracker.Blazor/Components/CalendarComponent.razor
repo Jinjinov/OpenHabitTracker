@@ -9,6 +9,7 @@
 @inject ClientState ClientState
 @inject IStringLocalizer Loc
 @inject IJsInterop JsInterop
+@inject TimeProvider TimeProvider
 
 @if (Habit is not null && Habit.TimesDoneByDay is not null)
 {
@@ -53,7 +54,7 @@
             // The four cells of a row of months or years fill the width of seven days. Literal text, because an
             // interpolated 87.5 reads "87,5" in most of the languages.
             string cellWidth = DisplayMonth && _unit is Period.Month or Period.Year ? "87.5px" : "50px";
-            DateTime currentPeriodStart = HabitStatistics.GetBucketStart(DateTime.Today, HabitStatistics.GetStatisticsPeriod(_unit), ClientState.Settings.FirstDayOfWeek);
+            DateTime currentPeriodStart = HabitStatistics.GetBucketStart(Today, HabitStatistics.GetStatisticsPeriod(_unit), ClientState.Settings.FirstDayOfWeek);
         }
 
         @* Blazor sets an element reference only when it creates the element, so a row of another length is created again.
@@ -73,7 +74,7 @@
                         string text = weekend ? "text-warning" : "text-secondary";
                         if (!outside)
                             text += "-emphasis";
-                        string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime.Date == DateTime.Today ? "border-4 border-primary-subtle" : "";
+                        string border = dateTime == selectedDateTime ? "border-4 border-success-subtle" : dateTime.Date == Today ? "border-4 border-primary-subtle" : "";
 
                         List<TimeModel>? list = null;
                         Habit.TimesDoneByDay.TryGetValue(dateTime, out list);
@@ -91,7 +92,7 @@
                             ariaLabel += $", {Loc["scheduled"]}";
                         }
 
-                        string themeClasses = CellClasses(dayStatus, today: dateTime.Date == DateTime.Today, selected: dateTime == selectedDateTime, scheduled, weekend, outside);
+                        string themeClasses = CellClasses(dayStatus, today: dateTime.Date == Today, selected: dateTime == selectedDateTime, scheduled, weekend, outside);
 
                         <button class="@($"border {border} {text} {weight} d-flex {dayStatus.Background} {themeClasses}")"
                                 role="gridcell"
@@ -149,7 +150,7 @@
                 {
                     <div class="input-group oht-completion">
                         <span class="input-group-text bg-transparent col-4">@Loc["Date"]</span>
-                        <InputDate class="form-control" aria-label="@Loc["Date"]" Type="InputDateType.Date" max="@DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime date) => UpdateDate(time, date)" />
+                        <InputDate class="form-control" aria-label="@Loc["Date"]" Type="InputDateType.Date" max="@Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" Value="time.StartedAt" ValueExpression="() => time.StartedAt" ValueChanged="(DateTime date) => UpdateDate(time, date)" />
                     </div>
                 }
                 <div class="input-group oht-completion">
@@ -204,6 +205,8 @@
     // The strip ends on the day it was laid out, so an app left open past midnight lays it out again.
     DateTime _currentToday;
 
+    DateTime Today => TimeProvider.GetLocalNow().Date;
+
     CalendarParams _calendarParams = new();
 
     // What one cell holds: a day, or the week, month or year the habit repeats in when the setting of this calendar says so.
@@ -246,9 +249,9 @@
         };
 
         if (_unit == Period.Day)
-            _calendarParams.SetCalendarStartByFirstDayOfMonth(firstDayOfWeek, DateTime.Today);
+            _calendarParams.SetCalendarStartByFirstDayOfMonth(firstDayOfWeek, Today);
         else
-            _calendarParams.SetCalendarStartByYearOf(_unit, firstDayOfWeek, DateTime.Today);
+            _calendarParams.SetCalendarStartByYearOf(_unit, firstDayOfWeek, Today);
 
         _activeDayIndex = 0;
     }
@@ -282,11 +285,11 @@
 
         bool weekStartMoved = _unit == Period.Week && _currentFirstDayOfWeek != firstDayOfWeek;
 
-        if (ColumnWidth != 0 && (_currentColumnWidth != ColumnWidth || _currentMaxSmallCalendarDays != ClientState.Settings.MaxSmallCalendarDays || _currentToday != DateTime.Today || _currentUnit != _unit || weekStartMoved || rowCount == 0))
+        if (ColumnWidth != 0 && (_currentColumnWidth != ColumnWidth || _currentMaxSmallCalendarDays != ClientState.Settings.MaxSmallCalendarDays || _currentToday != Today || _currentUnit != _unit || weekStartMoved || rowCount == 0))
         {
             _currentColumnWidth = ColumnWidth;
             _currentMaxSmallCalendarDays = ClientState.Settings.MaxSmallCalendarDays;
-            _currentToday = DateTime.Today;
+            _currentToday = Today;
             _currentUnit = _unit;
             _currentFirstDayOfWeek = firstDayOfWeek;
 
@@ -305,9 +308,9 @@
                 daysInRow = _currentMaxSmallCalendarDays;
 
             if (_unit == Period.Day)
-                _calendarParams.SetCalendarStartByDaysFromToday(-daysInRow + 1);
+                _calendarParams.SetCalendarStartByDaysFromToday(Today, -daysInRow + 1);
             else
-                _calendarParams.SetCalendarStartByLastPeriod(_unit, firstDayOfWeek, DateTime.Today, daysInRow);
+                _calendarParams.SetCalendarStartByLastPeriod(_unit, firstDayOfWeek, Today, daysInRow);
 
             _activeDayIndex = 0;
         }
@@ -382,7 +385,7 @@
     // and the input shows the stored date again.
     async Task UpdateDate(TimeModel time, DateTime date)
     {
-        if (date.Date > DateTime.Today)
+        if (date.Date > Today)
             return;
 
         TimeSpan shift = date.Date - time.StartedAt.Date;
@@ -732,6 +735,11 @@
                 selectedDateTime = dateTime;
                 selectedTimeList = timeList;
             }
+        }
+        else if (_currentToday != Today)
+        {
+            // Drawn on another day and not redrawn yet, so the cell that was today would record on yesterday. The tap only draws the strip again.
+            await OnParametersSetAsync();
         }
         else
         {

@@ -430,7 +430,7 @@
 
         _selfReference = DotNetObjectReference.Create(this);
 
-        await JsInterop.SetVisibleAction(_selfReference);
+        await JsInterop.SetVisibleAction(nameof(Settings), _selfReference);
     }
 
     [JSInvokable]

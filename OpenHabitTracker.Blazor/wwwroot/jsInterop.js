@@ -276,18 +276,24 @@ export async function requestNotificationPermission() {
 }
 
 // Coming back from the OS settings page does not reload the app, so whoever shows OS state has to
-// re-read it when the app becomes visible again. Assignment rather than a growing subscription: a
-// component that initializes twice replaces the reference instead of adding a second listener.
-let visibleRef = null;
+// re-read it when the app becomes visible again. One reference per name rather than a growing subscription: a
+// component that initializes twice replaces its reference instead of adding a second listener.
+const visibleRefs = new Map();
 
-export function setVisibleAction(dotnetRef) {
-    visibleRef = dotnetRef;
+export function setVisibleAction(name, dotnetRef) {
+    visibleRefs.set(name, dotnetRef);
 }
 
 document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && visibleRef)
-        visibleRef.invokeMethodAsync("OnBecameVisible").catch(() => { });
+    if (document.visibilityState === "visible")
+        visibleRefs.forEach(dotnetRef => dotnetRef.invokeMethodAsync("OnBecameVisible").catch(() => { }));
 });
+
+// Whether a text is being typed or a dialog is open. A checkbox or a select keeps the focus after it is used, so neither counts.
+export function isEditing() {
+    return document.querySelector('[aria-modal="true"]') !== null
+        || document.activeElement?.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])') === true;
+}
 
 // The browser releases a screen wake lock whenever the page is hidden, so the lock is requested again
 // when the page is visible while a timer still wants it. One request at a time, so a wanted lock is held once.

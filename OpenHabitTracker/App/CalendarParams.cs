@@ -20,10 +20,10 @@ public class CalendarParams
         return day.AddDays(diff).Date;
     }
 
-    public void SetCalendarStartByDaysFromToday(int days)
+    public void SetCalendarStartByDaysFromToday(DateTime today, int days)
     {
-        FirstDayOfMonth = GetFirstDayOfMonth(DateTime.Today);
-        CalendarStart = DateTime.Today.AddDays(days);
+        FirstDayOfMonth = GetFirstDayOfMonth(today);
+        CalendarStart = today.AddDays(days);
     }
 
     public void SetCalendarStartByFirstDayOfWeek(DayOfWeek firstDayOfWeek, DateTime day)

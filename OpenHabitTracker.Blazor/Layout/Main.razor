@@ -4,6 +4,9 @@
 @using OpenHabitTracker.Services
 @using GTour.Components
 @using GTour.Abstractions
+@using Microsoft.JSInterop
+
+@implements IDisposable
 
 @inject ILogger<Main> Logger
 @inject ClientState ClientState
@@ -19,6 +22,7 @@
 @inject NotificationRebuildRelay NotificationRebuildRelay
 @inject INotifications Notifications
 @inject CustomTheme CustomTheme
+@inject TimeProvider TimeProvider
 
 @* Root <div> inside <html><body><app> *@
 
@@ -205,6 +209,17 @@
     private bool _openedByNotification;
     private bool _firstRenderDone;
 
+    // The day the page was last drawn for.
+    private DateTime _shownDay;
+
+    private readonly TimeSpan _dayCheckInterval = TimeSpan.FromMinutes(1);
+
+    private readonly CancellationTokenSource _dayWatch = new();
+
+    private DotNetObjectReference<Main>? _selfReference;
+
+    private DateTime Today => TimeProvider.GetLocalNow().Date;
+
     private ElementReference _menuButtonRef;
     private ElementReference _searchButtonRef;
     private ElementReference? _lastOpenerRef;
@@ -375,6 +390,69 @@
         StateHasChanged();
     }
 
+    // Reads the clock at midnight and every minute before it, because after a sleep, a changed clock or a daylight saving
+    // change one long wait for midnight ends at the wrong moment.
+    private async Task WatchTheDay()
+    {
+        try
+        {
+            while (true)
+            {
+                DateTime now = TimeProvider.GetLocalNow().DateTime;
+
+                // A little after midnight, so a timer that ends early does not find the old day.
+                TimeSpan untilNextDay = now.Date.AddDays(1) - now + TimeSpan.FromMilliseconds(100);
+
+                await Task.Delay(untilNextDay < _dayCheckInterval ? untilNextDay : _dayCheckInterval, TimeProvider, _dayWatch.Token);
+
+                await InvokeAsync(RepaintOnNewDay);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // A phone stops the timers of an app it hides, so the day is read again at once when the app is back.
+    [JSInvokable]
+    public Task OnBecameVisible()
+    {
+        return InvokeAsync(RepaintOnNewDay);
+    }
+
+    private async Task RepaintOnNewDay()
+    {
+        if (Today == _shownDay)
+            return;
+
+        try
+        {
+            // The new day can sort the list anew, which replaces an open detail and loses what is being typed in it.
+            // The next check tries again.
+            if (await JsInterop.IsEditing())
+                return;
+        }
+        catch (Exception)
+        {
+            // No page to ask, like after a dropped connection to the server.
+            return;
+        }
+
+        // The timer and the return to the app can both wait for the answer.
+        if (Today == _shownDay || _dayWatch.IsCancellationRequested)
+            return;
+
+        _shownDay = Today;
+
+        RepaintReplacedData();
+    }
+
+    public void Dispose()
+    {
+        _dayWatch.Cancel();
+        _selfReference?.Dispose();
+    }
+
     void OnNotificationActivated(string route)
     {
         // A tap that cold-started the app arrives before the first render, and the start page
@@ -428,6 +506,9 @@
         {
             Logger.LogInformation("MainLayout.OnAfterRenderAsync start");
 
+            // Before the window dimensions let the page be drawn, so a midnight in between repaints it.
+            _shownDay = Today;
+
             _windowDimensions = await JsInterop.GetWindowDimensions();
 
             if (!ClientState.Settings.IsDarkMode)
@@ -458,6 +539,12 @@
             StateHasChanged();
 
             _firstRenderDone = true;
+
+            _ = WatchTheDay();
+
+            _selfReference = DotNetObjectReference.Create(this);
+
+            await JsInterop.SetVisibleAction(nameof(Main), _selfReference);
 
             // Last and not awaited: a logged-in app loads the custom theme from the server, which must not hold the start.
             if (ClientState.Settings.Theme != "default")

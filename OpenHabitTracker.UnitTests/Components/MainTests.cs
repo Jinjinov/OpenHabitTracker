@@ -52,6 +52,7 @@ public class MainTests
         _ctx.Services.AddScoped(_ => _notificationRebuildRelay);
         _ctx.Services.AddSingleton(Substitute.For<IGTourService>());
         _ctx.Services.AddSingleton(loc);
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     // RemoteDataSync is only async disposable.

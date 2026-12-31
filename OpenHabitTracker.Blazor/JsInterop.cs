@@ -171,10 +171,16 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         return await module.InvokeAsync<bool>("requestNotificationPermission");
     }
 
-    public async ValueTask SetVisibleAction(object dotnetRef)
+    public async ValueTask SetVisibleAction(string name, object dotnetRef)
     {
         IJSObjectReference module = await _moduleTask.Value;
-        await module.InvokeVoidAsync("setVisibleAction", dotnetRef);
+        await module.InvokeVoidAsync("setVisibleAction", name, dotnetRef);
+    }
+
+    public async ValueTask<bool> IsEditing()
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        return await module.InvokeAsync<bool>("isEditing");
     }
 
     public async ValueTask<string> GetNotificationPermission()

@@ -354,20 +354,19 @@ public class CalendarParamsTests
         });
     }
 
-    [Test]
-    public void SetCalendarStartByDaysFromToday_StartsThatManyDaysFromTodayAndShowsThisMonth()
+    [TestCase("2026-11-25", -6, "2026-11-19", "2026-11-01")]
+    [TestCase("2026-11-25", 0, "2026-11-25", "2026-11-01")]
+    [TestCase("2027-01-01", -6, "2026-12-26", "2027-01-01")]
+    public void SetCalendarStartByDaysFromToday_StartsThatManyDaysFromTodayAndShowsTheMonthOfToday(string today, int days, string start, string month)
     {
         CalendarParams sut = new();
 
-        DateTime before = DateTime.Today;
-        sut.SetCalendarStartByDaysFromToday(-6);
-        DateTime after = DateTime.Today;
+        sut.SetCalendarStartByDaysFromToday(DateTime.Parse(today), days);
 
-        // the method reads the clock itself, so a run across midnight may resolve against either day
         Assert.Multiple(() =>
         {
-            Assert.That(sut.CalendarStart, Is.EqualTo(before.AddDays(-6)).Or.EqualTo(after.AddDays(-6)));
-            Assert.That(sut.FirstDayOfMonth, Is.EqualTo(new DateTime(before.Year, before.Month, 1)).Or.EqualTo(new DateTime(after.Year, after.Month, 1)));
+            Assert.That(sut.CalendarStart, Is.EqualTo(DateTime.Parse(start)));
+            Assert.That(sut.FirstDayOfMonth, Is.EqualTo(DateTime.Parse(month)));
         });
     }
 }

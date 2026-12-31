@@ -282,10 +282,6 @@ public class CalendarPeriodTests : BaseTest
 
         await Page.Clock.FastForwardAsync("05:00");
 
-        // the sidebar changes the width of the list, which draws the strip again
-        await OpenSidebarAsync("bi-gear");
-        await CloseSidebarAsync();
-
         await Expect(StripCells().Last).ToHaveAttributeAsync("aria-label", new Regex($"^{Regex.Escape(after)} "));
 
         await StripCells().Last.ClickAsync();
