@@ -264,9 +264,8 @@
         try
         {
             await ClientState.LoadUsers();
-            bool loadWelcomeNote = await ClientState.LoadSettings();
-            if (loadWelcomeNote)
-                await Examples.AddWelcomeNote(ClientState.User);
+            await Examples.AddWelcomeNoteOnFirstStart();
+            await ClientState.LoadSettings();
         }
         catch (Exception exception)
         {

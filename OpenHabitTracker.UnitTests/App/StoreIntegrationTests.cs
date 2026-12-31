@@ -5,8 +5,10 @@ using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Backup;
 using OpenHabitTracker.Data;
+using OpenHabitTracker.Data.Entities;
 using OpenHabitTracker.Data.Models;
 using OpenHabitTracker.Services;
+using OpenHabitTracker.UnitTests.Components;
 using LocalDataAccess = OpenHabitTracker.EntityFrameworkCore.DataAccess;
 using LocalDbContext = OpenHabitTracker.EntityFrameworkCore.ApplicationDbContext;
 
@@ -84,6 +86,124 @@ public class StoreIntegrationTests
         return lines;
     }
 
+    // A session of a device that logs in to the account in the given store, with the welcome note set up as the UI does.
+    // A write that write() refuses fails, as when the connection is lost or the app is killed.
+    private static ClientState Login(IDataAccess local, Func<IDataAccess> account, Func<bool> write)
+    {
+        IDataAccess remote = InterceptingDataAccess.Create(local, (method, arguments, _) =>
+        {
+            if (method.Name == "get_DataLocation")
+                return DataLocation.Remote;
+
+            if (method.Name.StartsWith("Add") && !write())
+                throw new HttpRequestException("connection lost");
+
+            return method.Invoke(account(), arguments);
+        });
+
+        MarkdownToHtml markdownToHtml = new(new Markdig.MarkdownPipelineBuilder().Build());
+        ClientState clientState = new([local, remote], markdownToHtml);
+        Examples examples = new(clientState, markdownToHtml);
+
+        clientState.SetNewAccountAction(() => examples.AddWelcomeNote(clientState.User));
+
+        return clientState;
+    }
+
+    [Test]
+    public async Task FirstLogin_FailedBeforeAnyWrite_TheNextLoginLeavesOneWelcomeNote()
+    {
+        int failed = 0;
+
+        for (int writes = 0; ; writes++)
+        {
+            using ServiceProvider device = await NewDevice();
+            using ServiceProvider server = await NewDevice();
+            using IServiceScope deviceScope = device.CreateScope();
+            using IServiceScope serverScope = server.CreateScope();
+            IDataAccess local = deviceScope.ServiceProvider.GetRequiredService<IDataAccess>();
+            IDataAccess account = serverScope.ServiceProvider.GetRequiredService<IDataAccess>();
+
+            int left = writes;
+
+            try
+            {
+                await Login(local, () => account, () => left-- > 0).SetDataLocationAndRefresh(DataLocation.Remote);
+            }
+            catch (HttpRequestException)
+            {
+                failed++;
+            }
+
+            ClientState next = Login(local, () => account, () => true);
+            await next.SetDataLocationAndRefresh(DataLocation.Remote);
+
+            await Assert.MultipleAsync(async () =>
+            {
+                Assert.That((await account.GetNotes()).Select(x => x.Title), Is.EqualTo(new[] { "Welcome!" }), $"failed after {writes} writes");
+                Assert.That((await account.GetCategories()).Select(x => x.Title), Is.EqualTo(new[] { "Welcome" }), $"failed after {writes} writes");
+                Assert.That(await account.GetSettings(), Has.Count.EqualTo(1), $"failed after {writes} writes");
+                Assert.That(await account.GetUsers(), Has.Count.EqualTo(1), $"failed after {writes} writes");
+                Assert.That(next.Notes!.Values.Select(x => x.Title), Is.EqualTo(new[] { "Welcome!" }), $"failed after {writes} writes");
+                Assert.That(next.Settings.Id, Is.Not.Zero, $"failed after {writes} writes");
+                Assert.That(await local.GetNotes(), Is.Empty, $"failed after {writes} writes");
+            });
+
+            if (failed == writes)
+                break;
+        }
+
+        Assert.That(failed, Is.GreaterThanOrEqualTo(4));
+    }
+
+    [Test]
+    public async Task FirstLogin_AfterAnotherAccount_KeepsTheTwoApart()
+    {
+        using ServiceProvider device = await NewDevice();
+        using ServiceProvider firstServer = await NewDevice();
+        using ServiceProvider secondServer = await NewDevice();
+        using IServiceScope deviceScope = device.CreateScope();
+        using IServiceScope firstScope = firstServer.CreateScope();
+        using IServiceScope secondScope = secondServer.CreateScope();
+        IDataAccess firstAccount = firstScope.ServiceProvider.GetRequiredService<IDataAccess>();
+        IDataAccess secondAccount = secondScope.ServiceProvider.GetRequiredService<IDataAccess>();
+
+        // The first account's user has another id than the second one's, and its category the same title as the welcome note's.
+        await firstAccount.AddUser(new UserEntity { Id = 7, UserName = "first" });
+        await firstAccount.AddSettings(new SettingsEntity { UserId = 7, Theme = "darkly" });
+        await firstAccount.AddCategory(new CategoryEntity { UserId = 7, Title = "Other" });
+        CategoryEntity welcome = new() { UserId = 7, Title = "Welcome" };
+        await firstAccount.AddCategory(welcome);
+        await firstAccount.AddNote(new NoteEntity { UserId = 7, CategoryId = welcome.Id, Title = "Private" });
+
+        IDataAccess account = firstAccount;
+        List<string> shown = new();
+        ClientState clientState = Login(deviceScope.ServiceProvider.GetRequiredService<IDataAccess>(), () => account, () => true);
+
+        await clientState.SetDataLocationAndRefresh(DataLocation.Remote);
+        Assert.That(clientState.Notes!.Values.Select(x => x.Title), Is.EqualTo(new[] { "Private" }));
+
+        await clientState.SetDataLocationAndRefresh(DataLocation.Local);
+
+        account = secondAccount;
+        clientState.SetDataReplacedAction(() =>
+        {
+            shown.AddRange(clientState.Notes!.Values.Select(x => x.Title));
+            return Task.CompletedTask;
+        });
+        await clientState.SetDataLocationAndRefresh(DataLocation.Remote);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await secondAccount.GetNotes()).Select(x => x.Title), Is.EqualTo(new[] { "Welcome!" }));
+            Assert.That((await secondAccount.GetNotes())[0].CategoryId, Is.EqualTo((await secondAccount.GetCategories()).Single().Id));
+            Assert.That((await secondAccount.GetCategories()).Single().UserId, Is.EqualTo((await secondAccount.GetUsers()).Single().Id));
+            Assert.That((await secondAccount.GetSettings()).Single().Theme, Is.EqualTo("default"));
+            Assert.That((await firstAccount.GetNotes()).Select(x => x.Title), Is.EqualTo(new[] { "Private" }));
+            Assert.That(shown, Is.Not.Empty.And.All.EqualTo("Welcome!"));
+        });
+    }
+
     [Test]
     public async Task FirstRun_TheWelcomeNoteIsThereInTheNextSession()
     {
@@ -93,17 +213,16 @@ public class StoreIntegrationTests
         {
             ClientState clientState = first.ServiceProvider.GetRequiredService<ClientState>();
 
-            Assert.That(await clientState.LoadSettings(), Is.True);
-
-            await first.ServiceProvider.GetRequiredService<Examples>().AddWelcomeNote(clientState.User);
+            await clientState.LoadUsers();
+            await first.ServiceProvider.GetRequiredService<Examples>().AddWelcomeNoteOnFirstStart();
+            await clientState.LoadSettings();
         }
 
         using IServiceScope next = device.CreateScope();
         ClientState nextState = next.ServiceProvider.GetRequiredService<ClientState>();
         INoteService noteService = next.ServiceProvider.GetRequiredService<INoteService>();
 
-        Assert.That(await nextState.LoadSettings(), Is.False);
-
+        await nextState.LoadSettings();
         await nextState.LoadUsers();
         await noteService.Initialize();
 

@@ -137,8 +137,18 @@ public class ClientState
 
         DataAccess = _dataAccessByLocation[DataLocation];
 
-        if (await RefreshState(reloadUser: DataLocation == DataLocation.Remote) && _onNewAccount is not null)
+        // Before the refresh, which saves the first settings. Saved settings mean the account is not new anymore,
+        // so a login that fails or an app that is killed before that finishes here at the next login.
+        if (_onNewAccount is not null && (await DataAccess.GetSettings()).Count == 0)
+        {
+            // Nothing of the account that was logged in before may be seen or used here.
+            _clientData = _clientDataByLocation[DataLocation] = new(DataAccess, _markdownToHtml);
+
+            await LoadUsers();
             await _onNewAccount();
+        }
+
+        await RefreshState(reloadUser: DataLocation == DataLocation.Remote);
     }
 
     public async Task LoadUsers() => await LoadUsers(_clientData);
@@ -170,12 +180,10 @@ public class ClientState
         }
     }
 
-    public async Task<bool> LoadSettings() => await LoadSettings(_clientData);
+    public async Task LoadSettings() => await LoadSettings(_clientData);
 
-    private async Task<bool> LoadSettings(ClientData clientData)
+    private async Task LoadSettings(ClientData clientData)
     {
-        bool loadWelcomeNote = false;
-
         if (clientData.Settings.Id == 0)
         {
             IReadOnlyList<SettingsEntity> settings = await DataAccess.GetSettings();
@@ -195,12 +203,8 @@ public class ClientState
                 await DataAccess.AddSettings(settingsEntity);
 
                 clientData.Settings.Id = settingsEntity.Id;
-
-                loadWelcomeNote = true;
             }
         }
-
-        return loadWelcomeNote;
     }
 
     public async Task UpdateSettings()
@@ -382,7 +386,7 @@ public class ClientState
     // and a reload that fails partway leaves it as it was.
     // A location with nothing loaded yet, like the one a login switches to, is loaded in place,
     // so a page that loads during the reload shares its lists instead of fetching them twice.
-    public async Task<bool> RefreshState(bool reloadUser = false)
+    public async Task RefreshState(bool reloadUser = false)
     {
         DataLocation dataLocation = DataLocation;
 
@@ -394,7 +398,6 @@ public class ClientState
         SettingsModel settings = Settings;
 
         IsRefreshing = true;
-        bool loadWelcomeNote;
 
         try
         {
@@ -410,7 +413,7 @@ public class ClientState
 
             clientData.Settings = new();
 
-            loadWelcomeNote = await LoadSettings(clientData);
+            await LoadSettings(clientData);
 
             await LoadContent(clientData);
         }
@@ -439,8 +442,6 @@ public class ClientState
         }
 
         await DataReplaced();
-
-        return loadWelcomeNote;
     }
 
     public async Task<UserImportExportData> GetUserData()

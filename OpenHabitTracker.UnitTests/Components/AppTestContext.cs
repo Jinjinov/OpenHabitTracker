@@ -24,7 +24,7 @@ namespace OpenHabitTracker.UnitTests.Components;
 // filtering and the saving behind a page actually do. Only the browser's side is substituted.
 internal sealed class AppTestContext : IDisposable
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection;
 
     public BunitContext Ctx { get; } = new();
 
@@ -62,8 +62,10 @@ internal sealed class AppTestContext : IDisposable
         public LocalDbContext CreateDbContext() => new(options);
     }
 
-    public AppTestContext()
+    // With an earlier context it is the next start of the same app, over the store that one left behind.
+    public AppTestContext(AppTestContext? earlier = null)
     {
+        _connection = earlier?._connection ?? new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
         DbContextOptions<LocalDbContext> options = new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options;

@@ -326,13 +326,25 @@ public partial class Examples(ClientState clientState, MarkdownToHtml markdownTo
         return userData;
     }
 
+    // Called before the settings are loaded, which saves the first ones. Saved settings mean the first start is over,
+    // so an app that is killed before that finishes here at its next start.
+    public async Task AddWelcomeNoteOnFirstStart()
+    {
+        if (_clientState.Settings.Id == 0 && (await _clientState.DataAccess.GetSettings()).Count == 0)
+            await AddWelcomeNote(_clientState.User);
+    }
+
     public async Task AddWelcomeNote(UserModel user)
     {
+        if ((await _clientState.DataAccess.GetNotes()).Count > 0)
+            return;
+
         SettingsModel settings = SettingsModel.GetDefaultSettings(user.Id);
 
         UserImportExportData userData = GetWelcomeNote(user, settings);
 
-        await _clientState.SetUserData(userData);
+        // The category can be there without the note.
+        await _clientState.AddIntoCategories(userData.Categories);
     }
 
     public async Task AddExamples(UserModel user)

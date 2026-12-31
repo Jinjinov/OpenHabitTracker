@@ -59,9 +59,8 @@ await dataAccess.Initialize();
 ClientState clientState = host.Services.GetRequiredService<ClientState>();
 Examples examples = host.Services.GetRequiredService<Examples>();
 await clientState.LoadUsers();
-bool loadWelcomeNote = await clientState.LoadSettings();
-if (loadWelcomeNote)
-    await examples.AddWelcomeNote(clientState.User);
+await examples.AddWelcomeNoteOnFirstStart();
+await clientState.LoadSettings();
 
 logger.LogInformation("Running app");
 

@@ -44,8 +44,7 @@ public class MainLayoutTests
         _app = new AppTestContext();
         _pageBroken = false;
 
-        _app.Ctx.Services.AddSingleton(Substitute.For<INavBarFragment>());
-        _app.JsInterop.GetWindowDimensions().Returns(new Dimensions { Width = 1400, Height = 900 });
+        AddWhatMainNeeds(_app);
         _app.Notifications.When(x => x.SetActivatedAction(Arg.Any<Action<string>>())).Do(callInfo => _onNotificationActivated = callInfo.Arg<Action<string>>());
     }
 
@@ -53,6 +52,12 @@ public class MainLayoutTests
     public void TearDown()
     {
         _app.Dispose();
+    }
+
+    private static void AddWhatMainNeeds(AppTestContext app)
+    {
+        app.Ctx.Services.AddSingleton(Substitute.For<INavBarFragment>());
+        app.JsInterop.GetWindowDimensions().Returns(new Dimensions { Width = 1400, Height = 900 });
     }
 
     private IRenderedComponent<Main> RenderMain()
@@ -147,6 +152,68 @@ public class MainLayoutTests
             Assert.That(await _app.Store.GetNotes(), Has.Count.EqualTo(1));
             Assert.That(await _app.Store.GetSettings(), Has.Count.EqualTo(1));
         });
+    }
+
+    // The first start writes the user, the category, the note and the settings one after the other.
+    [Test]
+    public async Task Start_FirstRunKilledBeforeAnyWrite_TheNextStartHasOneWelcomeNote()
+    {
+        int killed = 0;
+
+        for (int writes = 0; ; writes++)
+        {
+            using AppTestContext first = new();
+            AddWhatMainNeeds(first);
+
+            int left = int.MaxValue;
+            first.InterceptStore((method, _, _) =>
+            {
+                if ((method.Name.StartsWith("Add") || method.Name.StartsWith("Update")) && --left < 0)
+                    throw new OperationCanceledException("killed");
+
+                return null;
+            });
+            await first.Store.Initialize();
+            left = writes;
+
+            first.Ctx.Render<Main>();
+
+            if (left >= 0)
+                break;
+
+            killed++;
+
+            using AppTestContext next = new(first);
+            AddWhatMainNeeds(next);
+
+            next.Ctx.Render<Main>().WaitForElement("#main-content");
+
+            await Assert.MultipleAsync(async () =>
+            {
+                Assert.That((await next.Store.GetNotes()).Select(x => x.Title), Is.EqualTo(new[] { "Welcome!" }), $"killed after {writes} writes");
+                Assert.That((await next.Store.GetCategories()).Select(x => x.Title), Is.EqualTo(new[] { "Welcome" }), $"killed after {writes} writes");
+                Assert.That((await next.Store.GetNotes())[0].CategoryId, Is.EqualTo((await next.Store.GetCategories())[0].Id), $"killed after {writes} writes");
+                Assert.That(await next.Store.GetSettings(), Has.Count.EqualTo(1), $"killed after {writes} writes");
+                Assert.That(await next.Store.GetUsers(), Has.Count.EqualTo(1), $"killed after {writes} writes");
+            });
+        }
+
+        Assert.That(killed, Is.GreaterThanOrEqualTo(4));
+    }
+
+    [Test]
+    public async Task Start_WelcomeNoteDeleted_StaysAway()
+    {
+        await _app.Store.Initialize();
+        RenderMain().WaitForElement("#main-content");
+        await _app.Store.RemoveNotes();
+        await _app.Store.RemoveCategories();
+
+        using AppTestContext next = new(_app);
+        AddWhatMainNeeds(next);
+        next.Ctx.Render<Main>().WaitForElement("#main-content");
+
+        Assert.That(await next.Store.GetNotes(), Is.Empty);
     }
 
     [Test]

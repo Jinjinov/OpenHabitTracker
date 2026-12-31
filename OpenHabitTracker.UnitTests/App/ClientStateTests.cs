@@ -150,13 +150,12 @@ public class ClientStateTests
     public async Task LoadSettings_WhenNoSettingsExist_CreatesTheUserAndTheDefaultSettings()
     {
         // GetSettings already returns empty in SetUp
-        bool loadWelcomeNote = await _sut.LoadSettings();
+        await _sut.LoadSettings();
 
         await _dataAccess.Received(1).AddUser(Arg.Is<UserEntity>(x => x != null && x.UserName == "admin" && x.Email == "admin@admin.com"));
         await _dataAccess.Received(1).AddSettings(Arg.Is<SettingsEntity>(x => x != null && x.UserId == 1 && x.StartPage == "/notes"));
         Assert.Multiple(() =>
         {
-            Assert.That(loadWelcomeNote, Is.True);
             Assert.That(_sut.User.Id, Is.EqualTo(1));
             Assert.That(_sut.Settings.Id, Is.EqualTo(1));
             Assert.That(_sut.Settings.UserId, Is.EqualTo(1));
@@ -171,11 +170,10 @@ public class ClientStateTests
         _dataAccess.GetSettings().Returns(Task.FromResult<IReadOnlyList<SettingsEntity>>(
             [new SettingsEntity { Id = 99, Theme = "darkly" }]));
 
-        bool loadWelcomeNote = await _sut.LoadSettings();
+        await _sut.LoadSettings();
 
         Assert.Multiple(() =>
         {
-            Assert.That(loadWelcomeNote, Is.False);
             Assert.That(_sut.Settings.Id, Is.EqualTo(99));
             Assert.That(_sut.Settings.Theme, Is.EqualTo("darkly"));
         });
@@ -212,9 +210,8 @@ public class ClientStateTests
     {
         await _sut.LoadSettings();
 
-        bool loadWelcomeNote = await _sut.LoadSettings();
+        await _sut.LoadSettings();
 
-        Assert.That(loadWelcomeNote, Is.False);
         await _dataAccess.Received(1).GetSettings();
     }
 
@@ -948,17 +945,6 @@ public class ClientStateTests
         await _sut.RefreshState(reloadUser: true);
 
         Assert.That(_sut.User.UserName, Is.EqualTo("stored"));
-    }
-
-    [Test]
-    public async Task RefreshState_ReturnsWhetherItCreatedTheSettings()
-    {
-        Assert.That(await _sut.RefreshState(), Is.True);
-
-        _sut.Notes = [];
-        _dataAccess.GetSettings().Returns(Task.FromResult<IReadOnlyList<SettingsEntity>>([new SettingsEntity { Id = 1 }]));
-
-        Assert.That(await _sut.RefreshState(), Is.False);
     }
 
     [Test]

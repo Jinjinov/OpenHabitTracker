@@ -16,7 +16,7 @@ using ServerDbContext = OpenHabitTracker.Blazor.Web.Data.ApplicationDbContext;
 
 namespace OpenHabitTracker.UnitTests.App;
 
-// Templates added through the API client, the HTTP calls and the server store, signed in as one of two accounts.
+// Templates and the welcome note added through the API client, the HTTP calls and the server store, signed in as one of two accounts.
 [TestFixture]
 [SetUICulture("en")]
 public class TemplateRemoteStoreTests
@@ -28,6 +28,7 @@ public class TemplateRemoteStoreTests
     private DbContextOptions<ServerDbContext> _options = null!;
     private InProcessServer _server = null!;
     private HttpClient _httpClient = null!;
+    private RemoteDataAccess _remote = null!;
     private ServiceProvider _client = null!;
     private long _categoryOfB;
 
@@ -70,10 +71,10 @@ public class TemplateRemoteStoreTests
 
         _httpClient = new HttpClient();
 
-        RemoteDataAccess remote = new(new DataAccessClient(_httpClient, new ApiClientOptions { BaseUrl = _server.BaseUrl }));
+        _remote = new(new DataAccessClient(_httpClient, new ApiClientOptions { BaseUrl = _server.BaseUrl }));
 
         // ClientState starts on the device's own store, so the remote one stands in for it.
-        IDataAccess asLocal = InterceptingDataAccess.Create(remote, (method, _, _) => method.Name == "get_DataLocation" ? DataLocation.Local : null);
+        IDataAccess asLocal = InterceptingDataAccess.Create(_remote, (method, _, _) => method.Name == "get_DataLocation" ? DataLocation.Local : null);
 
         ServiceCollection services = new();
         services.AddLogging();
@@ -122,6 +123,44 @@ public class TemplateRemoteStoreTests
             Assert.That(habitOfA.CategoryId, Is.EqualTo(categoryOfA.Id));
             Assert.That((await asB.Categories.ToListAsync()).Select(x => x.Id), Is.EqualTo(new[] { _categoryOfB }));
             Assert.That(await asB.Habits.ToListAsync(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task FirstLogin_NextToAnotherAccount_LeavesOneWelcomeNoteInItsOwnCategory()
+    {
+        IDataAccess local = Substitute.For<IDataAccess>();
+        local.DataLocation.Returns(DataLocation.Local);
+
+        // The second login finds the settings of the first one and adds nothing.
+        for (int login = 0; login < 2; login++)
+        {
+            MarkdownToHtml markdownToHtml = new(new Markdig.MarkdownPipelineBuilder().Build());
+            ClientState clientState = new([local, _remote], markdownToHtml);
+            Examples examples = new(clientState, markdownToHtml);
+            clientState.SetNewAccountAction(() => examples.AddWelcomeNote(clientState.User));
+
+            await clientState.SetDataLocationAndRefresh(DataLocation.Remote);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(clientState.Notes!.Values.Select(x => x.Title), Is.EqualTo(new[] { "Welcome!" }));
+                Assert.That(clientState.Categories!.Values.Select(x => x.Title), Is.EqualTo(new[] { "Welcome" }));
+                Assert.That(clientState.Notes!.Values.Single().CategoryId, Is.EqualTo(clientState.Categories!.Values.Single().Id));
+                Assert.That(clientState.User.Id, Is.EqualTo(UserA));
+                Assert.That(clientState.Settings.Id, Is.Not.Zero);
+            });
+        }
+
+        using ServerDbContext asA = new(_options) { CurrentUserId = UserA };
+        using ServerDbContext asB = new(_options) { CurrentUserId = UserB };
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await asA.Notes.CountAsync(), Is.EqualTo(1));
+            Assert.That(await asA.Settings.CountAsync(), Is.EqualTo(1));
+            Assert.That(await asB.Notes.ToListAsync(), Is.Empty);
+            Assert.That(await asB.Settings.ToListAsync(), Is.Empty);
         });
     }
 }
