@@ -20,13 +20,16 @@ public abstract class BaseTest : PlaywrightTest
     // whatever the context grants. A fixture that needs a real permission answer overrides this.
     protected virtual bool Headless => true;
 
+    // Playwright hides the scrollbars of a headless browser. A fixture whose layout depends on them overrides this.
+    protected virtual bool HideScrollbars => true;
+
     [SetUp]
     public async Task BaseSetUp()
     {
         // NUnit runs every test of a fixture on one instance, so the errors of the test before would fail this one too.
         _browserErrors.Clear();
 
-        Browser = await BrowserType.LaunchAsync(new BrowserTypeLaunchOptions { Headless = Headless });
+        Browser = await BrowserType.LaunchAsync(new BrowserTypeLaunchOptions { Headless = Headless, IgnoreDefaultArgs = HideScrollbars ? null : ["--hide-scrollbars"] });
         Context = await Browser.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = 1920, Height = 1080 },

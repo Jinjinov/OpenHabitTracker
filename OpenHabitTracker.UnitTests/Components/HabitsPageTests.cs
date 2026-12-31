@@ -3,10 +3,12 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using NSubstitute;
 using NUnit.Framework.Constraints;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Blazor;
+using OpenHabitTracker.Blazor.Components;
 using OpenHabitTracker.Blazor.Pages;
 using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Entities;
@@ -26,9 +28,6 @@ public class HabitsPageTests
     public void SetUp()
     {
         _app = new AppTestContext();
-
-        // The list waits for the column width, and a narrow one keeps the calendar under each row.
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 300, Height = 800 }));
     }
 
     [TearDown]
@@ -533,7 +532,7 @@ public class HabitsPageTests
     [Test]
     public async Task WideColumn_TheCalendarStripFillsTheRestOfTheRow()
     {
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 800, Height = 800 }));
+        _app.ColumnWidth = 800;
         await Seed(null, Daily("Run", 2));
 
         IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
@@ -556,7 +555,7 @@ public class HabitsPageTests
     [TestCase(450, true, 2)]
     public async Task CalendarStrip_StandsBesideTheTitleFromAColumnOf400(int columnWidth, bool beside, int cells)
     {
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = columnWidth, Height = 800 }));
+        _app.ColumnWidth = columnWidth;
         await Seed(null, Daily("Run", 2));
 
         IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
@@ -573,7 +572,7 @@ public class HabitsPageTests
     [Test]
     public async Task EmbeddedOnAWideWindow_HasOneColumn_WithTheStripBelowTheTitle()
     {
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 640, Height = 800 }));
+        _app.ColumnWidth = 640;
         await Seed(null, Daily("Run", 2));
 
         IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters
@@ -628,6 +627,141 @@ public class HabitsPageTests
             Assert.That(cut.FindAll(".child-column")[^1].TextContent, Does.Contain("This week"));
             Assert.That(cut.FindComponents<OpenHabitTracker.Blazor.Components.HabitsStatisticsComponent>(), Has.Count.EqualTo(1));
         });
+    }
+
+    // --- The width of the column ---
+
+    [Test]
+    public async Task ColumnWidth_NotReportedYet_ShowsTheAddButtonAndNoList()
+    {
+        _app.ColumnWidth = 0;
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.FindAll("button.oht-add-new"), Has.Count.EqualTo(1));
+            Assert.That(Titles(cut), Is.Empty);
+        });
+    }
+
+    [TestCase(800, 300, false, 6)]
+    [TestCase(300, 800, true, 9)]
+    [TestCase(399, 400, true, 1)]
+    [TestCase(400, 399, false, 7)]
+    public async Task ColumnWidth_Changed_DrawsTheStripForTheNewWidth(int before, int after, bool beside, int cells)
+    {
+        _app.ColumnWidth = before;
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        await cut.Instance.OnWidthChanged(after);
+
+        IElement strip = cut.Find("[data-habits-step-6]");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip.ClassList.Contains("d-flex"), Is.EqualTo(beside));
+            Assert.That(strip.QuerySelectorAll("[role='gridcell']"), Has.Length.EqualTo(cells));
+            Assert.That(strip.QuerySelectorAll("[role='gridcell']").Last().ClassList, Does.Contain("oht-today"));
+        });
+    }
+
+    // A call from the browser has no culture of its own, and the dates would be written in the device's language.
+    [Test]
+    public async Task ColumnWidth_Changed_SetsTheLanguageOfTheApp()
+    {
+        await Seed(null, Daily("Run", 2));
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+        _app.CultureTarget.ClearReceivedCalls();
+
+        await cut.Instance.OnWidthChanged(500);
+
+        _app.CultureTarget.ReceivedWithAnyArgs(1).Apply(default!, default!);
+    }
+
+    // A detail that is created again loses the text that is typed in it.
+    [Test]
+    public async Task ColumnWidth_ChangedTogetherWithTheOrder_KeepsTheOpenDetail()
+    {
+        await Seed(null, Daily("Run", 3), Daily("Read", 2));
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>(parameters => parameters.Add(p => p.Id, IdOf("Read")));
+
+        bool DetailIsFirst() => cut.Markup.IndexOf("id=\"habit-component\"", StringComparison.Ordinal) < cut.Markup.IndexOf($"habit-item-{IdOf("Run")}", StringComparison.Ordinal);
+
+        HabitComponent detail = cut.FindComponent<HabitComponent>().Instance;
+        bool firstBefore = DetailIsFirst();
+
+        // Done just now, so it goes from the first place to the last.
+        _app.ClientState.Habits![IdOf("Run")].LastTimeDoneAt = DateTime.Now;
+        await cut.Instance.OnWidthChanged(500);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((firstBefore, DetailIsFirst()), Is.EqualTo((false, true)));
+            Assert.That(cut.FindComponent<HabitComponent>().Instance, Is.SameAs(detail));
+        });
+    }
+
+    [Test]
+    public async Task ColumnWidth_ChangedWhileTheCompletionDialogIsOpen_TheDialogStaysAndRecordsOnItsHabit()
+    {
+        await Seed(settings => settings.CompletionTimePrompt = CompletionTimePrompt.Always, Daily("Run", 3), Daily("Read", 2));
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+
+        await Strip(cut, "Run").QuerySelectorAll("[role='gridcell']").Last().ClickAsync(new MouseEventArgs());
+        _app.ClientState.Habits![IdOf("Run")].LastTimeDoneAt = DateTime.Now;
+        await cut.Instance.OnWidthChanged(500);
+
+        Assert.That((Titles(cut)[0], cut.FindAll("[role='dialog']").Count), Is.EqualTo(("Read", 1)));
+
+        await cut.Find("#completion-modal-ok").ClickAsync(new MouseEventArgs());
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await _app.Store.GetTimes(IdOf("Run")), Has.Count.EqualTo(1));
+            Assert.That(await _app.Store.GetTimes(IdOf("Read")), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Column_IsObservedOnce_AndNoLongerWhenThePageIsLeft()
+    {
+        await Seed(null, Daily("Run", 2));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+        await cut.Instance.OnWidthChanged(500);
+        cut.Render();
+
+        string id = (string)_app.JsInterop.ReceivedCalls().Single(x => x.GetMethodInfo().Name == nameof(IJsInterop.ObserveElementWidth)).GetArguments()[0]!;
+        await _app.JsInterop.DidNotReceive().UnobserveElementWidth(Arg.Any<string>());
+
+        await _app.Ctx.DisposeComponentsAsync();
+
+        Assert.That(id, Is.Not.Empty);
+        await _app.JsInterop.Received(1).UnobserveElementWidth(id);
+    }
+
+    // The connection of a self-hosted page can be gone before the page, and a report can still be on its way.
+    [Test]
+    public async Task PageLeft_TheConnectionIsGone_NeitherTheEndNorALateReportThrows()
+    {
+        await Seed(null, Daily("Run", 2));
+        _app.JsInterop.UnobserveElementWidth(Arg.Any<string>()).Returns(_ => ValueTask.FromException(new JSDisconnectedException("gone")));
+
+        IRenderedComponent<Habits> cut = _app.Ctx.Render<Habits>();
+        Habits page = cut.Instance;
+        int renders = cut.RenderCount;
+
+        // Called here, because an exception from the framework's own call would not reach the test.
+        await Assert.DoesNotThrowAsync(async () => await page.DisposeAsync());
+
+        await _app.Ctx.DisposeComponentsAsync();
+        await page.OnWidthChanged(500);
+
+        Assert.That(cut.RenderCount, Is.EqualTo(renders));
     }
 
     [Test]

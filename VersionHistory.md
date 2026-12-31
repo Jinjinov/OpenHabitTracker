@@ -5,6 +5,7 @@
 - Fixed the habit calendar still ending on yesterday after midnight
 - Fixed the current streak not ending after midnight
 - Fixed online sync erasing text while it is typed
+- Fixed the habit calendar cutting off today after turning the phone or resizing the window
 
 # 1.2.8 - Dec 28, 2026
 

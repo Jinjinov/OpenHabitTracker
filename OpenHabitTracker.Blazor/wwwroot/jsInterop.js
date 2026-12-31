@@ -87,11 +87,32 @@ export function getWindowDimensions() {
     };
 }
 
-export function getElementDimensions(element) {
-    return {
-        width: element.clientWidth,
-        height: element.clientHeight
-    };
+const widthObservers = new Map();
+
+// Reports the width without the padding, at once and after every change of it.
+export function observeElementWidth(id, element, dotnetRef) {
+    let lastWidth = 0;
+
+    const observer = new ResizeObserver(entries => {
+        // Rounded down, so that what is counted into the width always fits.
+        const width = Math.floor(entries[entries.length - 1].contentRect.width);
+
+        // A new height is reported too, and a removed element has the width 0.
+        if (width === 0 || width === lastWidth)
+            return;
+
+        lastWidth = width;
+        dotnetRef.invokeMethodAsync("OnWidthChanged", width).catch(() => { });
+    });
+
+    observer.observe(element);
+    widthObservers.set(id, observer);
+}
+
+// By id, because the element can already be gone.
+export function unobserveElementWidth(id) {
+    widthObservers.get(id)?.disconnect();
+    widthObservers.delete(id);
 }
 
 export function saveAsFile(filename, bytesBase64) {

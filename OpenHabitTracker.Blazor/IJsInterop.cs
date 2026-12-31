@@ -24,7 +24,8 @@ public interface IJsInterop
     ValueTask SetElementProperty(ElementReference element, string property, object value);
     ValueTask<T> GetElementProperty<T>(ElementReference element, string property);
     Task<Dimensions> GetWindowDimensions();
-    Task<Dimensions> GetElementDimensions(ElementReference element);
+    ValueTask ObserveElementWidth(string id, ElementReference element, object dotnetRef);
+    ValueTask UnobserveElementWidth(string id);
     ValueTask SaveAsUTF8(string filename, string content);
     ValueTask SetCalculateAutoHeight(ElementReference element);
     ValueTask HandleTabKey(ElementReference element);

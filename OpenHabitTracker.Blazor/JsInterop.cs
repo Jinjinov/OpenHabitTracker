@@ -133,10 +133,16 @@ public sealed class JsInterop(IJSRuntime jsRuntime) : IJsInterop, IAsyncDisposab
         return await module.InvokeAsync<Dimensions>("getWindowDimensions");
     }
 
-    public async Task<Dimensions> GetElementDimensions(ElementReference element)
+    public async ValueTask ObserveElementWidth(string id, ElementReference element, object dotnetRef)
     {
         IJSObjectReference module = await _moduleTask.Value;
-        return await module.InvokeAsync<Dimensions>("getElementDimensions", element);
+        await module.InvokeVoidAsync("observeElementWidth", id, element, dotnetRef);
+    }
+
+    public async ValueTask UnobserveElementWidth(string id)
+    {
+        IJSObjectReference module = await _moduleTask.Value;
+        await module.InvokeVoidAsync("unobserveElementWidth", id);
     }
 
     public async ValueTask SaveAsUTF8(string filename, string content)

@@ -28,7 +28,6 @@ public class NewDayTests
 
         _app.Ctx.Services.AddSingleton(Substitute.For<INavBarFragment>());
         _app.JsInterop.GetWindowDimensions().Returns(new Dimensions { Width = 400, Height = 900 });
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 300, Height = 800 }));
     }
 
     [TearDown]

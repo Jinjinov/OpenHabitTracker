@@ -9,6 +9,8 @@
 @using OpenHabitTracker.Services
 @using Microsoft.JSInterop
 
+@implements IAsyncDisposable
+
 @inject IJSRuntime JSRuntime
 @inject NavigationManager NavigationManager
 @inject IHabitService HabitService
@@ -193,7 +195,8 @@
                     _ => ("bg-success-subtle", "oht-urgency-ok")
                 };
 
-                <div class="@($"my-{ClientState.Settings.VerticalMargin} {(showHabitComponent ? "" : $"d-flex oht-row oht-habit-row {urgency}")}")">
+                @* The key moves the row with its habit when the list is sorted anew: an open detail created again would lose what is typed in it. *@
+                <div @key="habit.Id" class="@($"my-{ClientState.Settings.VerticalMargin} {(showHabitComponent ? "" : $"d-flex oht-row oht-habit-row {urgency}")}")">
                     @if (showHabitComponent)
                     {
                         <HabitComponent Habit="habit" CloseSelected="CloseSelected" />
@@ -232,7 +235,7 @@
                             {
                                 <div class="input-group-text bg-transparent p-0 border-0 rounded-0 oht-row-calendar" data-habits-step-6>
                                     <div class="mx-auto">
-                                        <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" />
+                                        <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" Completion="_completion" />
                                     </div>
                                 </div>
                             }
@@ -241,7 +244,7 @@
                         if (_displayBasedOnWidth && ClientState.Settings.ShowSmallCalendar)
                         {
                             <div class="d-flex oht-row-calendar" data-habits-step-6>
-                                <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" DisplayBasedOnWidth />
+                                <CalendarComponent Habit="habit" HabitChanged="OnHabitChanged" ColumnWidth="columnWidth" DisplayBasedOnWidth Completion="_completion" />
                             </div>
                         }
                     }
@@ -349,11 +352,6 @@
     [CascadingParameter(Name = "WindowDimensions")]
     public Dimensions? WindowDimensions { get; set; }
 
-    [CascadingParameter(Name = "DynamicComponentType")]
-    public Type? DynamicComponentType { get; set; }
-
-    string? _dynamicComponentTypeName;
-
     bool _showSecondColumn => !IsEmbedded && WindowDimensions?.Width >= 1280;
 
     bool _displayBasedOnWidth => !IsEmbedded && columnWidth >= 400;
@@ -384,29 +382,21 @@
     }
 
     ElementReference columnRef;
+
+    // The width without the padding, and 0 until the browser has reported it.
     int columnWidth;
+
+    readonly string _observerId = Guid.NewGuid().ToString();
+
+    DotNetObjectReference<Habits>? _selfReference;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        bool dynamicComponentVisibilityChanged = (_dynamicComponentTypeName is null && DynamicComponentType is not null) || (_dynamicComponentTypeName is not null && DynamicComponentType is null);
-
-        _dynamicComponentTypeName = DynamicComponentType?.Name;
-
-        if (firstRender || dynamicComponentVisibilityChanged)
+        if (firstRender)
         {
-            // use JsInterop to get the dimensions of the main div in this razor component
-            Dimensions columnDimensions = await JsInterop.GetElementDimensions(columnRef);
+            _selfReference = DotNetObjectReference.Create(this);
 
-            // columnWidth is needed for the CalendarComponent
-            columnWidth = columnDimensions.Width;
-
-            // TODO:: try to make it work without this
-            // or at least move it up the hierarchy, before Habits render for the first time
-            // or don't render habits if columnWidth == 0
-            StateHasChanged();
-            // TODO:: make it work without JsInterop and use @media for each day
-            // even better: get <body> dimensions once at startup, calculate everything else from that
-            // first render can be empty in MainLayout, with everything else rendering only if body dimensions are set
+            await JsInterop.ObserveElementWidth(_observerId, columnRef, _selfReference);
         }
 
         if (shouldFocus && inputElement?.Element is not null)
@@ -427,6 +417,34 @@
         else if (editClosed && _lastSelectedId != 0)
         {
             await JsInterop.FocusElementById($"habit-item-{_lastSelectedId}");
+        }
+    }
+
+    // The calendars show as many days as fit. The call comes from outside any browser event, so it has to set the culture itself.
+    [JSInvokable]
+    public Task OnWidthChanged(int width)
+    {
+        return InvokeAsync(() =>
+        {
+            columnWidth = width;
+
+            ClientState.SetCulture();
+
+            StateHasChanged();
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _selfReference?.Dispose();
+
+        try
+        {
+            await JsInterop.UnobserveElementWidth(_observerId);
+        }
+        catch (Exception)
+        {
+            // The page or the connection is already gone, and the observer with it.
         }
     }
 

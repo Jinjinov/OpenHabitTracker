@@ -192,6 +192,11 @@
     [Parameter]
     public bool DisplayTimeList { get; set; }
 
+    // The dialog of the page, for a strip: a new width moves the strip beside or below the title, which creates it again
+    // and would close a dialog of its own.
+    [Parameter]
+    public CompletionModalComponent? Completion { get; set; }
+
     int rowCount = 0;
     int daysInRow = 0;
 
@@ -743,7 +748,7 @@
         }
         else
         {
-            await _completion.Record(Habit!, _unit, dateTime);
+            await (Completion ?? _completion).Record(Habit!, _unit, dateTime);
         }
     }
 

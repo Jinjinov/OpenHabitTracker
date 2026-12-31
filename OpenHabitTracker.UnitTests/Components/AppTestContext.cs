@@ -1,14 +1,17 @@
 using Bunit;
 using GTour.Abstractions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 using NSubstitute;
 using OpenHabitTracker.App;
 using OpenHabitTracker.Backup;
 using OpenHabitTracker.Blazor;
+using OpenHabitTracker.Blazor.Pages;
 using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Models;
 using OpenHabitTracker.Services;
@@ -46,6 +49,10 @@ internal sealed class AppTestContext : IDisposable
     // The clock takes the ticks of what it is given as UTC, so a local time has to be converted first.
     public void SetNow(DateTime local) => Clock.SetUtcNow(new DateTimeOffset(local).ToUniversalTime());
 
+    // The width the browser reports for the habit column as soon as the page observes it, and nothing while it is 0.
+    // Under 400 the calendar sits under each row.
+    public int ColumnWidth { get; set; } = 300;
+
     public FakeScreen Screen { get; } = new();
 
     public FakeAlarmSound AlarmSound { get; } = new();
@@ -62,6 +69,9 @@ internal sealed class AppTestContext : IDisposable
         DbContextOptions<LocalDbContext> options = new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options;
 
         Ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        JsInterop.ObserveElementWidth(Arg.Any<string>(), Arg.Any<ElementReference>(), Arg.Any<object>()).Returns(callInfo =>
+            ColumnWidth == 0 ? ValueTask.CompletedTask : new ValueTask(((DotNetObjectReference<Habits>)callInfo[2]).Value.OnWidthChanged(ColumnWidth)));
 
         Ctx.Services.AddLogging();
         Ctx.Services.AddServices();

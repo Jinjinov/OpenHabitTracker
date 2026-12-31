@@ -359,8 +359,7 @@ public class ThemeClassesTests
 
         _app.Ctx.Services.AddSingleton(Substitute.For<INavBarFragment>());
 
-        // The habit list waits for the column width, and under 400 the calendar sits under each row.
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = columnWidth, Height = 800 }));
+        _app.ColumnWidth = columnWidth;
         _app.JsInterop.GetWindowDimensions().Returns(new Dimensions { Width = 1400, Height = 900 });
 
         return await _app.Start(configure);

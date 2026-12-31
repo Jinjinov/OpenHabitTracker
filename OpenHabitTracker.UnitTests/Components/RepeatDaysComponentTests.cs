@@ -29,7 +29,6 @@ public class RepeatDaysComponentTests
     private async Task StartWith(Action<HabitModel>? habit = null, DayOfWeek firstDayOfWeek = DayOfWeek.Monday, bool statistics = false, params HabitModel[] others)
     {
         _app = new AppTestContext();
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 300, Height = 800 }));
 
         ClientState clientState = await _app.Start(settings =>
         {

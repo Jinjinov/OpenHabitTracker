@@ -127,19 +127,17 @@
 
             <CascadingValue Name="StateChanged" Value=@_stateChanged.Value>
                 <CascadingValue Name="WindowDimensions" Value=@_windowDimensions>
-                    <CascadingValue Name="DynamicComponentType" Value=@_dynamicComponentType>
-                        <CascadingValue Name="ContentDeleted" Value=@_contentDeleted>
+                    <CascadingValue Name="ContentDeleted" Value=@_contentDeleted>
 
-                            <ErrorBoundary @ref="_pageErrorBoundary">
-                                <ChildContent>
-                                    @ChildContent
-                                </ChildContent>
-                                <ErrorContent Context="Exception">
-                                    <ErrorComponent Exception="Exception" OnRetry="RetryPage" />
-                                </ErrorContent>
-                            </ErrorBoundary>
+                        <ErrorBoundary @ref="_pageErrorBoundary">
+                            <ChildContent>
+                                @ChildContent
+                            </ChildContent>
+                            <ErrorContent Context="Exception">
+                                <ErrorComponent Exception="Exception" OnRetry="RetryPage" />
+                            </ErrorContent>
+                        </ErrorBoundary>
 
-                        </CascadingValue>
                     </CascadingValue>
                 </CascadingValue>
             </CascadingValue>

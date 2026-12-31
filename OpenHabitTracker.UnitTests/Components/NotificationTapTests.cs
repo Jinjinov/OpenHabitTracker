@@ -29,9 +29,6 @@ public class NotificationTapTests
     public void SetUp()
     {
         _app = new AppTestContext();
-
-        // The habit list waits for the column width.
-        _app.JsInterop.GetElementDimensions(Arg.Any<ElementReference>()).Returns(Task.FromResult(new Dimensions { Width = 300, Height = 800 }));
     }
 
     [TearDown]

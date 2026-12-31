@@ -236,6 +236,15 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
         Assert.That(WaitUntil(() => !WaitForElement("[data-habits-step-3]").Text.Contains(NeverDone), DefaultTimeout), Is.True, "The completion was not saved");
     }
 
+    // Web context only, on the habits page: how far today's cell, the last one of the small calendar, reaches past the screen, in CSS pixels.
+    protected double TodaysCellPastTheScreen()
+    {
+        return Convert.ToDouble(RunScript("""
+            const today = document.querySelector("[data-habits-step-6] button[role='gridcell']:last-child");
+            return today.getBoundingClientRect().right - document.documentElement.clientWidth;
+            """), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     // Web context only, on the habits page: adds a habit, gives it the time of day, and returns the route of its detail.
     protected string AddHabitPlannedAt(string title, DateTime plannedAt)
     {

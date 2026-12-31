@@ -73,4 +73,30 @@ public class LifecycleTests : AndroidTest
         Assert.That(IsPageMarked(), Is.True, "The rotation reloaded the page");
         Assert.That(WaitForElement("[data-notes-step-5] input").GetDomProperty("value"), Is.EqualTo("Half typed"));
     }
+
+    // The small calendar shows the days that fit, so they are counted again for the new width. Counted in landscape and kept in portrait,
+    // they are too many, and today, the last one, is cut off.
+    [Test]
+    public void HabitList_OpenedInLandscapeAndTurned_TodaysCellIsOnTheScreen()
+    {
+        Rotate(1);
+
+        ClearApp();
+        LaunchApp();
+
+        SwitchToWebView();
+        OpenPage(HabitsPage);
+        AddItem("Read");
+
+        foreach (bool landscape in new[] { false, true })
+        {
+            Driver.Context = NativeContext;
+            Rotate(landscape ? 1 : 0);
+            Assert.That(WaitUntil(() => WebViewFrame().Width > WebViewFrame().Height == landscape, DefaultTimeout), Is.True, "The screen did not rotate");
+
+            SwitchToWebView();
+            Assert.That(WaitUntil(() => TodaysCellPastTheScreen() <= 0.5, DefaultTimeout), Is.True,
+                $"In {(landscape ? "landscape" : "portrait")} today is cut off by {TodaysCellPastTheScreen()} px");
+        }
+    }
 }

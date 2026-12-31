@@ -10,7 +10,8 @@ namespace OpenHabitTracker.EndToEndTests.Layout;
 //   below 768   the sidebar covers the page, and the whole page is one scroller
 //   from 768    the sidebar stands beside the page, every column scrolls on its own, and the top bar has no Home
 //   from 1280   an open item has a column of its own, and Home is back in the top bar
-// The app reads the width once, at its start, so every width is a start of its own.
+// The app reads the width of the window once, at its start, so every width is a start of its own.
+// What follows a window that changes while the app is open is in ResizeTests.
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Parallelizable(ParallelScope.All)]
