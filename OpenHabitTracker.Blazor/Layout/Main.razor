@@ -24,6 +24,7 @@
 @inject INotifications Notifications
 @inject CustomTheme CustomTheme
 @inject TimeProvider TimeProvider
+@inject DatabaseStartup DatabaseStartup
 
 @* Root <div> inside <html><body><app> *@
 
@@ -251,6 +252,14 @@
     protected override async Task OnInitializedAsync()
     {
         Logger.LogInformation("MainLayout.OnInitializedAsync start");
+
+        // Nothing may be read from a database that could not be brought up to date, and nothing written to it.
+        if (DatabaseStartup.Failure is not null)
+        {
+            _startupError = DatabaseStartup.Failure;
+
+            return;
+        }
 
         try
         {
@@ -549,7 +558,8 @@
 
             // The first rebuild of a start, and only after the WebView's patterns: the times in the notifications read as
             // everywhere else in the app, and a rebuild before them would change every text and then change it back.
-            _ = NotificationScheduler.Rebuild();
+            if (_startupError is null)
+                _ = NotificationScheduler.Rebuild();
 
             SetDynamicComponentParameters();
 

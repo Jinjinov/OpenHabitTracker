@@ -106,7 +106,7 @@ public partial class MainWindow : Window
         logger.LogInformation("Initializing database");
 
         IDataAccess dataAccess = serviceProvider.GetServices<IDataAccess>().First(x => x.DataLocation == DataLocation.Local);
-        dataAccess.Initialize().GetAwaiter().GetResult();
+        serviceProvider.GetRequiredService<DatabaseStartup>().Initialize(dataAccess);
 
         //ClientState clientState = serviceProvider.GetRequiredService<ClientState>();
         //clientState.LoadUsers();

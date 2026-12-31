@@ -104,7 +104,7 @@ public class Program
         logger.LogInformation("Initializing database");
 
         IDataAccess dataAccess = app.Services.GetServices<IDataAccess>().First(x => x.DataLocation == DataLocation.Local);
-        dataAccess.Initialize().GetAwaiter().GetResult();
+        app.Services.GetRequiredService<DatabaseStartup>().Initialize(dataAccess);
 
         //ClientState clientState = app.Services.GetRequiredService<ClientState>();
         //clientState.LoadUsers();

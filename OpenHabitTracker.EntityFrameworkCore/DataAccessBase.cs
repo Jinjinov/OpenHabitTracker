@@ -24,19 +24,8 @@ public abstract class DataAccessBase
         // Every host calls Initialize() at startup, before any Blazor component loads, and nothing else
         // migrates the database, so a host that skips it runs on an old schema.
 
-        // Delete any stale migration lock left behind by a previous run that was killed mid-migration.
-        // Without this, the app hangs forever on startup trying to acquire a lock that will never be released.
-        // Safe because MAUI/desktop apps are single-instance, so there is never a legitimate concurrent migration.
-        try
-        {
-            await dataContext.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"");
-        }
-        catch (Exception)
-        {
-            // Table does not exist on a fresh install - that is fine, MigrateAsync will create it.
-        }
-
-        await dataContext.Database.MigrateAsync();
+        // Never MigrateAsync: an app killed in the middle of it can be left with a database that no later start can open.
+        await dataContext.Database.MigrateInTransactions();
     });
 
     public async Task AddHabit(HabitEntity habit) => await ExecuteWithDbContext(async dataContext =>

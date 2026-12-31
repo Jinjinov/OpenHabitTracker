@@ -53,6 +53,7 @@ public class MainTests
         _ctx.Services.AddSingleton(Substitute.For<IGTourService>());
         _ctx.Services.AddSingleton(loc);
         _ctx.Services.AddSingleton(TimeProvider.System);
+        _ctx.Services.AddSingleton<DatabaseStartup>();
     }
 
     // RemoteDataSync is only async disposable.

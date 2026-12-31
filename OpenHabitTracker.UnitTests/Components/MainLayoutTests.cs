@@ -10,6 +10,7 @@ using OpenHabitTracker.App;
 using OpenHabitTracker.Backup;
 using OpenHabitTracker.Blazor;
 using OpenHabitTracker.Blazor.Layout;
+using OpenHabitTracker.Data;
 using OpenHabitTracker.Data.Models;
 using OpenHabitTracker.Localization;
 
@@ -84,6 +85,38 @@ public class MainLayoutTests
             Assert.That(cut.Find("p[role='alert']").TextContent, Is.EqualTo("The local database could not be opened."));
             Assert.That(cut.Find("details pre").TextContent, Does.Contain("no such table"));
             Assert.That(cut.FindAll("#main-content"), Is.Empty);
+        });
+    }
+
+    // A migration that failed leaves a store that can still be read in part, so the page must not wait for a read to fail.
+    [Test]
+    public async Task Start_MigrationFailed_ShowsTheErrorAndLeavesTheStoreAlone()
+    {
+        List<string> calls = new();
+        _app.InterceptStore((method, _, _) =>
+        {
+            calls.Add(method.Name);
+
+            return null;
+        });
+        _app.Notifications.CanNotify.Returns(true);
+        await _app.Store.Initialize();
+        calls.Clear();
+
+        IDataAccess failing = Substitute.For<IDataAccess>();
+        failing.Initialize().Returns(Task.FromException(new InvalidOperationException("broken migration")));
+        _app.Get<DatabaseStartup>().Initialize(failing);
+
+        IRenderedComponent<Main> cut = RenderMain();
+
+        await ((NotificationScheduler)_app.Get<INotificationScheduler>()).WhenIdle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cut.Find("p[role='alert']").TextContent, Is.EqualTo("The local database could not be opened."));
+            Assert.That(cut.Find("details pre").TextContent, Does.Contain("broken migration"));
+            Assert.That(cut.FindAll("#main-content"), Is.Empty);
+            Assert.That(calls.Where(x => !x.StartsWith("get_")), Is.Empty);
         });
     }
 

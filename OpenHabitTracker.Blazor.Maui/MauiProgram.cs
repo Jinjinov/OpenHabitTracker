@@ -96,7 +96,7 @@ public static class MauiProgram
         logger.LogInformation("Initializing database");
 
         IDataAccess dataAccess = mauiApp.Services.GetServices<IDataAccess>().First(x => x.DataLocation == DataLocation.Local);
-        dataAccess.Initialize().GetAwaiter().GetResult();
+        mauiApp.Services.GetRequiredService<DatabaseStartup>().Initialize(dataAccess);
 
         //ClientState clientState = mauiApp.Services.GetRequiredService<ClientState>();
         //clientState.LoadUsers();

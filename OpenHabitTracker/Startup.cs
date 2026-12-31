@@ -31,6 +31,7 @@ public static class Startup
     private static void AddDefaultServices(IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<DatabaseStartup>();
         services.AddScoped<ICultureTarget, ProcessCulture>(); // different in Web
         services.AddScoped<ClientState>();
         services.AddScoped<RemoteDataSync>();

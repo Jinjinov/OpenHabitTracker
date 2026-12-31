@@ -840,24 +840,25 @@ public class LocalDataAccessContractTests : DataAccessContractTests
         });
     }
 
-    // A migration killed halfway leaves its lock row, which would hang every later start.
+    // A version with EF's MigrateAsync that was killed halfway left its lock row, for which MigrateAsync waits forever.
     [Test]
-    public async Task Initialize_WithAStaleMigrationLock_RemovesItAndMigratesAgain()
+    public async Task Initialize_WithAStaleMigrationLock_DoesNotWaitForIt()
     {
         using (LocalDbContext context = new(_options))
         {
+            await context.GetService<IMigrator>().MigrateAsync("20261113133830_AddDateTimeFormatUserOwnershipAndDecimalQuantity");
             await context.Database.ExecuteSqlRawAsync("CREATE TABLE IF NOT EXISTS \"__EFMigrationsLock\" (\"Id\" INTEGER NOT NULL PRIMARY KEY, \"Timestamp\" TEXT NOT NULL)");
             await context.Database.ExecuteSqlRawAsync("INSERT INTO \"__EFMigrationsLock\" (\"Id\", \"Timestamp\") VALUES (1, '2026-01-01')");
         }
 
-        Task initialize = Sut.Initialize();
+        Task initialize = Task.Run(Sut.Initialize);
         Task finished = await Task.WhenAny(initialize, Task.Delay(TimeSpan.FromSeconds(30)));
 
         Assert.That(finished, Is.SameAs(initialize), "Initialize hung on the stale lock");
         await initialize;
 
         using LocalDbContext check = new(_options);
-        Assert.That(await check.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"__EFMigrationsLock\"").SingleAsync(), Is.Zero);
+        Assert.That(await check.Database.GetPendingMigrationsAsync(), Is.Empty);
     }
 
     [Test]
