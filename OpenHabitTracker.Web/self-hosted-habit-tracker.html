@@ -201,7 +201,7 @@
       - ./.OpenHabitTracker:/app/.OpenHabitTracker</code></pre>
 
           <ul>
-            <li>Data is a single SQLite file in the mounted volume - back it up by copying it</li>
+            <li>Data is in one folder in the mounted volume - to back it up, stop the container and copy the folder</li>
             <li>Log in at <code>/login</code>, read the logs at <code>/watchdog</code></li>
             <li>Add users at <code>/accounts</code></li>
             <li>A REST API with an OpenAPI document and a Scalar UI sits at <code>/scalar/v1</code>, behind the same login</li>
