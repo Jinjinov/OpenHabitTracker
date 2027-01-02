@@ -128,6 +128,12 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
         })!;
     }
 
+    // Web context only: waits until nothing matches the selector, which for a form or a detail is once its save has finished.
+    protected void WaitForNoElement(string cssSelector)
+    {
+        Assert.That(WaitUntil(() => Driver.FindElements(By.CssSelector(cssSelector)).Count == 0, DefaultTimeout), Is.True, $"{cssSelector} is still there");
+    }
+
     // Web context only: clicks the element the selector matches. Right after a start the page can replace an element
     // between finding it and clicking it, which clicks nothing, so the element is found again.
     protected void ClickElement(string cssSelector)
@@ -209,6 +215,33 @@ public abstract class DeviceTest<TDriver> where TDriver : AppiumDriver
     protected void SetChangedValue(IWebElement field, string value)
     {
         RunScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));", field, value);
+    }
+
+    // Web context only. Selenium returns every string with the line breaks of the machine the test runs on.
+    protected static string? ValueOf(IWebElement field)
+    {
+        return field.GetDomProperty("value")?.ReplaceLineEndings("\n");
+    }
+
+    // Web context only: puts the caret of a field that has the focus after the given number of characters.
+    protected void PutCaret(string cssSelector, int position)
+    {
+        RunScript("arguments[0].setSelectionRange(arguments[1], arguments[1]);", WaitForElement(cssSelector), position);
+    }
+
+    // Web context only: what was typed on a soft keyboard is in the field, with the caret where the typing left it.
+    protected void AssertTyped(string cssSelector, string text, int caret)
+    {
+        IWebElement field = WaitForElement(cssSelector);
+
+        // The keys reach the page one after another, so the last one can still be on its way.
+        WaitUntil(() => ValueOf(field) == text, DefaultTimeout);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ValueOf(field), Is.EqualTo(text));
+            Assert.That(Convert.ToInt32(RunScript("return arguments[0].selectionStart;", field)), Is.EqualTo(caret), "The caret is somewhere else");
+        });
     }
 
     // Web context only: adds a note, task or habit through the current page's add form, the same way the e2e adds items.
